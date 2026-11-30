@@ -1,5 +1,39 @@
 # @trycourier/react-designer
 
+## 0.12.0
+
+### Minor Changes
+
+- f94846c: WhatsApp authentication templates: `TemplateEditor` takes `whatsappAuthentication` (settings and `onChange`), and then shows WhatsApp's own message read-only in the phone with its options (security sentence, code expiry, message lifetime) in the sidebar.
+- 9ce4a93: Add a message format to the MS Teams channel, and the Button block for its Adaptive card format.
+
+  The Teams channel node gains `message_format: "text" | "adaptive_card"`. A template without it is "text", which is how Teams messages are delivered today: markdown, with any action as a link. "adaptive_card" sends one Adaptive Card with the text and a row of buttons. Hosts switch it with `useMSTeamsFormat`, which also reports why a switch is blocked. A format the template's blocks can't show is disabled with the reason: buttons block Text, and dividers, quotes and headings block Adaptive card.
+
+  In an Adaptive card a button without a link is flagged as a warning in the issue gutter (`msteams-button-no-link`) and drawn with a dotted border, since Teams only sends buttons that open a link. Each format greys out the sidebar blocks it can't show, with a tooltip on how to enable them: Button in Text, Divider in Adaptive card. In Adaptive card the quote and heading options are disabled in the text menu, a quote or heading made any other way (the `> ` and `# ` input rules, Mod-Shift-b) becomes a plain paragraph (`MSTeamsCardTextOnly`), dividers and images (inline ones too) are dropped however they arrive (paste, a dropped image file, the `---` rule), images also block switching into it, and buttons stay in one row after every other block — the document keeps them last, so a drop lands where its indicator shows. In Text, a button already in the template is drawn as the link it is delivered as, and pasted buttons are dropped. Teams buttons use the label + link form, with bold/italic hidden on the label.
+
+  Teams buttons are dragged by the whole button rather than a grip, selected with a ring that hugs the button, with their duplicate/delete toolbar below it; their label and link (with its link-tracking switch) are edited only in the sidebar, and typing, Enter or deleting with the caret in a button's label does nothing (`MSTeamsButtonLabelLock`) (the button's own text isn't editable in place). Dragging a button along the row drops it before or after the hovered button, by the half under the pointer, and the row previews the new order while dragging (the dragged button leaves its slot and a ghost with its label, sized like a button, takes the new one); dragged off the row it stays where it was, and a new button from the sidebar dropped anywhere else in the message ends the row. In an Adaptive card, pasted quotes become plain text (a quote inside a quote too), and `MessagingChannelPaste` gains `unwrapNodeTypes` for this. Reordering the row keeps the caret in the block it was in. `DropRules` gains `wholeDragTypes` for this, and `trailingTypes` (block types kept in a trailing row; a preset such as `button:primary` counts as its block type) and `setTrailingTypes`. The MS Teams frame now looks like a current Teams channel post, with a skeleton reply-in-thread footer. New exports: `useMSTeamsFormat`, `getMSTeamsFormat`, `useMSTeamsSidebarHasDetails`; `MSTeamsRenderProps` gains an optional `setSelectedNode`. In an Adaptive card the row shows the first 6 buttons, as Teams does, and the rest under a "…" chip. Its menu selects a button (with its duplicate and delete; read-only when the editor isn't editable, even without the `readOnly` prop), reorders them by dragging, and drags one into the row (read-only, it only lists them); the menu opens for every button drag, staying where it opened while the row reflows, so a button can be dropped at a place in it: its placeholder takes the menu row under the pointer. While dragging, the row and the menu together preview the result: a button leaving the row for the menu pulls the first one under "…" up into the row, and one dropped into a full row pushes its 6th under "…". Over the chip's place a button lands after the 6th. Where a dragged button lands is read off the row laid out without its ghost, and the ghost is a row item of its own, so it shows the line the button lands on and doesn't flicker as it moves the row. `DropRules` gains `layoutTrailingDrop` and `currentSourceId` for this.
+
+- d2b1124: Add the Jsonnet block to the MS Teams channel, matching Slack's, and offer it on both channels unconditionally.
+
+  `TemplateProvider`'s `slackJsonnetEnabled` prop is removed: the Jsonnet block is now always in the Slack and MS Teams sidebars. Hosts that passed it should drop the prop. On Teams the starter dropdown and the inserted default are Adaptive Card templates, since the backend only sends a top-level `type: "AdaptiveCard"` object and the Slack Block Kit starters would render nothing there.
+
+  Also raises the `handlebars` floor to `^4.7.10`, matching the security patch hosts already apply.
+
+- a616c16: Export `WhatsappPreview`: a WhatsApp message drawn read-only in the editor's phone from its `whatsapp` channel elements, for hosts that show a sent message outside the editor.
+
+### Patch Changes
+
+- 9188bb6: Keep the In-app editor from opening blank when its heading or body contains markdown (`**bold**`, `_italic_`, …). The markers now stay as literal text, as they already do for SMS and Push, instead of becoming marks the In-app editor's schema rejects.
+
+  The In-app editor and its preview also render that markdown the way the Inbox does: bold, italic and strikethrough are shown formatted, and the markers appear only while the caret is on the span. The stored text is unchanged.
+
+- bacb128: The List loop's Data path no longer flags valid `profile.*`, `refs.*` and `$.item` sources as "Path must start with data." — Studio now accepts every root the send renderer evaluates. The sample-data "Path not found" / "non-array value" warning is also dropped from the sidebar; that data-dependent check belongs in Preview & Test, not the design surface.
+
+  A blocking loop error now pins to its block on the canvas instead of only counting in the host's "errors blocking publish" list: `loop` and `if` issues gain a canvas home, and a plain-path loop whose root the send never provides (e.g. `info.items`) is now a blocking template issue, matching the sidebar's red state.
+
+- 0f25ae6: Upgrade to Zod 4.6.6 or later and migrate Elemental and editor form validation to the Zod 4 API.
+- eee0a86: The WhatsApp header image picker takes only JPEG and PNG, which is all Meta accepts for an image header. A dropped or chosen file of any other type is refused with "WhatsApp header images must be JPEG or PNG." instead of being ignored or uploaded. `ImageBlockComponent` gains optional `allowedTypes` and `onFileRejected` props; the email image block keeps the types it accepts.
+
 ## 0.11.0
 
 ### Minor Changes
