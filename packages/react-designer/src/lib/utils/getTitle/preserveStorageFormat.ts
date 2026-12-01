@@ -73,7 +73,29 @@ function hasLocales<T extends object>(
  * and rich format ({ elements: [{ type: "string", content: "..." }, ...] }).
  * The rich format is produced by convertTiptapToElemental for heading/paragraph nodes.
  */
-export function extractPlainTextFromNode(element: ElementalNode): string {
+/**
+ * Formatting flags as the markdown In-app delivers them (backend markdown-mark helper:
+ * trimmed, bold innermost, underline dropped).
+ */
+export function flagsToMarkdown(
+  el: { bold?: boolean; italic?: boolean; strikethrough?: boolean },
+  content: string
+): string {
+  if (!(el.bold || el.italic || el.strikethrough)) return content;
+  const trimmed = content.trim();
+  if (!trimmed) return content;
+  let wrapped = trimmed;
+  if (el.bold) wrapped = `**${wrapped}**`;
+  if (el.italic) wrapped = `_${wrapped}_`;
+  if (el.strikethrough) wrapped = `~~${wrapped}~~`;
+  const start = content.indexOf(trimmed);
+  return content.slice(0, start) + wrapped + content.slice(start + trimmed.length);
+}
+
+export function extractPlainTextFromNode(
+  element: ElementalNode,
+  { flagsAsMarkdown = false }: { flagsAsMarkdown?: boolean } = {}
+): string {
   // Simple format: { type: "text", content: "hello" }
   if ("content" in element && typeof element.content === "string") {
     return element.content;
@@ -83,7 +105,9 @@ export function extractPlainTextFromNode(element: ElementalNode): string {
     return element.elements
       .map((el: ElementalNode) => {
         if ("content" in el && typeof el.content === "string") {
-          return el.content;
+          return flagsAsMarkdown && (el.type === "string" || el.type === "link")
+            ? flagsToMarkdown(el, el.content)
+            : el.content;
         }
         return "";
       })

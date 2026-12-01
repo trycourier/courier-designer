@@ -16,6 +16,7 @@ import {
   isLegacyOutlinedBackground,
 } from "@/components/extensions/Button/inboxButtonStyle";
 import { lineHeightToPx, parsePxValue } from "../cssValues";
+import { flagsToMarkdown } from "../getTitle/preserveStorageFormat";
 import {
   getTierFontSizePx,
   isPresetSizedTier,
@@ -142,10 +143,10 @@ function withLiteralText<T>(literal: boolean, convert: () => T): T {
 
 /**
  * SMS, Push and In-app editors have no bold/italic/strike/underline marks in their
- * schema; emitting one makes Tiptap drop the whole document. Keep the markers
- * as literal text there instead.
+ * schema; emitting one makes Tiptap drop the whole document. Markdown markers stay
+ * literal text there, and formatting flags become markers (see flagsToMarkdown).
  */
-let plainTextMarks = false;
+let plainTextChannel: "sms" | "push" | "inbox" | undefined;
 
 /**
  * Convert an Elemental elements array (type: "string" | "link" sub-elements with boolean
@@ -172,10 +173,12 @@ export function convertElementsArrayToTiptapNodes(
 /** Build TipTap marks array from Elemental boolean formatting flags. */
 function buildMarksFromFlags(el: ElementalTextContentNode): TiptapMark[] {
   const marks: TiptapMark[] = [];
-  if (el.bold) marks.push({ type: "bold" });
-  if (el.italic) marks.push({ type: "italic" });
-  if (el.strikethrough) marks.push({ type: "strike" });
-  if (el.underline) marks.push({ type: "underline" });
+  if (!plainTextChannel) {
+    if (el.bold) marks.push({ type: "bold" });
+    if (el.italic) marks.push({ type: "italic" });
+    if (el.strikethrough) marks.push({ type: "strike" });
+    if (el.underline) marks.push({ type: "underline" });
+  }
 
   // color and font_size share the single textStyle mark
   const fontSize = parsePxValue(el.font_size);
@@ -196,9 +199,11 @@ function convertStringElementToTiptapNodes(
   el: ElementalTextContentNode,
   nodes: TiptapNode[]
 ): void {
-  const content = "content" in el ? el.content : "";
-  if (!content) return;
+  const raw = "content" in el ? el.content : "";
+  if (!raw) return;
 
+  // In-app renders flags as markdown; SMS and Push providers render them as plain text.
+  const content = plainTextChannel === "inbox" ? flagsToMarkdown(el, raw) : raw;
   const marks = buildMarksFromFlags(el);
 
   // Split by \n to produce hardBreaks
@@ -220,9 +225,10 @@ function convertStringElementToTiptapNodes(
 /** Convert an ElementalLinkTextContent to TipTap nodes with a link mark. */
 function convertLinkElementToTiptapNodes(el: ElementalTextContentNode, nodes: TiptapNode[]): void {
   if (el.type !== "link") return;
-  const content = el.content || "";
-  if (!content) return;
+  const raw = el.content || "";
+  if (!raw) return;
 
+  const content = plainTextChannel === "inbox" ? flagsToMarkdown(el, raw) : raw;
   const marks = buildMarksFromFlags(el);
   const linkAttrs: Record<string, unknown> = { href: el.href };
   if (el.disable_tracking) {
@@ -443,7 +449,7 @@ function processMarkdownFormatting(text: string, nodes: TiptapNode[]): void {
           attrs: { href: match[2] },
         });
       } else {
-        if (plainTextMarks) continue;
+        if (plainTextChannel) continue;
         if (crossesHandlebars(match.index, match.index + match[0].length)) continue;
         allMatches.push({
           start: match.index,
@@ -1768,16 +1774,18 @@ export function convertElementalToTiptap(
 
   // Process elements to convert consecutive action nodes to ButtonRow (only for Inbox channel)
   const processedElements: TiptapNode[] = [];
-  const previousPlainTextMarks = plainTextMarks;
-  plainTextMarks =
+  const previousPlainTextChannel = plainTextChannel;
+  plainTextChannel =
     channelNode.channel === "sms" ||
     channelNode.channel === "push" ||
-    channelNode.channel === "inbox";
+    channelNode.channel === "inbox"
+      ? channelNode.channel
+      : undefined;
   let convertedNodes: TiptapNode[];
   try {
     convertedNodes = targetChannelElements.flatMap(convertNode);
   } finally {
-    plainTextMarks = previousPlainTextMarks;
+    plainTextChannel = previousPlainTextChannel;
   }
 
   for (let i = 0; i < convertedNodes.length; i++) {
