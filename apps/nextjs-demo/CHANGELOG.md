@@ -1,5 +1,12 @@
 # nextjs-demo
 
+## 0.1.26
+
+### Patch Changes
+
+- Updated dependencies [30002ad]
+  - @trycourier/react-designer@0.12.1
+
 ## 0.1.25
 
 ### Patch Changes
