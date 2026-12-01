@@ -60,3 +60,60 @@ describe("plain-text channels keep markdown markers as text", () => {
     expect(marks.map((m) => m.type)).toEqual(["bold", "italic", "strike", "underline"]);
   });
 });
+
+// Flags are written as the text each channel's backend render already delivers (C-23112).
+describe("plain-text channels load formatting flags", () => {
+  const FLAGGED: ElementalNode = {
+    type: "text",
+    elements: [
+      { type: "string", content: "B", bold: true },
+      { type: "string", content: " I", italic: true },
+      { type: "string", content: " S", strikethrough: true },
+      { type: "string", content: " U", underline: true },
+      { type: "string", content: " all ", bold: true, italic: true, strikethrough: true },
+      { type: "string", content: "{{name}}", italic: true },
+    ],
+  };
+
+  it.each([
+    ["sms", "B I S U all {{name}}"],
+    ["push", "B I S U all {{name}}"],
+    ["inbox", "**B** _I_ ~~S~~ U ~~_**all**_~~ _{{name}}_"],
+  ])("%s", (channel, expected) => {
+    const content = convertElementalToTiptap(doc(channel, [FLAGGED]));
+    const editor = new Editor({ extensions: ExtensionKit({ textMarks: "plain-text" }), content });
+    const inline = content.content[0].content ?? [];
+    const text = inline
+      .map((n) => (n.type === "variable" ? `{{${n.attrs?.id}}}` : (n.text ?? "")))
+      .join("");
+
+    expect(text).toBe(expected);
+    expect(inline.flatMap((n) => n.marks ?? [])).toEqual([]);
+    expect(editor.getText()).not.toBe("");
+    editor.destroy();
+  });
+
+  it("inbox leaves $ patterns in content alone", () => {
+    const strings = ["Earn $$$ today", " a $& b ", "x $' y"];
+    const content = convertElementalToTiptap(
+      doc("inbox", [
+        {
+          type: "text",
+          elements: strings.map((c, i) => ({ type: "string", content: c, bold: i === 1 })),
+        },
+      ])
+    );
+    const text = (content.content[0].content ?? []).map((n) => n.text ?? "").join("");
+
+    expect(text).toBe("Earn $$$ today **a $& b** x $' y");
+  });
+
+  it("email still maps flags to marks", () => {
+    const content = convertElementalToTiptap(doc("email", [FLAGGED]));
+    const marks = (content.content[0].content ?? []).flatMap((n) => n.marks ?? []);
+
+    expect(marks.map((m) => m.type)).toEqual(
+      expect.arrayContaining(["bold", "italic", "strike", "underline"])
+    );
+  });
+});

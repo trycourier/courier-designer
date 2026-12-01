@@ -121,7 +121,9 @@ export const getOrCreateInboxElement = (
     const firstBodyText = textElements[useLeadingAsTitle ? 1 : 0];
     const bodyElement = {
       type: "text" as const,
-      content: (firstBodyText ? extractPlainTextFromNode(firstBodyText) : "") || "\n",
+      content:
+        (firstBodyText ? extractPlainTextFromNode(firstBodyText, { flagsAsMarkdown: true }) : "") ||
+        "\n",
     };
 
     const updatedElement: ElementalNode = {

@@ -733,6 +733,22 @@ describe("Inbox Component", () => {
       expect(bodyOf(richBody)).toMatchObject({ content: "How are you?" });
     });
 
+    // Re-saving used to strip API-set formatting flags from the send (C-23112).
+    it("keeps formatting flags on a rich body as the markdown In-app delivers", () => {
+      const flagged = storedInbox();
+      const channel = (flagged.elements as unknown as Array<Record<string, unknown>>)[0];
+      (channel.elements as Array<Record<string, unknown>>)[1] = {
+        type: "text",
+        elements: [
+          { type: "string", content: "hi", bold: true },
+          { type: "string", content: " there", italic: true },
+          { type: "string", content: " $$ plain" },
+        ],
+      };
+
+      expect(bodyOf(flagged)).toMatchObject({ content: "**hi** _there_ $$ plain" });
+    });
+
     it("renders the localized body, not a blank one", () => {
       const localized = applyLocaleToContent(storedInbox(), "es-mx")!;
       const element = getOrCreateInboxElement(localized) as unknown as {
