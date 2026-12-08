@@ -336,6 +336,26 @@ describe("TextBlockComponentNode", () => {
     const wrapper = screen.getByTestId("node-wrapper");
     expect(wrapper).toBeInTheDocument();
   });
+
+  it("should still render when its position does not resolve in the document", () => {
+    const staleEditor = {
+      ...mockEditor,
+      state: {
+        ...mockEditor.state,
+        doc: {
+          ...mockEditor.state.doc,
+          resolve: vi.fn(() => {
+            throw new RangeError("Position 99 out of range");
+          }),
+        },
+      },
+    };
+
+    expect(() =>
+      render(<TextBlockComponentNode {...mockProps} editor={staleEditor} />)
+    ).not.toThrow();
+    expect(screen.getByTestId("sortable-wrapper")).toBeInTheDocument();
+  });
 });
 
 describe("TextBlockForm", () => {

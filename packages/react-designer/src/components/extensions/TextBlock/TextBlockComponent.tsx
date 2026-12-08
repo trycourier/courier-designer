@@ -91,9 +91,16 @@ export const TextBlockComponentNode = (props: NodeViewProps) => {
   const isEmpty = !props.node.content || props.node.content.size === 0;
 
   const pos = safeGetPos(props.getPos);
-  const $pos = pos !== null ? props.editor.state.doc.resolve(pos) : null;
-  const isBlockquote = $pos?.parent.type.name === "blockquote";
-  const isListItem = $pos?.parent.type.name === "listItem";
+  let parentType: string | undefined;
+  if (pos !== null) {
+    try {
+      parentType = props.editor.state.doc.resolve(pos).parent.type.name;
+    } catch {
+      // The position was read mid-update and does not fit the current document.
+    }
+  }
+  const isBlockquote = parentType === "blockquote";
+  const isListItem = parentType === "listItem";
 
   // For text blocks inside blockquote or list items, don't add selected-element class
   // The parent's SortableItemWrapper handles the selection styling

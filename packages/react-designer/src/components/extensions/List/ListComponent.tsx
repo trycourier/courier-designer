@@ -40,7 +40,7 @@ export const ListComponentNode = (props: NodeViewProps) => {
         }
       }
     } catch {
-      // The list has left the document; this render is about to be discarded.
+      // The position was read mid-update and does not fit the current document.
     }
     return false;
   }, [editor.state.doc, getPos]);

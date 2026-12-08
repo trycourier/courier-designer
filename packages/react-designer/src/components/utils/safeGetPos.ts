@@ -10,8 +10,10 @@ export const safeGetPos = (getPos: NodeViewProps["getPos"]): number | null => {
   try {
     pos = getPos();
   } catch {
-    // prosemirror-view throws from getPos() when the node view outlives its
-    // node, which React can still render once before the view is torn down.
+    // prosemirror-view walks the parent's children to find this node view and
+    // throws when it is not among them, which happens while the view tree is
+    // mid-update. A removed node returns undefined instead. Either way there is
+    // no position to act on for this render.
     return null;
   }
   return typeof pos === "number" ? pos : null;
@@ -30,7 +32,7 @@ export const safeGetNodeAtPos = (props: NodeViewProps) => {
   try {
     return props.editor.state.doc.nodeAt(pos);
   } catch {
-    // A position from a stale view can lie outside the current document.
+    // A position read mid-update can lie outside the current document.
     return null;
   }
 };
