@@ -4,7 +4,7 @@ import { useSetAtom, useAtomValue } from "jotai";
 import { useCallback, useMemo } from "react";
 import { SortableItemWrapper } from "../../ui/SortableItemWrapper";
 import { setSelectedNodeAtom, selectedNodeAtom } from "../../ui/TextMenu/store";
-import { safeGetNodeAtPos } from "../../utils";
+import { safeGetNodeAtPos, safeGetPos } from "../../utils";
 import { getTierStyleVars } from "@/lib/constants/email-editor-tiptap-styles";
 import { emailLineHeightAtom } from "../../TemplateEditor/store";
 
@@ -29,14 +29,18 @@ export const ListComponentNode = (props: NodeViewProps) => {
 
   // Check if this list is inside a blockquote
   const isInsideBlockquote = useMemo(() => {
-    const pos = getPos();
-    if (typeof pos !== "number") return false;
+    const pos = safeGetPos(getPos);
+    if (pos === null) return false;
 
-    const $pos = editor.state.doc.resolve(pos);
-    for (let d = $pos.depth; d >= 0; d--) {
-      if ($pos.node(d).type.name === "blockquote") {
-        return true;
+    try {
+      const $pos = editor.state.doc.resolve(pos);
+      for (let d = $pos.depth; d >= 0; d--) {
+        if ($pos.node(d).type.name === "blockquote") {
+          return true;
+        }
       }
+    } catch {
+      // The list has left the document; this render is about to be discarded.
     }
     return false;
   }, [editor.state.doc, getPos]);

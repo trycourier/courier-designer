@@ -18,6 +18,7 @@ import { blockScopeAt } from "@/lib/utils/handlebars/blockContext";
 import { getHelperSignature } from "@/lib/utils/handlebars/helperSignatures";
 import { isVariableLike } from "@/lib/utils/handlebars/segmentText";
 import { setDefinedNamesInPart } from "@/lib/utils/handlebars/setScope";
+import { safeGetPos } from "../../utils/safeGetPos";
 import { VariableIcon } from "./VariableIcon";
 import { useVariableViewMode } from "../useVariableViewMode";
 
@@ -115,8 +116,8 @@ export const VariableView: React.FC<NodeViewProps> = ({
       setIsInsideLoop(false);
       return;
     }
-    const pos = getPos();
-    setIsInsideLoop(typeof pos === "number" && isInsideLoopAt(editor, pos));
+    const pos = safeGetPos(getPos);
+    setIsInsideLoop(pos !== null && isInsideLoopAt(editor, pos));
   }, [editor, getPos]);
 
   /**
