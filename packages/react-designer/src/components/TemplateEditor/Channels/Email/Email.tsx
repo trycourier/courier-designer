@@ -300,7 +300,11 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
 
     // Track when loading completes to handle the race condition
     // Give content a moment to propagate after loading completes
-    const [showContent, setShowContent] = useState(false);
+    // A remount with the template already loaded (a channel switch) has its
+    // value now, so it skips the wait instead of blanking the canvas for it.
+    const [showContent, setShowContent] = useState(
+      () => isTemplateLoading === false && Boolean(value?.elements?.length)
+    );
     useEffect(() => {
       // Allow content when loading is complete (false) or not managed (null for standalone usage)
       if (isTemplateLoading === false || isTemplateLoading === null) {

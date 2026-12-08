@@ -1,4 +1,3 @@
-import { Divider } from "@/components/ui-kit";
 import {
   acceptsSidebarBlock,
   getDropRules,
@@ -1229,7 +1228,7 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
         <div className="courier-flex courier-items-center courier-justify-center courier-gap-2 courier-pl-10">
           <Handle
             ref={handleRef}
-            className="courier-absolute courier-left-[-8px]"
+            className="courier-absolute courier-left-1"
             tabIndex={-1}
             data-no-drag-preview
           />
@@ -1239,7 +1238,7 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
           <div
             data-no-drag-preview
             className={cn(
-              "courier-actions-panel courier-absolute courier-right-[-50px] courier-rounded-lg courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000]",
+              "courier-actions-panel courier-absolute courier-right-[-44px] courier-p-1 courier-rounded-xl courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000]",
               dragging && "!courier-hidden"
             )}
           >
@@ -1252,7 +1251,7 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
               node?.type.name !== "jsonnet" && (
                 <>
                   <button
-                    className="courier-w-8 courier-h-8 courier-flex courier-items-center courier-justify-center courier-text-[#171717] dark:courier-text-white dark:hover:courier-bg-secondary"
+                    className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
                     onMouseDown={(e) => {
                       e.preventDefault();
                       e.stopPropagation();
@@ -1265,11 +1264,11 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
                   >
                     <RemoveFormattingIcon color="currentColor" />
                   </button>
-                  <Divider className="!courier-my-0" />
+                  <div className="courier-h-1" aria-hidden />
                 </>
               )}
             <button
-              className="courier-w-8 courier-h-8 courier-flex courier-items-center courier-justify-center courier-text-[#171717] dark:courier-text-white dark:hover:courier-bg-secondary"
+              className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
               onMouseDown={(e) => {
                 e.preventDefault();
                 e.stopPropagation();
@@ -1282,9 +1281,9 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
             >
               <DuplicateIcon color="currentColor" />
             </button>
-            <Divider className="!courier-my-0" />
+            <div className="courier-h-1" aria-hidden />
             <button
-              className="courier-w-8 courier-h-8 courier-flex courier-items-center courier-justify-center courier-text-[#DC2626] dark:courier-text-red-500 dark:hover:courier-bg-secondary"
+              className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-red-50 courier-text-red-500 hover:courier-bg-red-100 dark:courier-bg-red-500/15 dark:courier-text-red-400 dark:hover:courier-bg-red-500/25 [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
               onMouseDown={(e) => {
                 e.preventDefault();
                 e.stopPropagation();

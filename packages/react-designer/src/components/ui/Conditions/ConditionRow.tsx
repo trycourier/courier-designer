@@ -27,7 +27,7 @@ interface ConditionRowProps {
 const operatorOptions = Object.entries(OPERATOR_LABELS) as [ElementalConditionOperator, string][];
 
 const pillBase =
-  "courier-rounded courier-border courier-border-border courier-px-1.5 courier-py-0.5 courier-text-xs courier-leading-none courier-text-blue-600 dark:courier-text-blue-400";
+  "courier-rounded-md courier-bg-secondary courier-px-1.5 courier-py-1 courier-text-xs courier-leading-none courier-text-accent-foreground";
 
 /**
  * Truncated pill with hover overlay. Default: single-line, ellipsis.
@@ -147,24 +147,24 @@ const SourceAutocomplete = ({
         }}
         onKeyDown={handleKeyDown}
         className={cn(
-          "courier-h-8",
+          "courier-h-8 courier-px-2 courier-font-medium",
           hasError && "courier-border-red-500 courier-ring-red-500/30 courier-ring-1"
         )}
-        style={{ fontSize: 12 }}
+        style={{ fontSize: 13 }}
         autoComplete="off"
       />
       {showDropdown && (
         <div
           ref={listRef}
-          className="courier-absolute courier-left-0 courier-right-0 courier-top-full courier-z-50 courier-mt-1 courier-max-h-40 courier-overflow-y-auto courier-rounded-md courier-border courier-border-border courier-bg-popover courier-shadow-md"
+          className="courier-absolute courier-left-0 courier-right-0 courier-top-full courier-z-50 courier-mt-1 courier-max-h-40 courier-overflow-y-auto courier-rounded-lg courier-border courier-border-border courier-bg-popover courier-p-1 courier-shadow-md"
         >
           {filtered.map((item, i) => (
             <button
               key={item}
               type="button"
               className={cn(
-                "courier-w-full courier-px-2 courier-py-1.5 courier-text-left courier-text-xs courier-text-foreground courier-transition-colors hover:courier-bg-muted",
-                i === highlightIndex && "courier-bg-muted"
+                "courier-w-full courier-rounded-md courier-px-2 courier-py-1.5 courier-text-left courier-text-xs courier-text-foreground courier-transition-colors hover:courier-bg-secondary",
+                i === highlightIndex && "courier-bg-secondary"
               )}
               onMouseDown={(e) => {
                 e.preventDefault();
@@ -272,8 +272,11 @@ const ConditionEditForm = ({
   return (
     <div
       ref={containerRefCallback}
-      className="courier-flex courier-flex-col courier-gap-2 courier-rounded-md courier-py-2"
+      className="courier-flex courier-flex-col courier-gap-2 courier-rounded-md"
     >
+      <span className="courier-text-[13px] courier-leading-5 courier-font-medium courier-tracking-[-0.2px] courier-text-muted-foreground">
+        Where
+      </span>
       <div>
         <SourceAutocomplete
           value={draft.property}
@@ -291,12 +294,12 @@ const ConditionEditForm = ({
           <DropdownMenuTrigger asChild>
             <Button
               type="button"
-              variant="outline"
+              variant="secondary"
               buttonSize="xs"
-              className="courier-w-full courier-justify-between courier-font-normal courier-h-8 courier-text-xs"
+              className="courier-w-full courier-justify-between courier-font-medium courier-h-8 courier-px-2 courier-rounded-lg courier-text-[13px]"
             >
               {OPERATOR_LABELS[draft.operator] ?? draft.operator}
-              <ChevronDown className="courier-h-3 courier-w-3" />
+              <ChevronDown className="courier-h-3.5 courier-w-3.5 courier-text-muted-foreground" />
             </Button>
           </DropdownMenuTrigger>
           <DropdownMenuContent
@@ -328,8 +331,8 @@ const ConditionEditForm = ({
           placeholder="value"
           value={draft.value ?? ""}
           onChange={(e) => setDraft((d) => ({ ...d, value: e.target.value }))}
-          className="courier-h-8"
-          style={{ fontSize: 12 }}
+          className="courier-h-8 courier-px-2 courier-font-medium"
+          style={{ fontSize: 13 }}
         />
       )}
       <div className="courier-flex courier-gap-2">
@@ -339,17 +342,10 @@ const ConditionEditForm = ({
           buttonSize="xs"
           disabled={!canSave}
           onClick={() => onSave(draft)}
-          className="courier-text-xs courier-font-normal"
         >
           Save
         </Button>
-        <Button
-          type="button"
-          variant="outline"
-          buttonSize="xs"
-          onClick={onCancel}
-          className="courier-text-xs courier-font-normal"
-        >
+        <Button type="button" variant="outline" buttonSize="xs" onClick={onCancel}>
           Cancel
         </Button>
       </div>

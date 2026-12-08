@@ -28,6 +28,20 @@
 
 .theme-container {
   @apply courier-text-left;
+
+  /* Selected-block frame: 1px outline with square handles on the corners, drawn
+     as backgrounds so it needs no extra elements. The pseudo-element it paints is
+     2px larger than the outline on every side so the handles centre on the corners. */
+  --courier-selection-color: var(--accent-foreground);
+  --courier-selection-frame:
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) left top / 5px 5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) right top / 5px 5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) left bottom / 5px 5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) right bottom / 5px 5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) 2px 2px / calc(100% - 4px) 1px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) 2px calc(100% - 2px) / calc(100% - 4px) 1px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) 2px 2px / 1px calc(100% - 4px) no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) calc(100% - 2px) 2px / 1px calc(100% - 4px) no-repeat;
 }
 
 @layer base {
@@ -61,13 +75,6 @@
 
 .courier-main-layout {
   @apply courier-relative courier-flex-grow courier-rounded-sm courier-border courier-border-border courier-bg-card courier-flex courier-flex-col courier-text-foreground courier-min-w-[812px] courier-h-[700px] courier-overflow-hidden courier-z-10;
-
-  &::before {
-    @apply courier-absolute courier-inset-0 -courier-z-10;
-    content: "";
-    background: radial-gradient(#0a0a0a32 1px, transparent 1px);
-    background-size: 15px 15px;
-  }
 }
 
 .courier-editor-container {
@@ -144,11 +151,11 @@
     @apply courier-ml-0;
   }
 
-  /* Far edge of the strip, so the 28px glyph leaves a 20px gap to the content —
-     the gap the layout had before the handle was moved onto it. Direct child, so
-     a handle nested inside a top-level column block is left alone. */
+  /* 24px left of the content, inside the strip, so the 16px pill leaves an 8px
+     gap to the block outline. Direct child, so a handle nested inside a
+     top-level column block is left alone. */
   .ProseMirror > .react-renderer > .draggable-item > div > [data-drag-handle] {
-    left: calc(-1 * var(--courier-drag-gutter));
+    left: -24px;
   }
 }
 
@@ -606,7 +613,7 @@
 .courier-sms-editor {
   --courier-variable-chip-max-width: 14ch;
 
-  @apply courier-flex courier-flex-col courier-py-2 courier-rounded-lg courier-bg-card courier-m-6 courier-mr-14 courier-mt-10;
+  @apply courier-flex courier-flex-col courier-py-2.5 courier-rounded-[20px] courier-rounded-bl-md courier-bg-secondary courier-text-secondary-foreground courier-m-6 courier-mr-14 courier-mt-10;
 
   .ProseMirror {
     @apply courier-p-0;
@@ -822,11 +829,11 @@
 .courier-push-editor {
   --courier-variable-chip-max-width: 14ch;
 
-  @apply courier-py-2 courier-pr-4 courier-rounded-lg courier-bg-card courier-m-6 courier-relative courier-break-all;
+  @apply courier-py-3 courier-pr-4 courier-rounded-2xl courier-bg-secondary courier-text-secondary-foreground courier-m-4 courier-relative courier-break-all;
 
   &::before {
     content: "now";
-    @apply courier-absolute courier-top-3 courier-right-3 courier-z-10 courier-text-xs courier-text-gray-500;
+    @apply courier-absolute courier-top-3 courier-right-3 courier-z-10 courier-text-xs courier-text-muted-foreground;
   }
 
   .ProseMirror {
@@ -847,6 +854,8 @@
            the phone frame, where its empty placeholder went unseen. */
         h2 {
           max-height: calc(1.25rem * 3);
+          /* Clears the "now" stamp pinned to the card's top-right corner. */
+          padding-right: 0.75rem;
           @apply courier-overflow-y-auto;
         }
       }
@@ -887,6 +896,93 @@
             }
           }
         }
+      }
+    }
+  }
+}
+
+/* Design-size phone (IPhoneFrame size="large"): the SMS bubble and push card scale with it */
+.courier-iphone-large {
+  .courier-sms-editor {
+    @apply courier-ml-8 courier-mr-20 courier-my-8 courier-py-[22px] courier-rounded-[33px] courier-rounded-bl-xl;
+
+    /* Headings keep their default ratio to the (now 24px) text. */
+    .ProseMirror {
+      @apply courier-text-2xl;
+
+      h1 {
+        font-size: 1.6em;
+      }
+      h2 {
+        font-size: 1.37em;
+      }
+      h3 {
+        font-size: 1.26em;
+      }
+    }
+
+    .ProseMirror > .react-renderer {
+      .draggable-item,
+      &:hover .draggable-item {
+        @apply courier-px-[30px];
+      }
+      p {
+        @apply courier-text-2xl courier-leading-9 courier-font-medium courier-tracking-[-0.2px];
+      }
+    }
+  }
+
+  .courier-push-editor {
+    @apply courier-mx-10 courier-my-8 courier-py-6 courier-pr-6 courier-rounded-[32px];
+
+    &::before {
+      @apply courier-top-6 courier-right-6 courier-text-base;
+    }
+
+    .ProseMirror > .react-renderer {
+      .draggable-item,
+      &:hover .draggable-item {
+        @apply courier-px-6;
+      }
+      .node-element h2,
+      .node-element p {
+        @apply courier-text-xl courier-leading-7 courier-tracking-[-0.2px];
+      }
+      .node-element h2 {
+        @apply courier-font-semibold;
+        /* Keep the three-line title cap at this size's 28px line height. */
+        max-height: calc(1.75rem * 3);
+        padding-right: 1rem;
+      }
+    }
+  }
+}
+
+/* Design-size Inbox (InboxEditor size="large"): 24px text, 2px dividers, a larger action */
+.courier-inbox-large .courier-inbox-editor {
+  @apply courier-border-y-2 courier-max-h-none courier-flex-none;
+
+  .ProseMirror {
+    @apply courier-p-8 courier-pr-24 courier-gap-0 courier-text-2xl;
+
+    &::before {
+      @apply courier-top-8 courier-right-8 courier-text-base;
+    }
+
+    & > .react-renderer {
+      .node-element h2,
+      .node-element p {
+        @apply courier-text-2xl courier-leading-9 courier-tracking-[-0.2px];
+      }
+      .node-element h2 {
+        @apply courier-font-semibold;
+      }
+      &.node-buttonRow,
+      &.node-inboxAction {
+        @apply courier-mt-6;
+      }
+      .courier-inbox-action {
+        @apply courier-text-2xl courier-leading-9 courier-font-semibold courier-px-5 courier-py-2.5 courier-rounded-xl;
       }
     }
   }
@@ -1144,7 +1240,8 @@
           @apply courier-relative courier-z-20;
 
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            background: var(--courier-selection-frame);
           }
 
           /* Hide borders on nested node-elements (e.g. paragraphs inside lists) */
@@ -1188,7 +1285,7 @@
           & > ol,
           &.courier-empty-image {
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border dark:courier-border-neutral-300 courier-absolute courier-content-[''] courier-pointer-events-none;
+              @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
             }
           }
         }
@@ -1233,7 +1330,7 @@
                 & > ol,
                 &.courier-empty-image {
                   &::before {
-                    @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+                    @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
                   }
                 }
               }
@@ -1247,7 +1344,7 @@
 
             > div > div > .node-element {
               &::before {
-                @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+                @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
               }
             }
           }
@@ -1297,7 +1394,7 @@
 
           > div > div > .node-element {
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+              @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
             }
           }
         }
@@ -1323,7 +1420,7 @@
           & > ol,
           &.courier-empty-image {
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+              @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
             }
           }
         }
@@ -1393,7 +1490,8 @@
           @apply courier-relative courier-z-20;
 
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10;
+            @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10;
+            background: var(--courier-selection-frame);
           }
         }
 
@@ -1449,7 +1547,8 @@
           @apply courier-relative courier-z-20;
 
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            background: var(--courier-selection-frame);
           }
 
           /* Hide borders on nested elements inside blockquote */
@@ -1481,7 +1580,7 @@
 
         .node-element {
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md !courier-border-2 !courier-border-border courier-absolute courier-content-[''] -courier-z-20;
+            @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none !courier-border !courier-border-ring courier-absolute courier-content-[''] -courier-z-20;
           }
 
           & > div {
@@ -1713,7 +1812,7 @@
       & > ol,
       &.courier-empty-image {
         &::before {
-          @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-z-10 courier-pointer-events-none;
+          @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-z-10 courier-pointer-events-none;
         }
       }
     }
@@ -2367,7 +2466,7 @@
             & > div,
             & > hr {
               &::before {
-                @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border dark:courier-border-neutral-500 courier-absolute courier-content-[''] courier-pointer-events-none;
+                @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
               }
             }
           }
@@ -2387,7 +2486,8 @@
             @apply courier-relative courier-z-20;
 
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10;
+              @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10;
+              background: var(--courier-selection-frame);
             }
 
             .node-element {
@@ -2404,6 +2504,20 @@
       }
     }
   }
+}
+
+/* The Slack card draws its own rounded surface */
+.courier-editor-main:has(.courier-slack-editor) {
+  @apply courier-bg-transparent;
+}
+
+/* The Teams channel fills the whole canvas instead of sitting in a centred card */
+.courier-editor-container:has(> .courier-editor-main > [data-msteams-format]) {
+  @apply courier-p-0;
+}
+
+.courier-editor-main:has(> [data-msteams-format]) {
+  @apply courier-max-w-none courier-flex-1 courier-flex courier-flex-col courier-rounded-none courier-bg-transparent;
 }
 
 /* MS Teams Editor Styles — placed after .tiptap base so channel overrides win. */

@@ -9,6 +9,7 @@ import {
   MAX_LINE_HEIGHT,
   clampTypographyValue,
 } from "@/lib/constants/typography-limits";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 
 /**
  * Both icons are drawn on a 28-unit viewBox (Icon derives the viewBox from
@@ -96,7 +97,7 @@ export const TypographyFields = ({
 
   return (
     <>
-      <h4 className="courier-text-sm courier-font-medium courier-mb-3 courier-flex courier-items-center">
+      <SettingsSectionTitle>
         <span>{showLineHeight ? "Text" : "Label size"}</span>
         <Tooltip
           title={
@@ -106,11 +107,11 @@ export const TypographyFields = ({
           }
           tippyOptions={{ maxWidth: 260 }}
         >
-          <Info className="courier-ml-1.5 courier-h-3.5 courier-w-3.5 courier-text-muted-foreground courier-cursor-help" />
+          <Info className="courier-ml-1 courier-h-3 courier-w-3 courier-text-muted-foreground courier-cursor-help" />
         </Tooltip>
-      </h4>
-      <div className={`courier-flex courier-flex-row courier-gap-3 ${className ?? "courier-mb-4"}`}>
-        <div className="courier-flex-1">
+      </SettingsSectionTitle>
+      <div className={`courier-flex courier-flex-col courier-gap-2 ${className ?? "courier-mb-4"}`}>
+        <SettingsRow label="Size">
           <NumberInput
             startAdornment={<FontSizeIcon className={ADORNMENT_ICON} />}
             min={0}
@@ -126,9 +127,9 @@ export const TypographyFields = ({
               onFontSizeChange(next);
             }}
           />
-        </div>
+        </SettingsRow>
         {showLineHeight && onLineHeightChange && inheritedLineHeight !== undefined && (
-          <div className="courier-flex-1">
+          <SettingsRow label="Line height">
             <NumberInput
               startAdornment={<LineHeightIcon className={ADORNMENT_ICON} />}
               min={0}
@@ -142,7 +143,7 @@ export const TypographyFields = ({
                 onLineHeightChange(next);
               }}
             />
-          </div>
+          </SettingsRow>
         )}
       </div>
     </>

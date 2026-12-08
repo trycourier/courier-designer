@@ -37,7 +37,7 @@ export const SelectTrigger = React.forwardRef<
     ref={ref}
     type="button"
     className={cn(
-      "courier-flex courier-w-full courier-items-center courier-justify-between courier-rounded-md courier-border-none courier-bg-secondary courier-text-secondary-foreground courier-p-1.5 courier-text-sm courier-cursor-pointer hover:courier-bg-accent focus-visible:courier-outline-none disabled:courier-cursor-not-allowed disabled:courier-opacity-50",
+      "courier-flex courier-w-full courier-items-center courier-justify-between courier-rounded-lg courier-border-none courier-bg-secondary courier-text-secondary-foreground courier-p-1.5 courier-text-sm courier-cursor-pointer hover:courier-bg-muted focus-visible:courier-outline-none disabled:courier-cursor-not-allowed disabled:courier-opacity-50",
       className
     )}
     {...props}

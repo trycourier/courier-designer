@@ -296,7 +296,7 @@ export const EmailLayout = ({
                       defaultValue="blocks"
                       className="courier-h-full courier-flex courier-flex-col"
                     >
-                      <TabsList className="courier-w-full courier-flex courier-justify-stretch courier-mb-3">
+                      <TabsList className="courier-w-full courier-flex courier-justify-stretch courier-mb-4">
                         <TabsTrigger value="blocks" className="courier-flex-1">
                           Blocks
                         </TabsTrigger>

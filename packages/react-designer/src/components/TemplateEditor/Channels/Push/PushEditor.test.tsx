@@ -255,7 +255,7 @@ describe("PushEditor Component", () => {
       render(<PushEditor {...defaultProps} className={customClassName} />);
 
       expect(cn).toHaveBeenCalledWith(
-        "courier-px-4 courier-py-2 courier-text-[#A3A3A3] courier-text-center courier-my-8",
+        "courier-px-4 courier-py-2 courier-text-muted-foreground courier-text-center courier-my-6",
         customClassName
       );
     });
@@ -266,7 +266,7 @@ describe("PushEditor Component", () => {
       render(<PushEditor {...defaultProps} />);
 
       expect(cn).toHaveBeenCalledWith(
-        "courier-px-4 courier-py-2 courier-text-[#A3A3A3] courier-text-center courier-my-8",
+        "courier-px-4 courier-py-2 courier-text-muted-foreground courier-text-center courier-my-6",
         undefined
       );
     });

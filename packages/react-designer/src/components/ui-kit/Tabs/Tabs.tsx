@@ -12,7 +12,7 @@ const TabsList = React.forwardRef<
   <TabsPrimitive.List
     ref={ref}
     className={cn(
-      "courier-inline-flex courier-h-9 courier-items-center courier-justify-center courier-rounded-md courier-border courier-border-border courier-bg-background courier-p-[3px] courier-text-muted-foreground",
+      "courier-inline-flex courier-h-8 courier-items-center courier-justify-center courier-gap-0.5 courier-rounded-lg courier-bg-secondary courier-p-0.5 courier-text-muted-foreground",
       className
     )}
     {...props}
@@ -27,7 +27,7 @@ const TabsTrigger = React.forwardRef<
   <TabsPrimitive.Trigger
     ref={ref}
     className={cn(
-      "courier-inline-flex courier-items-center courier-justify-center courier-whitespace-nowrap courier-rounded-sm courier-px-3 courier-py-1 courier-text-sm courier-font-medium courier-ring-offset-background courier-transition-all focus-visible:courier-outline-none disabled:courier-pointer-events-none disabled:courier-opacity-50 data-[state=active]:courier-bg-accent data-[state=active]:courier-text-accent-foreground",
+      "courier-inline-flex courier-items-center courier-justify-center courier-whitespace-nowrap courier-rounded-md courier-h-7 courier-px-2 courier-py-1 courier-text-sm courier-font-medium courier-tracking-[-0.2px] courier-ring-offset-background courier-transition-all hover:courier-text-foreground focus-visible:courier-outline-none disabled:courier-pointer-events-none disabled:courier-opacity-50 data-[state=active]:courier-bg-background data-[state=active]:courier-text-foreground data-[state=active]:courier-shadow-sm",
       className
     )}
     {...props}

@@ -13,6 +13,7 @@ import type { Editor } from "@tiptap/react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "../../hooks";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
 import { defaultBlockquoteProps } from "./Blockquote";
 import { blockquoteSchema } from "./Blockquote.types";
@@ -91,29 +92,31 @@ export const BlockquoteForm = ({
             <Divider className="courier-mb-4" />
           </>
         )}
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Border</h4>
-        <FormField
-          control={form.control}
-          name="borderColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-3">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  defaultValue={defaultBlockquoteProps.borderColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <SettingsSectionTitle>Border</SettingsSectionTitle>
+        <SettingsRow label="Color" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="borderColor"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <InputColor
+                    {...field}
+                    defaultValue={defaultBlockquoteProps.borderColor}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        [field.name]: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
         <ConditionsSection
           value={element?.attrs?.if as ElementalIfCondition | undefined}
           onChange={(ifValue) => {

@@ -27,6 +27,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { Tooltip } from "@/components/ui/Tooltip";
 import { useNodeAttributes } from "../../hooks";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
 import { VariableTextarea } from "../../ui/VariableEditor";
 import { defaultButtonProps } from "./Button";
@@ -168,7 +169,7 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Label</h4>
+        <SettingsSectionTitle>Label</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="label"
@@ -189,8 +190,8 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
             </FormItem>
           )}
         />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Link</h4>
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Link</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="link"
@@ -257,7 +258,7 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
         </div>
         {emailFormattingEnabled && (
           <>
-            <Divider className="courier-mt-6 courier-mb-4" />
+            <Divider className="courier-mt-2 courier-mb-4" />
             <TypographyFields
               fontSize={fontSize ?? null}
               inheritedFontSize={inheritedFontSize}
@@ -269,38 +270,40 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
             />
           </>
         )}
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Background</h4>
-        <FormField
-          control={form.control}
-          name="backgroundColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  defaultValue={defaultButtonProps.backgroundColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Frame</h4>
-        <div className="courier-flex courier-flex-row courier-gap-3 courier-mb-2">
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Background</SettingsSectionTitle>
+        <SettingsRow label="Color" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="backgroundColor"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <InputColor
+                    {...field}
+                    defaultValue={defaultButtonProps.backgroundColor}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        [field.name]: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Frame</SettingsSectionTitle>
+        <SettingsRow label="Padding" className="courier-mb-2">
           <FormField
             control={form.control}
             name="paddingHorizontal"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="courier-flex-1 courier-min-w-0">
                 <FormControl>
                   <Input
                     startAdornment={<PaddingHorizontalIcon />}
@@ -317,7 +320,7 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
             control={form.control}
             name="paddingVertical"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="courier-flex-1 courier-min-w-0">
                 <FormControl>
                   <Input
                     startAdornment={<PaddingVerticalIcon />}
@@ -330,54 +333,58 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
               </FormItem>
             )}
           />
-        </div>
-        <FormField
-          control={form.control}
-          name="alignment"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <ToggleGroup
-                  type="single"
-                  value={field.value}
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      alignment: value,
-                    });
-                  }}
-                  className="courier-w-full courier-border courier-rounded-md courier-border-border courier-p-0.5"
-                >
-                  <ToggleGroupItem size="sm" value="left" className="courier-w-full">
-                    <ButtonAlignLeftIcon className="courier-h-4 courier-w-4" />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem size="sm" value="center" className="courier-w-full">
-                    <ButtonAlignCenterIcon className="courier-h-4 courier-w-4" />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem size="sm" value="right" className="courier-w-full">
-                    <ButtonAlignRightIcon className="courier-h-4 courier-w-4" />
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Border</h4>
-        <FormField
-          control={form.control}
-          name="borderRadius"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <Input startAdornment={<BorderRadiusIcon />} type="number" min={0} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        </SettingsRow>
+        <SettingsRow label="Align" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="alignment"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <ToggleGroup
+                    type="single"
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        alignment: value,
+                      });
+                    }}
+                    className="courier-w-full courier-border courier-rounded-md courier-border-border courier-p-0.5"
+                  >
+                    <ToggleGroupItem size="sm" value="left" className="courier-w-full">
+                      <ButtonAlignLeftIcon className="courier-h-4 courier-w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem size="sm" value="center" className="courier-w-full">
+                      <ButtonAlignCenterIcon className="courier-h-4 courier-w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem size="sm" value="right" className="courier-w-full">
+                      <ButtonAlignRightIcon className="courier-h-4 courier-w-4" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Border</SettingsSectionTitle>
+        <SettingsRow label="Radius" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="borderRadius"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <Input startAdornment={<BorderRadiusIcon />} type="number" min={0} {...field} />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
         <ConditionsSection
           value={element?.attrs?.if as ElementalIfCondition | undefined}
           onChange={(ifValue) => {

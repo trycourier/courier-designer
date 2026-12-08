@@ -7,10 +7,7 @@ export const Divider = forwardRef<HTMLHRElement, DividerProps>((props, ref) => (
   <hr
     {...props}
     ref={ref}
-    className={cn(
-      "courier-my-1 courier-border-border dark:courier-border-neutral-600 courier-w-full",
-      props.className
-    )}
+    className={cn("courier-my-1 courier-border-border courier-w-full", props.className)}
   />
 ));
 

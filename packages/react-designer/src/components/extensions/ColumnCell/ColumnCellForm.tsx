@@ -20,6 +20,7 @@ import type { Editor } from "@tiptap/react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "../../hooks";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
 import { columnCellSchema, defaultColumnCellProps } from "./ColumnCell.types";
 
@@ -65,15 +66,13 @@ export const ColumnCellForm = ({
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-text-foreground courier-mb-3">
-          Frame
-        </h4>
-        <div className="courier-flex courier-flex-row courier-gap-3 courier-mb-3">
+        <SettingsSectionTitle>Frame</SettingsSectionTitle>
+        <SettingsRow label="Padding" className="courier-mb-2">
           <FormField
             control={form.control}
             name="paddingHorizontal"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="courier-flex-1 courier-min-w-0">
                 <FormControl>
                   <Input
                     startAdornment={<PaddingHorizontalIcon />}
@@ -90,7 +89,7 @@ export const ColumnCellForm = ({
             control={form.control}
             name="paddingVertical"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="courier-flex-1 courier-min-w-0">
                 <FormControl>
                   <Input
                     startAdornment={<PaddingVerticalIcon />}
@@ -103,40 +102,40 @@ export const ColumnCellForm = ({
               </FormItem>
             )}
           />
-        </div>
-        <FormField
-          control={form.control}
-          name="backgroundColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  defaultValue={defaultColumnCellProps.backgroundColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        </SettingsRow>
+        <SettingsRow label="Background" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="backgroundColor"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <InputColor
+                    {...field}
+                    defaultValue={defaultColumnCellProps.backgroundColor}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        [field.name]: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
 
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-text-foreground courier-mb-3">
-          Border
-        </h4>
-        <div className="courier-flex courier-flex-row courier-gap-3 courier-mb-3">
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Border</SettingsSectionTitle>
+        <SettingsRow label="Thickness" className="courier-mb-2">
           <FormField
             control={form.control}
             name="borderWidth"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="courier-flex-1 courier-min-w-0">
                 <FormControl>
                   <Input startAdornment={<BorderWidthIcon />} type="number" min={0} {...field} />
                 </FormControl>
@@ -148,7 +147,7 @@ export const ColumnCellForm = ({
             control={form.control}
             name="borderRadius"
             render={({ field }) => (
-              <FormItem>
+              <FormItem className="courier-flex-1 courier-min-w-0">
                 <FormControl>
                   <Input startAdornment={<BorderRadiusIcon />} type="number" min={0} {...field} />
                 </FormControl>
@@ -156,29 +155,31 @@ export const ColumnCellForm = ({
               </FormItem>
             )}
           />
-        </div>
-        <FormField
-          control={form.control}
-          name="borderColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  defaultValue={defaultColumnCellProps.borderColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        </SettingsRow>
+        <SettingsRow label="Color" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="borderColor"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <InputColor
+                    {...field}
+                    defaultValue={defaultColumnCellProps.borderColor}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        [field.name]: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
       </form>
     </Form>
   );

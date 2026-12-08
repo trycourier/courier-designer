@@ -2,7 +2,7 @@ import { Button, Divider } from "@/components/ui-kit";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui-kit/Popover";
 import { Tooltip } from "@/components/ui/Tooltip";
 import type { ElementalIfCondition } from "@/types/conditions.types";
-import { Info, Trash2 } from "lucide-react";
+import { Info, Plus, Trash2 } from "lucide-react";
 import { Conditions } from "./Conditions";
 import { isStructuredCondition } from "./useConditions";
 import { useState, useCallback, useEffect, useRef, type FormEvent } from "react";
@@ -81,11 +81,13 @@ export const ConditionsSection = ({ value: propValue, onChange }: ConditionsSect
   return (
     <div ref={sectionRef} data-courier-feature="block-conditionals" onChange={stopPropagation}>
       <Divider className="courier-mb-4" />
-      <div className="courier-flex courier-items-center courier-justify-between courier-mb-3">
+      <div className="courier-flex courier-items-center courier-justify-between courier-gap-4 courier-mb-3">
         <span className="courier-flex courier-items-center courier-gap-1 courier-whitespace-nowrap courier-h-6">
-          <h4 className="courier-text-sm courier-font-medium">Conditional Rendering</h4>
+          <h4 className="courier-text-[13px] courier-leading-5 courier-font-medium courier-tracking-[-0.2px] courier-text-foreground">
+            Conditional Rendering
+          </h4>
           <Tooltip title="This block will only be shown when the conditions you configure are met">
-            <Info className="courier-h-3.5 courier-w-3.5 courier-text-muted-foreground" />
+            <Info className="courier-h-3 courier-w-3 courier-text-muted-foreground" />
           </Tooltip>
         </span>
         {hasSavedConditions ? (
@@ -130,6 +132,7 @@ export const ConditionsSection = ({ value: propValue, onChange }: ConditionsSect
           </Popover>
         ) : !hasAnyConditions ? (
           <Button type="button" variant="outline" buttonSize="xs" onClick={handleAdd}>
+            <Plus className="courier-h-3 courier-w-3" strokeWidth={2} />
             Add
           </Button>
         ) : null}

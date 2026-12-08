@@ -523,7 +523,14 @@ export const CanvasIssueGutter = ({
       return;
     }
 
-    setHeight(gutterHeight(wrapper.offsetParent as HTMLElement | null));
+    // Measured without the overlay: it is sized to the scroll height, so it would
+    // otherwise keep that height after the content shrinks, and the canvas
+    // scrolls through empty space.
+    const host = wrapper.offsetParent as HTMLElement | null;
+    const display = wrapper.style.display;
+    wrapper.style.display = "none";
+    setHeight(gutterHeight(host));
+    wrapper.style.display = display;
 
     const blocks = canvasIssuesByBlock(
       issues,
