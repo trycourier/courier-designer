@@ -83,3 +83,4 @@ export {
 } from "./Channels";
 
 export { useDebouncedFlush } from "./hooks/useDebouncedFlush";
+export { useFlushPendingEdits } from "./hooks/useFlushPendingEdits";

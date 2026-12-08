@@ -1,7 +1,8 @@
 import { Input, Label, Switch } from "@/components/ui-kit";
 import { Copy } from "lucide-react";
 import { useEffect, useState } from "react";
-import { IPhoneFrame } from "../../IPhoneFrame";
+import type { IPhoneFrameSize } from "../../IPhoneFrame";
+import { WhatsappMessageTime, WhatsappPhone } from "./WhatsappPhone";
 import { VariableChipIcon } from "@/components/ui/VariableEditor/shared";
 
 /** An authentication template's settings, as the host stores them. Unset fields are WhatsApp's defaults. */
@@ -30,12 +31,16 @@ const LIFETIME = { min: 30, max: 900, initial: 600 };
 export const WhatsappAuthenticationMessage = ({
   settings = {},
   codeVariable = "data.code",
-}: Pick<WhatsappAuthenticationProps, "settings" | "codeVariable">) => {
+  size = "default",
+}: Pick<WhatsappAuthenticationProps, "settings" | "codeVariable"> & {
+  /** `large` is the design-size phone with WhatsApp's chat around the message. */
+  size?: IPhoneFrameSize;
+}) => {
   const security = settings.securityRecommendation ?? true;
   const expiry = settings.codeExpirationMinutes;
 
   return (
-    <IPhoneFrame screenClassName="courier-whatsapp-screen">
+    <WhatsappPhone size={size}>
       <div className="courier-whatsapp-message" data-testid="whatsapp-authentication-message">
         <div className="courier-whatsapp-editor courier-whatsapp-authentication-bubble">
           <p className="courier-m-0">
@@ -54,6 +59,7 @@ export const WhatsappAuthenticationMessage = ({
               Expires in {expiry} {expiry === 1 ? "minute" : "minutes"}.
             </p>
           )}
+          {size === "large" && <WhatsappMessageTime />}
         </div>
         <div className="courier-whatsapp-buttons">
           <div className="courier-whatsapp-button">
@@ -62,7 +68,7 @@ export const WhatsappAuthenticationMessage = ({
           </div>
         </div>
       </div>
-    </IPhoneFrame>
+    </WhatsappPhone>
   );
 };
 

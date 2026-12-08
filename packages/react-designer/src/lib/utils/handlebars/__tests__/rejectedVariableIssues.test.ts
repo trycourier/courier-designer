@@ -203,3 +203,43 @@ describe("an expression both checks would report", () => {
     expect(issues.map((issue) => issue.code)).toEqual(["rejected-variable"]);
   });
 });
+
+// Code mode stores the email as `raw.html`; the same name has to warn there as
+// it does on the design canvas.
+describe("a rejected variable in code-mode HTML", () => {
+  const codeMode = (html: string, locales?: Record<string, unknown>) =>
+    ({
+      version: "2022-01-01",
+      elements: [
+        { type: "channel", channel: "email", raw: { html }, ...(locales ? { locales } : {}) },
+      ],
+    }) as unknown as ElementalContent;
+
+  it("is a warning on the html field, located at the expression", () => {
+    const html = "<p>Hi {{data.name}} {{manny.name}}</p>";
+    const issues = collectTemplateIssues(codeMode(html), options);
+    expect(issues).toHaveLength(1);
+    expect(issues[0]).toMatchObject({
+      code: "rejected-variable",
+      severity: "warning",
+      channel: "email",
+      field: "html",
+      raw: "{{manny.name}}",
+      start: html.indexOf("{{manny.name}}"),
+    });
+  });
+
+  it("is judged in a translation's html too", () => {
+    const issues = collectTemplateIssues(
+      codeMode("<p>{{data.a}}</p>", { fr: { raw: { html: "<p>{{nope}}</p>" } } }),
+      options
+    );
+    expect(issues.map((issue) => [issue.code, issue.locale])).toEqual([
+      ["rejected-variable", "fr"],
+    ]);
+  });
+
+  it("says nothing without a validator", () => {
+    expect(collectTemplateIssues(codeMode("<p>{{manny.name}}</p>"))).toEqual([]);
+  });
+});

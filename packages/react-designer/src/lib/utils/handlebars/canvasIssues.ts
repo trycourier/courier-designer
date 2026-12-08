@@ -19,6 +19,8 @@ const CANVAS_FIELDS = new Set([
   "text",
   "loop",
   "if",
+  // A text run's or a button's colour.
+  "color",
 ]);
 
 /**
@@ -138,6 +140,24 @@ function inboxBlockIndexByElement(
   return out;
 }
 
+/**
+ * The WhatsApp editor always opens with the header's title line, drawn from
+ * `meta` or added empty when there is none, and draws its buttons under the
+ * bubble rather than in the document. Counting from the elements put every
+ * body issue one block too high, on the title.
+ */
+function whatsappBlockIndexByElement(
+  elements: { type?: string; visible?: boolean }[],
+  out: Map<number, number>
+): Map<number, number> {
+  let blockIndex = 0;
+  for (const [index, element] of elements.entries()) {
+    if (element.type === "meta") out.set(index, 0);
+    else if (element.type !== "action" && element.visible !== false) out.set(index, ++blockIndex);
+  }
+  return out;
+}
+
 export function canvasBlockIndexByElement(
   content: ElementalContent | null | undefined,
   channel: string
@@ -149,6 +169,7 @@ export function canvasBlockIndexByElement(
 
   const elements = (node?.elements ?? []) as unknown as { type?: string; visible?: boolean }[];
   if (channel === "inbox") return inboxBlockIndexByElement(elements, out);
+  if (channel === "whatsapp") return whatsappBlockIndexByElement(elements, out);
 
   const drawsMeta = CHANNELS_DRAWING_META.includes(channel);
   let blockIndex = 0;
@@ -164,6 +185,19 @@ export function canvasBlockIndexByElement(
     out.set(elements.length, blockIndex);
   }
   return out;
+}
+
+/** The block an element is drawn as, or the nearest drawn one above it. */
+export function nearestCanvasBlock(
+  blockIndexByElement: Map<number, number>,
+  elementIndex: number
+): number | undefined {
+  const exact = blockIndexByElement.get(elementIndex);
+  if (exact !== undefined) return exact;
+  const drawn = Array.from(blockIndexByElement.entries()).sort((a, b) => a[0] - b[0]);
+  if (!drawn.length) return undefined;
+  const above = drawn.filter(([index]) => index < elementIndex);
+  return above.length ? above[above.length - 1][1] : drawn[0][1];
 }
 
 /**
@@ -186,14 +220,8 @@ export function canvasIssuesByBlock(
   // the nearest block above it rather than left for nobody to show. A pill on
   // the wrong block still tells the author the channel will not send; silence
   // does not.
-  const drawn = Array.from(blockIndexByElement.entries()).sort((a, b) => a[0] - b[0]);
-  const nearestBlock = (elementIndex: number): number | undefined => {
-    const exact = blockIndexByElement.get(elementIndex);
-    if (exact !== undefined) return exact;
-    if (!drawn.length) return undefined;
-    const above = drawn.filter(([index]) => index < elementIndex);
-    return above.length ? above[above.length - 1][1] : drawn[0][1];
-  };
+  const nearestBlock = (elementIndex: number) =>
+    nearestCanvasBlock(blockIndexByElement, elementIndex);
 
   for (const issue of issues) {
     if (!hasCanvasHome(issue, channel, canvasLocale)) continue;

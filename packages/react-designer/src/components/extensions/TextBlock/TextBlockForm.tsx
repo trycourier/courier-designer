@@ -24,6 +24,7 @@ import { useNodeAttributes } from "../../hooks";
 import { FormHeader } from "../../ui/FormHeader";
 import { defaultTextBlockProps, textBlockSchema } from "./TextBlock.types";
 import { ConditionsSection } from "../../ui/Conditions";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { TypographyFields } from "../shared/TypographyFields";
 import { useAtomValue } from "jotai";
 import { emailFormattingEnabledAtom } from "../../TemplateEditor/store";
@@ -100,109 +101,119 @@ export const TextBlockForm = ({ element, editor, hideCloseButton = false }: Text
             <Divider className="courier-mb-4" />
           </>
         )}
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3 courier-flex courier-items-center">
+        <SettingsSectionTitle>
           <span>Frame</span>
           <Tooltip
             title="The spacing inside this block and the color behind it. This only affects this block — the Frame in Email styles spaces the whole email body."
             tippyOptions={{ maxWidth: 260 }}
           >
-            <Info className="courier-ml-1.5 courier-h-3.5 courier-w-3.5 courier-text-muted-foreground courier-cursor-help" />
+            <Info className="courier-ml-1 courier-h-3 courier-w-3 courier-text-muted-foreground courier-cursor-help" />
           </Tooltip>
-        </h4>
-        <div className="courier-flex courier-flex-row courier-gap-3 courier-mb-3">
-          <FormField
-            control={form.control}
-            name="paddingHorizontal"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Input
-                    startAdornment={<PaddingHorizontalIcon />}
-                    type="number"
-                    min={0}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
-          <FormField
-            control={form.control}
-            name="paddingVertical"
-            render={({ field }) => (
-              <FormItem>
-                <FormControl>
-                  <Input
-                    startAdornment={<PaddingVerticalIcon />}
-                    type="number"
-                    min={0}
-                    {...field}
-                  />
-                </FormControl>
-                <FormMessage />
-              </FormItem>
-            )}
-          />
+        </SettingsSectionTitle>
+        <div className="courier-flex courier-flex-col courier-gap-2 courier-mb-4">
+          <SettingsRow label="Padding">
+            <FormField
+              control={form.control}
+              name="paddingHorizontal"
+              render={({ field }) => (
+                <FormItem className="courier-flex-1 courier-min-w-0">
+                  <FormControl>
+                    <Input
+                      startAdornment={<PaddingHorizontalIcon />}
+                      type="number"
+                      min={0}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+            <FormField
+              control={form.control}
+              name="paddingVertical"
+              render={({ field }) => (
+                <FormItem className="courier-flex-1 courier-min-w-0">
+                  <FormControl>
+                    <Input
+                      startAdornment={<PaddingVerticalIcon />}
+                      type="number"
+                      min={0}
+                      {...field}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsRow>
+          <SettingsRow label="Background">
+            <FormField
+              control={form.control}
+              name="backgroundColor"
+              render={({ field }) => (
+                <FormItem className="courier-flex-1 courier-min-w-0">
+                  <FormControl>
+                    <InputColor
+                      {...field}
+                      defaultValue={defaultTextBlockProps.backgroundColor}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        updateNodeAttributes({
+                          ...form.getValues(),
+                          [field.name]: value,
+                        });
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsRow>
         </div>
-        <FormField
-          control={form.control}
-          name="backgroundColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  defaultValue={defaultTextBlockProps.backgroundColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
         <Divider className="courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Border</h4>
-        <FormField
-          control={form.control}
-          name="borderWidth"
-          render={({ field }) => (
-            <FormItem className="courier-mb-3">
-              <FormControl>
-                <Input startAdornment={<BorderWidthIcon />} type="number" min={0} {...field} />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="borderColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  defaultValue={defaultTextBlockProps.borderColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <SettingsSectionTitle>Border</SettingsSectionTitle>
+        <div className="courier-flex courier-flex-col courier-gap-2 courier-mb-4">
+          <SettingsRow label="Thickness">
+            <FormField
+              control={form.control}
+              name="borderWidth"
+              render={({ field }) => (
+                <FormItem className="courier-flex-1 courier-min-w-0">
+                  <FormControl>
+                    <Input startAdornment={<BorderWidthIcon />} type="number" min={0} {...field} />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsRow>
+          <SettingsRow label="Color">
+            <FormField
+              control={form.control}
+              name="borderColor"
+              render={({ field }) => (
+                <FormItem className="courier-flex-1 courier-min-w-0">
+                  <FormControl>
+                    <InputColor
+                      {...field}
+                      defaultValue={defaultTextBlockProps.borderColor}
+                      onChange={(value) => {
+                        field.onChange(value);
+                        updateNodeAttributes({
+                          ...form.getValues(),
+                          [field.name]: value,
+                        });
+                      }}
+                    />
+                  </FormControl>
+                  <FormMessage />
+                </FormItem>
+              )}
+            />
+          </SettingsRow>
+        </div>
         <ConditionsSection
           value={element?.attrs?.if as ElementalIfCondition | undefined}
           onChange={(ifValue) => {

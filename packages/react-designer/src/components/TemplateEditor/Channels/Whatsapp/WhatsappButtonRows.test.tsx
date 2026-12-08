@@ -1,7 +1,14 @@
 import { beforeEach, describe, expect, it, vi } from "vitest";
 import { fireEvent, render, screen } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
-import { pendingAutoSaveAtom, templateEditorContentAtom } from "@/components/TemplateEditor/store";
+import {
+  pendingAutoSaveAtom,
+  templateEditorAtom,
+  templateEditorContentAtom,
+} from "@/components/TemplateEditor/store";
+import { selectedNodeAtom } from "@/components/ui/TextMenu/store";
+import type { Editor } from "@tiptap/react";
+import type { Node } from "@tiptap/pm/model";
 import type { ElementalActionNode, ElementalContent, ElementalNode } from "@/types/elemental.types";
 import { selectedWhatsappButtonAtom } from "./store";
 import { WhatsappButtonRows } from "./WhatsappButtonRows";
@@ -64,6 +71,25 @@ describe("WhatsappButtonRows", () => {
 
     expect(store.get(selectedWhatsappButtonAtom)).toBe(1);
     expect(screen.getByRole("button", { name: "Delete button" })).toBeInTheDocument();
+  });
+
+  // Otherwise the text block keeps its selection frame next to the selected button.
+  it("drops the text block's selection when a row is selected", () => {
+    const updateSelectionState = vi.fn();
+    const blur = vi.fn();
+    store.set(templateEditorAtom, {
+      isDestroyed: false,
+      commands: { updateSelectionState, blur },
+    } as unknown as Editor);
+    store.set(selectedNodeAtom, { type: { name: "paragraph" } } as unknown as Node);
+    mount([track]);
+
+    fireEvent.click(screen.getByText("Track"));
+
+    expect(store.get(selectedNodeAtom)).toBeNull();
+    expect(updateSelectionState).toHaveBeenCalledWith(null);
+    expect(blur).toHaveBeenCalled();
+    expect(store.get(selectedWhatsappButtonAtom)).toBe(0);
   });
 
   it("does not select a row while read-only", () => {

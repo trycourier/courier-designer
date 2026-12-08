@@ -204,7 +204,7 @@ describe("InboxEditor Component", () => {
         "courier-border",
         "courier-w-[360px]",
         "courier-h-[500px]",
-        "courier-rounded-3xl",
+        "courier-rounded-[40px]",
         "courier-bg-background"
       );
 
@@ -217,7 +217,7 @@ describe("InboxEditor Component", () => {
 
       // Check inbox icon and title
       expect(screen.getByTestId("inbox-icon")).toBeInTheDocument();
-      expect(screen.getByText("In-app")).toBeInTheDocument();
+      expect(screen.getByText("In-App")).toBeInTheDocument();
 
       // Check menu icons
       // The preview header carries the overflow menu alone. The filter and expand controls the
@@ -363,7 +363,7 @@ describe("InboxEditor Component", () => {
       expect(mainContainer).toHaveClass(
         "courier-py-2",
         "courier-border",
-        "courier-rounded-3xl",
+        "courier-rounded-[40px]",
         "courier-bg-background"
       );
     });
@@ -373,7 +373,7 @@ describe("InboxEditor Component", () => {
 
       // Verify that all UI elements are rendered
       expect(screen.getByTestId("inbox-icon")).toBeInTheDocument();
-      expect(screen.getByText("In-app")).toBeInTheDocument();
+      expect(screen.getByText("In-App")).toBeInTheDocument();
       // The preview header carries the overflow menu alone. The filter and expand controls the
       // real Inbox header offers do nothing here, and a control that cannot be operated reads as
       // broken rather than as a preview.
@@ -391,7 +391,7 @@ describe("InboxEditor Component", () => {
       const headerContainer = mainContainer.children[0] as HTMLElement;
       expect(headerContainer).toHaveClass(
         "courier-my-3",
-        "courier-mx-4",
+        "courier-mx-5",
         "courier-flex",
         "courier-items-center",
         "courier-gap-2",
@@ -571,6 +571,17 @@ describe("InboxEditor Component", () => {
       expect(screen.getByTestId("inbox-editor-content")).toBeInTheDocument();
       expect(screen.getByTestId("bubble-text-menu")).toBeInTheDocument();
       expect(screen.queryByTestId("readonly-editor-content")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Large size", () => {
+    it("draws the design-size Inbox with its own header", () => {
+      const { container } = render(<InboxEditor {...defaultProps} size="large" />);
+
+      expect(container.querySelector(".courier-inbox-large")).toHaveClass("courier-w-[600px]");
+      // The channel's name, as on the small frame and the channel list.
+      expect(screen.getByText("In-App")).toBeInTheDocument();
+      expect(screen.queryByText("Inbox")).not.toBeInTheDocument();
     });
   });
 });

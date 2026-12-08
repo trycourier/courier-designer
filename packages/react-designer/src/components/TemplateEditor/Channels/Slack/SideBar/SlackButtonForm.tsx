@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "@/components/hooks";
 import { FormHeader } from "@/components/ui/FormHeader";
+import { SettingsSectionTitle } from "@/components/ui/SettingsRow";
 import { VariableTextarea } from "@/components/ui/VariableEditor";
 import { defaultButtonProps } from "@/components/extensions/Button/Button";
 import { buttonSchema } from "@/components/extensions/Button/Button.types";
@@ -27,6 +28,7 @@ import {
   updateButtonLabelAndContent,
 } from "@/components/extensions/Button/buttonUtils";
 import { linkTrackingEnabledAtom, setFormUpdating } from "@/components/TemplateEditor/store";
+import { ISSUE_FIELD } from "@/lib/utils/handlebars/issueTarget";
 
 interface SlackButtonFormProps {
   element?: ProseMirrorNode;
@@ -135,12 +137,12 @@ export const SlackButtonForm = ({
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Label</h4>
+        <SettingsSectionTitle>Label</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="label"
           render={({ field }) => (
-            <FormItem className="courier-mb-4">
+            <FormItem className="courier-mb-4" data-issue-field={ISSUE_FIELD.label}>
               <FormControl>
                 <VariableTextarea
                   placeholder="Enter button text"
@@ -156,13 +158,13 @@ export const SlackButtonForm = ({
             </FormItem>
           )}
         />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Link</h4>
+        <Divider className="courier-mt-4 courier-mb-4" />
+        <SettingsSectionTitle>Link</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="link"
           render={({ field }) => (
-            <FormItem>
+            <FormItem data-issue-field={ISSUE_FIELD.href}>
               <FormControl>
                 <VariableTextarea
                   value={field.value}

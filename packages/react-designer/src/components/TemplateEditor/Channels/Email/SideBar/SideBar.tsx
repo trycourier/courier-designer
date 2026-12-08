@@ -150,11 +150,13 @@ export const SideBar = ({ items, brandEditor, label, editor }: SideBarProps) => 
       <div className="courier-flex-1">
         {label && (
           <>
-            <p className="courier-text-sm courier-font-medium courier-text-foreground">{label}</p>
-            <Divider className="courier-my-4" />
+            <p className="courier-text-[13px] courier-leading-5 courier-tracking-[-0.2px] courier-font-medium courier-text-foreground">
+              {label}
+            </p>
+            <Divider className="courier-my-3" />
           </>
         )}
-        <div className="courier-flex courier-flex-col courier-gap-4 courier-w-full">
+        <div className="courier-flex courier-flex-col courier-gap-2 courier-w-full">
           {displayItems.map((item) => {
             const itemKey = getItemKey(item);
 
@@ -162,12 +164,12 @@ export const SideBar = ({ items, brandEditor, label, editor }: SideBarProps) => 
               <SideBarSortableItemWrapper key={itemKey} id={itemKey} editor={editor}>
                 <div
                   className={cn(
-                    "courier-rounded-md courier-border courier-border-border courier-flex courier-flex-row courier-items-center courier-gap-1 courier-bg-background courier-cursor-grab courier-opacity-[0.999] courier-px-3 courier-py-2 courier-select-none" // opacity-[0.999] is to prevent the border from being visible when the item is selected
+                    "courier-rounded-xl courier-border courier-border-border courier-flex courier-flex-row courier-items-center courier-gap-2 courier-bg-background courier-cursor-grab courier-opacity-[0.999] courier-p-2 courier-select-none" // opacity-[0.999] is to prevent the border from being visible when the item is selected
                   )}
                 >
                   <GripVertical
                     strokeWidth={1}
-                    className="courier-w-4 courier-stroke-neutral-400 courier-fill-neutral-400"
+                    className="courier-w-3.5 courier-h-3.5 courier-shrink-0 courier-stroke-muted-foreground courier-fill-muted-foreground"
                   />
                   {renderBlockItem(item)}
                 </div>

@@ -1,3 +1,4 @@
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
 import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { MSTeamsCardTextOnly } from "./msteamsCardTextOnly";
 import { MSTeamsButtonLabelLock } from "./msteamsButtonLabelLock";
@@ -18,6 +19,8 @@ import {
   type BlockElementType,
 } from "@/components/TemplateEditor/store";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
+import { clearCanvasSelection } from "../../hooks/canvasSelection";
 import { DropRules, setTrailingTypes } from "@/components/extensions/DropRules";
 import { useMSTeamsFormat, type MSTeamsFormat } from "./msteamsFormat";
 import { MessagingChannelPaste } from "@/components/extensions/MessagingChannelPaste";
@@ -36,7 +39,7 @@ import type { ElementalNode } from "@/types/elemental.types";
 import type { Node } from "@tiptap/pm/model";
 import type { AnyExtension, Editor } from "@tiptap/react";
 import { Extension } from "@tiptap/core";
-import { TextSelection } from "@tiptap/pm/state";
+import { TextSelection, type Transaction } from "@tiptap/pm/state";
 import { useCurrentEditor } from "@tiptap/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import React, {
@@ -181,6 +184,8 @@ export interface MSTeamsRenderProps {
   setSelectedNode?: (node: Node | null) => void;
   msteamsEditor: Editor | null;
   textMenuConfig: TextMenuConfig;
+  /** Drops the canvas selection and blurs the editor, for a click outside the blocks. */
+  clearSelection?: () => void;
 }
 
 export interface MSTeamsProps
@@ -270,7 +275,7 @@ const msteamsDefaultConfig: TextMenuConfig = {
  * This function applies MS Teams-specific constraints while respecting text selection
  */
 const CARD_UNSUPPORTED_REASON =
-  "An Adaptive card can't show this. Switch to the Text message format in the MS Teams channel settings.";
+  "An Adaptive card can't show this. Switch to the Text message format in the Teams channel settings.";
 
 /** In an Adaptive card, quotes and headings would reach Teams as raw "> " and "#". */
 const withMSTeamsFormat = (config: TextMenuConfig, format: MSTeamsFormat): TextMenuConfig => {
@@ -436,6 +441,8 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
       document.addEventListener("keydown", handleKeyDown);
       return () => document.removeEventListener("keydown", handleKeyDown);
     }, [setSelectedNode, templateEditor]);
+
+    useCanvasTabNavigation(templateEditor, selectedNode, setSelectedNode);
 
     // Generate dynamic text menu config based on selected node and text selection
     const textMenuConfig = useMemo(() => {
@@ -661,9 +668,11 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
       ]
     );
 
+    const shouldHandleUpdate = useContentUpdateFilter(templateEditor);
     const onUpdateHandler = useCallback(
-      ({ editor }: { editor: Editor }) => {
-        if (!editor || isTemplateTransitioning) {
+      ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
+        // A click marks the selected block; re-converting then saves a reshaped copy.
+        if (!editor || isTemplateTransitioning || !shouldHandleUpdate(transaction)) {
           return;
         }
 
@@ -704,7 +713,13 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
           setPendingAutoSave(newContent);
         }
       },
-      [templateEditorContent, setTemplateEditorContent, setPendingAutoSave, isTemplateTransitioning]
+      [
+        templateEditorContent,
+        setTemplateEditorContent,
+        setPendingAutoSave,
+        isTemplateTransitioning,
+        shouldHandleUpdate,
+      ]
     );
 
     const previewData = useHandlebarsPreviewData(variableViewMode, variables, "msteams");
@@ -756,6 +771,9 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
             setSelectedNode,
             msteamsEditor: templateEditor,
             textMenuConfig,
+            clearSelection: () => {
+              if (templateEditor) clearCanvasSelection(templateEditor, setSelectedNode);
+            },
           })}
         </>
       </MainLayout>

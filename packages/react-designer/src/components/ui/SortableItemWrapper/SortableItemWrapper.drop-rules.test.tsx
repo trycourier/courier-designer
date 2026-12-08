@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import React from "react";
 import type { Editor } from "@tiptap/react";
@@ -19,6 +19,8 @@ interface DropConfig {
 
 interface DragConfig {
   canDrag?: () => boolean;
+  onDragStart?: () => void;
+  onDrop?: () => void;
 }
 
 let dropConfig: DropConfig | undefined;
@@ -64,14 +66,15 @@ const editorWith = (
   index: number,
   rules?: Partial<DropRulesOptions>,
   count = 3,
-  nodeType = "paragraph"
+  nodeType: string | string[] = "paragraph"
 ) => {
   const nodes = Array.from({ length: count }, (_, i) => ({
     attrs: { id: i === index ? id : `other-${i}` },
-    type: { name: nodeType },
+    type: { name: Array.isArray(nodeType) ? nodeType[i] : nodeType },
   }));
   const doc = {
     childCount: count,
+    child: (i: number) => nodes[i],
     nodeAt: (pos: number) => nodes[pos] ?? null,
     type: { name: "doc" },
     content: {
@@ -90,11 +93,17 @@ const editorWith = (
   return {
     state: { doc },
     isDestroyed: false,
+    isEditable: false,
+    setEditable: () => {},
     extensionManager: { extensions },
   } as unknown as Editor;
 };
 
-const mount = (rules?: Partial<DropRulesOptions>, index = 0, nodeType = "paragraph") => {
+const mount = (
+  rules?: Partial<DropRulesOptions>,
+  index = 0,
+  nodeType: string | string[] = "paragraph"
+) => {
   render(
     <Provider store={createStore()}>
       <SortableItemWrapper id="block-1" editor={editorWith("block-1", index, rules, 3, nodeType)}>
@@ -229,8 +238,57 @@ describe("SortableItemWrapper drop rules", () => {
       expect(edges).toEqual(["left", "right"]);
     });
 
-    it("keeps the usual edges for other blocks dragged over a button", () => {
-      expect(edgesOf(mount(rules, 1, "button"), "text")).toEqual(["top"]);
+    it.each(["text", "list", "jsonnet", "divider", "heading", "image"])(
+      "refuses a %s on a button, from the sidebar or moved, so it stays in the body",
+      (dragType) => {
+        const config = mount(rules, 1, "button");
+
+        expect(config.canDrop(sidebar(dragType))).toBe(false);
+        expect(config.canDrop({ source: { data: { type: "editor", dragType, id: "x" } } })).toBe(
+          false
+        );
+      }
+    );
+
+    it("lets the last body block take drops below it, ahead of the buttons", () => {
+      const types = ["paragraph", "jsonnet", "button"];
+
+      expect(edgesOf(mount(rules, 1, types), "text")).toEqual(["top", "bottom"]);
+      expect(edgesOf(mount(rules, 0, types), "text")).toEqual(["top"]);
+    });
+
+    it("keeps one edge for a body block followed by more body", () => {
+      expect(edgesOf(mount(rules, 0, ["paragraph", "button", "jsonnet"]), "text")).toEqual(["top"]);
+    });
+
+    it("takes any block on a button once the card's row is off (Text format)", () => {
+      expect(mount({ trailingTypes: null }, 1, "button").canDrop(sidebar("jsonnet"))).toBe(true);
+    });
+  });
+
+  describe("drag ghost", () => {
+    const wrapper = () => document.querySelector<HTMLElement>("[data-node-view-wrapper]")!;
+
+    it.each(["paragraph", "heading", "list", "imageBlock", "divider", "jsonnet"])(
+      "dims a dragged %s in its slot, without moving it, and restores it on drop",
+      (nodeType) => {
+        mount(undefined, 1, nodeType);
+        expect(wrapper().className).not.toContain("courier-opacity-40");
+
+        act(() => dragConfig!.onDragStart!());
+        expect(wrapper().className).toContain("courier-opacity-40");
+        expect(wrapper().className).not.toContain("courier-hidden");
+
+        act(() => dragConfig!.onDrop!());
+        expect(wrapper().className).not.toContain("courier-opacity-40");
+      }
+    );
+
+    it("dims a dragged Teams button the same way while it is over its own slot", () => {
+      mount({ trailingTypes: ["button"], wholeDragTypes: ["button"] }, 1, "button");
+
+      act(() => dragConfig!.onDragStart!());
+      expect(wrapper().className).toContain("courier-opacity-40");
     });
   });
 

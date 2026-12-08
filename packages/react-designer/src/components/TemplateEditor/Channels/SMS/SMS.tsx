@@ -28,7 +28,6 @@ import { useCurrentEditor } from "@tiptap/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import type { HTMLAttributes } from "react";
 import { forwardRef, memo, useCallback, useEffect, useMemo, useRef } from "react";
-import { SegmentedMessage } from "sms-segments-calculator";
 import type { MessageRouting } from "../../../Providers/store";
 import { MainLayout } from "../../../ui/MainLayout";
 // import { IPhoneFrame } from "../../IPhoneFrame";
@@ -68,8 +67,6 @@ export const SMSEditorContent = ({ value }: { value?: TiptapDoc | null }) => {
   const { editor } = useCurrentEditor();
   const setTemplateEditor = useSetAtom(templateEditorAtom);
   const templateEditorContent = useAtomValue(templateEditorContentAtom);
-  const message = editor?.getText() ?? "";
-  const segmentedMessage = useMemo(() => new SegmentedMessage(message), [message]);
   const isTemplateLoading = useAtomValue(isTemplateLoadingAtom);
   const isValueUpdated = useRef(false);
 
@@ -146,11 +143,8 @@ export const SMSEditorContent = ({ value }: { value?: TiptapDoc | null }) => {
     }
   }, [editor, templateEditorContent]);
 
-  return (
-    <span className="courier-self-end courier-pr-2 courier-text-xs courier-color-gray-500">
-      {Math.ceil((segmentedMessage?.messageSize || 0) / 8)}
-    </span>
-  );
+  // The count below the bubble is SMSEditor's character count.
+  return null;
 };
 
 export interface SMSRenderProps {

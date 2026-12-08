@@ -33,6 +33,7 @@ import { z } from "zod";
 import { convertElementalToTiptap } from "@/lib/utils";
 import { getOrCreateInboxElement } from "../Inbox";
 import { useInboxButtonSync } from "./useInboxButtonSync";
+import { ISSUE_FIELD } from "@/lib/utils/handlebars/issueTarget";
 
 const buttonFormSchema = z.object({
   enableButton: z.boolean().default(true),
@@ -567,7 +568,7 @@ const SideBarComponent = () => {
               control={form.control}
               name="buttonLabel"
               render={({ field }) => (
-                <FormItem className="courier-mb-4">
+                <FormItem className="courier-mb-4" data-issue-field={ISSUE_FIELD.label}>
                   <FormLabel>Label</FormLabel>
                   <FormControl>
                     <VariableTextarea
@@ -588,7 +589,7 @@ const SideBarComponent = () => {
               control={form.control}
               name="buttonUrl"
               render={({ field }) => (
-                <FormItem className="courier-mb-6">
+                <FormItem className="courier-mb-6" data-issue-field={ISSUE_FIELD.href}>
                   <FormLabel>Action URL</FormLabel>
                   <FormControl>
                     <VariableTextarea
@@ -648,7 +649,7 @@ const SideBarComponent = () => {
               control={form.control}
               name="secondaryButtonLabel"
               render={({ field }) => (
-                <FormItem className="courier-mb-4">
+                <FormItem className="courier-mb-4" data-issue-field={ISSUE_FIELD.secondLabel}>
                   <FormLabel>Label</FormLabel>
                   <FormControl>
                     <VariableTextarea
@@ -669,7 +670,7 @@ const SideBarComponent = () => {
               control={form.control}
               name="secondaryButtonUrl"
               render={({ field }) => (
-                <FormItem className="courier-mb-4">
+                <FormItem className="courier-mb-4" data-issue-field={ISSUE_FIELD.secondHref}>
                   <FormLabel>Action URL</FormLabel>
                   <FormControl>
                     <VariableTextarea

@@ -13,6 +13,8 @@ import {
   CanvasIssueGutter,
   gutterHeight,
   gutterPlacement,
+  ISSUE_LANE_WIDTH,
+  topLevelIndexOf,
   pillTop,
   scrollParentOf,
   summaryTop,
@@ -184,8 +186,8 @@ describe("which edge the gutter starts after", () => {
   });
 });
 
-const issue = (severity: "blocking" | "warning", message: string) =>
-  ({
+const issue = (severity: "blocking" | "warning", message: string): never => {
+  const value: unknown = {
     severity,
     message,
     code: "unknown-helper",
@@ -193,7 +195,9 @@ const issue = (severity: "blocking" | "warning", message: string) =>
     field: "content",
     raw: "",
     occurrence: 0,
-  }) as never;
+  };
+  return value as never;
+};
 
 /**
  * One issue is worth reading in full; several are not, and a first message with
@@ -299,6 +303,67 @@ describe("where a pill goes when the canvas is narrow", () => {
     const placement = gutterPlacement({ wrapperLeft: 0, wrapperWidth: 120, bodyRight: 110 });
     expect(placement.left).toBeGreaterThanOrEqual(0);
   });
+
+  // Slack fills its pane; its blocks stop short of the card so the selection
+  // frame and its actions panel (44px past the block) never sit under a pill.
+  it("keeps to the lane right of the blocks and their actions panel", () => {
+    const placement = gutterPlacement({
+      wrapperLeft: 0,
+      wrapperWidth: 1000,
+      bodyRight: 990,
+      contentRight: 990 - 20 - ISSUE_LANE_WIDTH,
+    });
+    expect(placement.inside).toBe(true);
+    expect(placement.alignEnd).toBe(true);
+    expect(placement.left).toBeGreaterThanOrEqual(990 - 20 - ISSUE_LANE_WIDTH + 44);
+    expect(placement.left + placement.maxWidth).toBe(978);
+    expect(placement.maxWidth).toBeGreaterThanOrEqual(140);
+  });
+
+  // A 20px email frame: the actions panel (44px past the block) pokes out of the body.
+  it("sits past a selected block's actions panel in the margin", () => {
+    const placement = gutterPlacement({
+      wrapperLeft: 0,
+      wrapperWidth: 900,
+      bodyRight: 600,
+      contentRight: 580,
+    });
+    expect(placement.inside).toBe(false);
+    expect(placement.left).toBeGreaterThanOrEqual(580 + 44);
+  });
+
+  it("keeps the usual gap when the body padding already clears the panel", () => {
+    const placement = gutterPlacement({
+      wrapperLeft: 0,
+      wrapperWidth: 900,
+      bodyRight: 600,
+      contentRight: 540,
+    });
+    expect(placement.left).toBe(612);
+  });
+
+  it("goes over the block when the lane is too narrow for a pill", () => {
+    const placement = gutterPlacement({
+      wrapperLeft: 0,
+      wrapperWidth: 1000,
+      bodyRight: 990,
+      contentRight: 960,
+    });
+    expect(placement.inside).toBe(true);
+    expect(placement.maxWidth).toBe(200);
+    expect(placement.left + placement.maxWidth).toBe(960);
+  });
+
+  it("ends an over-block pill at the blocks' edge, left of the actions panel", () => {
+    const placement = gutterPlacement({
+      wrapperLeft: 100,
+      wrapperWidth: 820,
+      bodyRight: 915,
+      contentRight: 899,
+    });
+    expect(placement.inside).toBe(true);
+    expect(placement.left + placement.maxWidth).toBeLessThanOrEqual(899 - 100);
+  });
 });
 
 /**
@@ -344,7 +409,7 @@ describe("a canvas that scrolls", () => {
 describe("where a pill sits against its block", () => {
   const block = (styles: Partial<CSSStyleDeclaration>, childMarginTop?: string) => {
     const element = document.createElement("p");
-    Object.assign(element.style, { lineHeight: "24px", ...styles });
+    Object.assign(element.style, { lineHeight: "28px", ...styles });
     if (childMarginTop !== undefined) {
       const child = document.createElement("span");
       child.style.marginTop = childMarginTop;
@@ -355,7 +420,7 @@ describe("where a pill sits against its block", () => {
   };
 
   it("centres on the first line", () => {
-    // (24 - 20) / 2 = 2
+    // (28 - 24) / 2 = 2
     expect(pillTop(block({}), 100)).toBe(102);
   });
 
@@ -406,17 +471,17 @@ describe("which edge a host can nominate", () => {
  */
 describe("where the summary pill sits in Studio's nesting", () => {
   const rect = (element: Element, top: number, height: number, left = 0, width = 300) => {
-    element.getBoundingClientRect = () =>
-      ({
-        top,
-        bottom: top + height,
-        height,
-        left,
-        right: left + width,
-        width,
-        x: left,
-        y: top,
-      }) as DOMRect;
+    element.getBoundingClientRect = (): DOMRect => ({
+      top,
+      bottom: top + height,
+      height,
+      left,
+      right: left + width,
+      width,
+      x: left,
+      y: top,
+      toJSON: () => ({}),
+    });
   };
 
   /**
@@ -538,7 +603,45 @@ describe("where the summary pill sits in Studio's nesting", () => {
 
 describe("centring the summary pill on the first line", () => {
   it("centres the pill on the line at the block's rest position", () => {
-    expect(summaryTop(160, 20)).toBe(160);
-    expect(summaryTop(160, 40)).toBe(170);
+    expect(summaryTop(160, 24)).toBe(160);
+    expect(summaryTop(160, 44)).toBe(170);
+  });
+});
+
+/** Over-block pills step aside for the selected block, found by id at any depth. */
+describe("topLevelIndexOf", () => {
+  interface Fake {
+    attrs: { id?: string };
+    children: Fake[];
+  }
+  const node = (id: string, children: Fake[] = []): Fake => ({ attrs: { id }, children });
+  const asPm = (fake: Fake): never => {
+    const wrap = (n: Fake): unknown => ({
+      attrs: n.attrs,
+      forEach: (fn: (child: unknown, offset: number, index: number) => void) =>
+        n.children.forEach((child, index) => fn(wrap(child), 0, index)),
+      descendants: (fn: (child: { attrs: { id?: string } }) => boolean) => {
+        const walk = (list: Fake[]) => {
+          for (const child of list) {
+            if (fn(wrap(child) as { attrs: { id?: string } }) === false) return;
+            walk(child.children);
+          }
+        };
+        walk(n.children);
+      },
+    });
+    return wrap(fake) as never;
+  };
+  const doc = node("doc", [node("a"), node("col", [node("cell", [node("deep")])]), node("c")]);
+  const editor = { state: { doc: asPm(doc) } };
+
+  it("finds a top-level block and a nested one", () => {
+    expect(topLevelIndexOf(editor, asPm(node("c")))).toBe(2);
+    expect(topLevelIndexOf(editor, asPm(node("deep")))).toBe(1);
+  });
+
+  it("is -1 with nothing selected or an unknown id", () => {
+    expect(topLevelIndexOf(editor, null)).toBe(-1);
+    expect(topLevelIndexOf(editor, asPm(node("zzz")))).toBe(-1);
   });
 });

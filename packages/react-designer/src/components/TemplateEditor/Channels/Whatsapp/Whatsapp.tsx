@@ -1,5 +1,7 @@
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
+import { clearCanvasSelection } from "../../hooks/canvasSelection";
 import type { MessageRouting } from "@/components/Providers/store";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
 import {
@@ -47,6 +49,7 @@ import {
   toWhatsappElements,
 } from "./whatsappContent";
 import type { WhatsappHeader } from "./whatsappContent";
+import { selectedWhatsappButtonAtom } from "./store";
 
 export const WhatsappEditorContent = ({ value }: { value?: TiptapDoc | null }) => {
   const { editor } = useCurrentEditor();
@@ -152,6 +155,8 @@ export interface WhatsappRenderProps {
   editable: boolean;
   autofocus: boolean;
   onUpdate: ({ editor }: { editor: Editor }) => void;
+  /** Drops the canvas selection and blurs the editor, for a click outside the blocks. */
+  clearSelection?: () => void;
 }
 
 export interface WhatsappProps
@@ -292,6 +297,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
     const isInitialLoadRef = useRef(true);
     const isMountedRef = useRef(false);
     const setSelectedNode = useSetAtom(selectedNodeAtom);
+    const setSelectedButton = useSetAtom(selectedWhatsappButtonAtom);
     const [templateEditorContent, setTemplateEditorContent] = useAtom(templateEditorContentAtom);
     const setPendingAutoSave = useSetAtom(pendingAutoSaveAtom);
     const isTemplateTransitioning = useAtomValue(isTemplateTransitioningAtom);
@@ -300,6 +306,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
     const isDraggingRef = useRef(isDragging);
     const rafId = useRef<number | null>(null);
     const selectedNode = useAtomValue(selectedNodeAtom);
+    useCanvasTabNavigation(templateEditor, selectedNode, setSelectedNode);
     const [hasTextSelection, setHasTextSelection] = useState(false);
 
     const [items, setItems] = useState<{ Sidebar: VisibleBlockItem[]; Editor: UniqueIdentifier[] }>(
@@ -516,6 +523,10 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
           editable: !readOnly,
           autofocus: !readOnly && autofocus,
           onUpdate: onUpdateHandler,
+          clearSelection: () => {
+            setSelectedButton(null);
+            if (templateEditor) clearCanvasSelection(templateEditor, setSelectedNode);
+          },
         })}
       </MainLayout>
     );

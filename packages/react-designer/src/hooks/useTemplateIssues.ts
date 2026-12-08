@@ -3,6 +3,7 @@ import {
   templateEditorContentAtom,
   variableValidationAtom,
 } from "@/components/TemplateEditor/store";
+import { brandColorMapAtom } from "@/components/Providers/store";
 import { getFlattenedVariables } from "@/components/utils/getFlattenedVariables";
 import type { TemplateIssue } from "@/lib/utils/handlebars/templateIssues";
 import { collectTemplateIssues } from "@/lib/utils/handlebars/templateIssues";
@@ -29,15 +30,17 @@ export function useTemplateIssues(): TemplateIssue[] {
   // canvas's pills cannot disagree.
   const variableValidation = useAtomValue(variableValidationAtom);
   const availableVariables = useAtomValue(availableVariablesAtom);
+  const brandColors = useAtomValue(brandColorMapAtom);
 
   return useMemo(() => {
     try {
       return collectTemplateIssues(content, {
         availableVariables: availableVariables ? getFlattenedVariables(availableVariables) : [],
         variableValidation: variableValidation ?? undefined,
+        brandColors,
       });
     } catch {
       return [];
     }
-  }, [content, availableVariables, variableValidation]);
+  }, [content, availableVariables, variableValidation, brandColors]);
 }

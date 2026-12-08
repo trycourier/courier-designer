@@ -1,0 +1,54 @@
+{
+  "vite-react18": {
+    "designer": {
+      "js": {
+        "raw": 1855242,
+        "gzip": 570057,
+        "files": 1
+      },
+      "css": {
+        "raw": 679941,
+        "gzip": 44058,
+        "files": 1
+      }
+    },
+    "total": {
+      "js": {
+        "raw": 1873363,
+        "gzip": 576627,
+        "files": 3
+      },
+      "css": {
+        "raw": 685765,
+        "gzip": 45802,
+        "files": 2
+      }
+    }
+  },
+  "next-react19": {
+    "designer": {
+      "js": {
+        "raw": 865776,
+        "gzip": 239700,
+        "files": 1
+      },
+      "css": {
+        "raw": 678093,
+        "gzip": 44055,
+        "files": 1
+      }
+    },
+    "total": {
+      "js": {
+        "raw": 2535255,
+        "gzip": 766817,
+        "files": 22
+      },
+      "css": {
+        "raw": 683816,
+        "gzip": 46050,
+        "files": 2
+      }
+    }
+  }
+}

@@ -1,6 +1,9 @@
+import type { Transaction } from "@tiptap/pm/state";
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
 import { PREVIEW_TITLE_KEY } from "@/lib/utils/handlebars/renderElementalPreview";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
 import { MarkdownPreview } from "@/components/extensions/MarkdownPreview";
 import type { MessageRouting } from "@/components/Providers/store";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
@@ -292,6 +295,11 @@ const InboxComponent = forwardRef<HTMLDivElement, InboxProps>(
     const [templateEditorContent, setTemplateEditorContent] = useAtom(templateEditorContentAtom);
     const setPendingAutoSave = useSetAtom(pendingAutoSaveAtom);
     const isTemplateTransitioning = useAtomValue(isTemplateTransitioningAtom);
+    useCanvasTabNavigation(
+      useAtomValue(templateEditorAtom),
+      useAtomValue(selectedNodeAtom),
+      setSelectedNode
+    );
 
     // Track component mount status
     useEffect(() => {
@@ -315,9 +323,11 @@ const InboxComponent = forwardRef<HTMLDivElement, InboxProps>(
       [setSelectedNode, variables, disableVariablesAutocomplete]
     );
 
+    const shouldHandleUpdate = useContentUpdateFilter(useAtomValue(templateEditorAtom));
     const onUpdateHandler = useCallback(
-      ({ editor }: { editor: Editor }) => {
-        if (!editor || isTemplateTransitioning) {
+      ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
+        // A click marks the selected block; re-converting then saves a reshaped copy.
+        if (!editor || isTemplateTransitioning || !shouldHandleUpdate(transaction)) {
           return;
         }
 
@@ -378,7 +388,13 @@ const InboxComponent = forwardRef<HTMLDivElement, InboxProps>(
           setPendingAutoSave(newContent);
         }
       },
-      [templateEditorContent, setTemplateEditorContent, setPendingAutoSave, isTemplateTransitioning]
+      [
+        templateEditorContent,
+        setTemplateEditorContent,
+        setPendingAutoSave,
+        isTemplateTransitioning,
+        shouldHandleUpdate,
+      ]
     );
 
     // While read-only — version history, Preview & Test — the host swaps `value`
@@ -456,7 +472,7 @@ const InboxComponent = forwardRef<HTMLDivElement, InboxProps>(
               <div className="courier-my-3 courier-mx-4 courier-flex courier-items-center courier-gap-2 courier-justify-between">
                 <div className="courier-flex courier-items-center courier-gap-3">
                   <InboxIcon />
-                  <span className="courier-text-xl courier-font-medium">In-app</span>
+                  <span className="courier-text-xl courier-font-medium">In-App</span>
                 </div>
 
                 <div className="courier-flex courier-items-center courier-gap-4">

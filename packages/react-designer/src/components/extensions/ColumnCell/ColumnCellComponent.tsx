@@ -326,7 +326,7 @@ export const ColumnCellComponentNode = (props: NodeViewProps) => {
         !isPreviewMode &&
           borderWidth === 0 &&
           (isSelected
-            ? "courier-border-solid courier-border courier-border-blue-500 courier-rounded"
+            ? "courier-border-solid courier-border courier-border-[color:var(--courier-selection-color)] courier-rounded"
             : isDraggedOver
               ? "courier-border-solid courier-border-t-2 courier-border-t-blue-500 courier-border-r-transparent courier-border-b-transparent courier-border-l-transparent courier-rounded-none"
               : "courier-border-dashed courier-border-gray-300 courier-rounded"),
@@ -334,7 +334,7 @@ export const ColumnCellComponentNode = (props: NodeViewProps) => {
         !isPreviewMode &&
           borderWidth > 0 &&
           isSelected &&
-          "courier-ring-2 courier-ring-blue-500 courier-ring-offset-1",
+          "courier-ring-2 courier-ring-[color:var(--courier-selection-color)] courier-ring-offset-1",
         showPlaceholder &&
           "courier-items-center courier-justify-center courier-text-center courier-text-sm courier-text-gray-400"
       )}

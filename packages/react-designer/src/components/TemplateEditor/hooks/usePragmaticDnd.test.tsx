@@ -178,6 +178,59 @@ describe("usePragmaticDnd", () => {
     });
   });
 
+  // MainLayout mirrors isDraggingAtom onto data-dragging, which frames every block.
+  describe("Dragging flag for the block frames", () => {
+    const monitor = () => {
+      const calls = vi.mocked(monitorForElements).mock.calls;
+      return calls[calls.length - 1][0] as any;
+    };
+    const location = (dropTargets: unknown[] = []) => ({
+      current: { dropTargets, input: { clientX: 0, clientY: 100 } },
+      initial: { dropTargets: [], input: { clientX: 0, clientY: 100 } },
+    });
+
+    const renderDnd = () =>
+      renderHook(
+        () =>
+          usePragmaticDnd({
+            items: { Sidebar: ["text"], Editor: ["block-1"] },
+            setItems: vi.fn(),
+            editor: mockEditor as Editor,
+          }),
+        { wrapper: ({ children }) => <Provider store={store}>{children}</Provider> }
+      );
+
+    it.each([
+      ["a canvas block", { id: "block-1", type: "editor", dragType: "text", index: 0 }],
+      ["a Blocks-panel block", { id: "text", type: "sidebar", dragType: "text" }],
+    ])("turns on when %s is picked up and off when the drag is cancelled", (_, data) => {
+      renderDnd();
+
+      act(() => monitor().onDragStart({ source: { data }, location: location() }));
+      expect(store.get(isDraggingAtom)).toBe(true);
+
+      // Escape, or a release outside every target, ends with no drop target.
+      act(() => monitor().onDrop({ source: { data }, location: location() }));
+      expect(store.get(isDraggingAtom)).toBe(false);
+    });
+
+    it("turns off on a drop even when handling the drop throws", () => {
+      renderDnd();
+      const data = { id: "text", type: "sidebar", dragType: "text" };
+      act(() => monitor().onDragStart({ source: { data }, location: location() }));
+
+      const failingTarget = {
+        get data(): never {
+          throw new Error("drop failed");
+        },
+      };
+      expect(() =>
+        act(() => monitor().onDrop({ source: { data }, location: location([failingTarget]) }))
+      ).toThrow("drop failed");
+      expect(store.get(isDraggingAtom)).toBe(false);
+    });
+  });
+
   describe("Column drop handling", () => {
     it("should handle column cell drop from sidebar", () => {
       const setItems = vi.fn();

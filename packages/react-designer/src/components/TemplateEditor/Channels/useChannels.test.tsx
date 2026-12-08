@@ -150,7 +150,8 @@ vi.mock("./Inbox", () => ({
   ],
 }));
 
-vi.mock("@/lib/utils", () => ({
+vi.mock("@/lib/utils", async (importOriginal) => ({
+  ...(await importOriginal<object>()),
   updateElemental: vi.fn((content, updates) => {
     if (!content) {
       return {

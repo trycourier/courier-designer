@@ -1,39 +1,8 @@
 import React, { forwardRef, createRef } from "react";
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, screen, waitFor } from "@testing-library/react";
-import { SegmentedMessage } from "sms-segments-calculator";
 import { convertTiptapToElemental, convertElementalToTiptap, updateElemental } from "@/lib/utils";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
-
-// Mock sms-segments-calculator
-let mockMessageSize = 80;
-
-vi.mock("sms-segments-calculator", () => ({
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  SegmentedMessage: vi.fn().mockImplementation(
-    () =>
-      ({
-        messageSize: mockMessageSize,
-        segmentsCount: 1,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      }) as any
-  ),
-}));
-
-// Helper function to set mock message size and update the mock
-const setMockMessageSize = (size: number) => {
-  mockMessageSize = size;
-  // Update the mock implementation to return the new size
-  // eslint-disable-next-line @typescript-eslint/no-explicit-any
-  vi.mocked(SegmentedMessage).mockImplementation(
-    () =>
-      ({
-        messageSize: size,
-        segmentsCount: 1,
-        // eslint-disable-next-line @typescript-eslint/no-explicit-any
-      }) as any
-  );
-};
 
 // Mock TipTap useCurrentEditor hook
 const mockEditor = {
@@ -218,7 +187,6 @@ const defaultProps: SMSProps = {
 describe("SMS Component", () => {
   beforeEach(() => {
     vi.clearAllMocks();
-    mockMessageSize = 80;
     mockBrandEditorAtom = vi.fn();
   });
 
@@ -255,46 +223,11 @@ describe("SMS Component", () => {
   });
 
   describe("SMSEditorContent Component", () => {
-    it("should render segment count based on message size", () => {
-      setMockMessageSize(160);
-      render(<SMSEditorContent />);
+    it("renders nothing of its own (the character count sits below the bubble)", () => {
+      const { container } = render(<SMSEditorContent />);
 
-      // Should show Math.ceil(160 / 8) = 20
-      expect(screen.getByText("20")).toBeInTheDocument();
-    });
-
-    it("should calculate segments for different message sizes", () => {
-      // First test with short message (80 messageSize)
-      mockEditor.getText.mockReturnValue("Short SMS");
-      setMockMessageSize(80);
-      const { rerender } = render(<SMSEditorContent />);
-
-      // Should show Math.ceil(80 / 8) = 10
-      expect(screen.getByText("10")).toBeInTheDocument();
-
-      // Then test with long message (320 messageSize)
-      mockEditor.getText.mockReturnValue(
-        "This is a very long SMS message that would result in a higher segment count for testing purposes"
-      );
-      setMockMessageSize(320);
-      rerender(<SMSEditorContent />);
-
-      // Should show Math.ceil(320 / 8) = 40
-      expect(screen.getByText("40")).toBeInTheDocument();
-    });
-
-    it("should initialize SegmentedMessage with editor text", () => {
-      mockEditor.getText.mockReturnValue("Hello SMS world");
-      render(<SMSEditorContent />);
-
-      expect(SegmentedMessage).toHaveBeenCalledWith("Hello SMS world");
-    });
-
-    it("should handle empty editor text", () => {
-      mockEditor.getText.mockReturnValue("");
-      render(<SMSEditorContent />);
-
-      expect(SegmentedMessage).toHaveBeenCalledWith("");
+      expect(container).toBeEmptyDOMElement();
+      expect(screen.queryByText("111")).not.toBeInTheDocument();
     });
 
     it("should set template editor and blur on mount", async () => {
@@ -310,18 +243,6 @@ describe("SMS Component", () => {
       await waitFor(() => {
         expect(mockEditor.commands.blur).toHaveBeenCalled();
       });
-    });
-
-    it("should apply correct CSS classes", () => {
-      const { container } = render(<SMSEditorContent />);
-
-      const span = container.querySelector("span");
-      expect(span).toHaveClass(
-        "courier-self-end",
-        "courier-pr-2",
-        "courier-text-xs",
-        "courier-color-gray-500"
-      );
     });
   });
 
@@ -591,13 +512,6 @@ describe("SMS Component", () => {
 
       expect(screen.getByTestId("main-layout")).toBeInTheDocument();
       expect(screen.getByTestId("content")).toBeEmptyDOMElement();
-    });
-
-    it("should handle empty message in SegmentedMessage", () => {
-      mockEditor.getText.mockReturnValue("");
-      render(<SMSEditorContent />);
-
-      expect(SegmentedMessage).toHaveBeenCalledWith("");
     });
   });
 

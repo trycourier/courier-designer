@@ -1,3 +1,4 @@
+import { cn } from "@/lib";
 import type { Editor } from "@tiptap/react";
 import { useAtomValue } from "jotai";
 import {
@@ -6,6 +7,7 @@ import {
   AlignLeft,
   AlignRight,
   Bold,
+  Braces,
   Italic,
   Link,
   Quote,
@@ -13,7 +15,7 @@ import {
   Underline,
 } from "lucide-react";
 import type { ReactElement } from "react";
-import { Fragment, memo, useCallback, useMemo, useRef, useState, useEffect } from "react";
+import { memo, useCallback, useMemo, useRef, useState, useEffect } from "react";
 import { Toolbar } from "../Toolbar";
 import { ContentTypePicker } from "./components/ContentTypePicker";
 import { FontSizeButton } from "./components/FontSizeButton";
@@ -26,7 +28,7 @@ import { useToolbarKeyboard } from "./hooks/useToolbarKeyboard";
 import { getNodeConfigAtom, lastActiveInputRefAtom, selectedNodeAtom } from "./store";
 import { registerTextMenuElement } from "@/components/utils/editorFocus";
 import type { TextMenuConfig } from "./config";
-import { VariableIcon } from "../../ui-kit/Icon/VariableIcon";
+import { TEXT_MENU_SHORTCUTS } from "./shortcuts";
 
 // We memorize the button so each button is not rerendered
 // on every editor state change
@@ -248,6 +250,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         active={active}
         aria-label={tooltip}
         aria-pressed={isToggle ? active : undefined}
+        data-active={active || undefined}
         disabled={config.state === "disabled"}
         {...dataAttributes}
       >
@@ -256,10 +259,23 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
     );
   };
 
-  const renderGroup = (items: (ReactElement | null | false)[], groupKey: string) => {
+  const renderGroup = (
+    items: (ReactElement | null | false)[],
+    groupKey: string,
+    segmented = false
+  ) => {
     const visibleItems = items.filter((item): item is ReactElement => Boolean(item));
     return visibleItems.length > 0 ? (
-      <div key={groupKey} className="courier-flex courier-items-center courier-gap-0.5">
+      <div
+        key={groupKey}
+        className={cn(
+          "courier-flex courier-items-center courier-gap-1",
+          segmented
+            ? "courier-gap-0.5 courier-p-0.5 courier-rounded-lg courier-bg-secondary [&_button]:courier-h-7 [&_button]:courier-min-w-7 [&_button]:courier-w-7 [&_button]:courier-rounded-md [&_button]:courier-text-muted-foreground [&_button:not([data-active]):not([aria-disabled]):hover]:courier-text-foreground [&_button[data-active]]:!courier-bg-background [&_button[data-active]]:!courier-text-foreground [&_button[data-active]]:courier-shadow-sm [&_button[data-active]_svg]:!courier-text-foreground"
+            : // Subtle pills: muted label, darker on hover (the group rule outranks the button's own hover).
+              "[&_button]:courier-rounded-lg [&_button:not([data-active])]:courier-bg-secondary [&_button:not([data-active])]:courier-text-neutral-600 dark:[&_button:not([data-active])]:courier-text-neutral-300 [&_button:not([data-active]):not([aria-disabled]):hover]:courier-bg-muted [&_button:not([data-active]):not([aria-disabled]):hover]:courier-text-foreground"
+        )}
+      >
         {visibleItems}
       </div>
     ) : null;
@@ -304,7 +320,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
           "Bold",
           commands.onBold,
           states.isBold,
-          ["Mod", "B"]
+          TEXT_MENU_SHORTCUTS.bold
         ),
       renderButton(
         "italic",
@@ -312,7 +328,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         "Italic",
         commands.onItalic,
         states.isItalic,
-        ["Mod", "I"]
+        TEXT_MENU_SHORTCUTS.italic
       ),
       renderButton(
         "underline",
@@ -320,7 +336,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         "Underline",
         commands.onUnderline,
         states.isUnderline,
-        ["Mod", "U"]
+        TEXT_MENU_SHORTCUTS.underline
       ),
       renderButton(
         "strike",
@@ -328,7 +344,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         "Strikethrough",
         commands.onStrike,
         states.isStrike,
-        ["Mod", "Shift", "S"]
+        TEXT_MENU_SHORTCUTS.strike
       ),
       menuConfig.textColor?.state === "enabled" && (
         <TextColorButton
@@ -366,35 +382,32 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         <AlignLeft strokeWidth={1.25} className="courier-w-4 courier-h-4" />,
         "Align left",
         commands.onAlignLeft,
-        states.isAlignLeft,
-        ["Shift", "Mod", "L"]
+        states.isAlignLeft
       ),
       renderButton(
         "alignCenter",
         <AlignCenter strokeWidth={1.25} className="courier-w-4 courier-h-4" />,
         "Align center",
         commands.onAlignCenter,
-        states.isAlignCenter,
-        ["Shift", "Mod", "E"]
+        states.isAlignCenter
       ),
       renderButton(
         "alignRight",
         <AlignRight strokeWidth={1.25} className="courier-w-4 courier-h-4" />,
         "Align right",
         commands.onAlignRight,
-        states.isAlignRight,
-        ["Shift", "Mod", "R"]
+        states.isAlignRight
       ),
       renderButton(
         "alignJustify",
         <AlignJustify strokeWidth={1.25} className="courier-w-4 courier-h-4" />,
         "Justify",
         commands.onAlignJustify,
-        states.isAlignJustify,
-        ["Shift", "Mod", "J"]
+        states.isAlignJustify
       ),
     ],
-    "alignment-group"
+    "alignment-group",
+    true
   );
 
   // Don't show quote button when inside a list
@@ -405,11 +418,10 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
           [
             renderButton(
               "quote",
-              <Quote strokeWidth={1.25} className="courier-w-4 courier-h-4" />,
+              <Quote strokeWidth={1.25} className="courier-w-4 courier-h-4 courier-rotate-180" />,
               "Quote",
               commands.onQuote,
-              states.isQuote,
-              ["Mod", "Shift", "B"]
+              states.isQuote
             ),
           ],
           "block-style-group"
@@ -423,17 +435,17 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         "Link",
         handleLinkToggle,
         states.isLink,
-        ["Mod", "K"],
+        undefined,
         undefined,
         false
       ),
       renderButton(
         "variable",
-        <VariableIcon width={16} />,
+        <Braces strokeWidth={1.25} className="courier-w-4 courier-h-4" />,
         "Variable",
         handleVariableClick,
         false,
-        ["Mod", "V"],
+        TEXT_MENU_SHORTCUTS.variable,
         { "data-variable-button": "true" },
         false
       ),
@@ -444,7 +456,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
   return (
     <Toolbar.Wrapper
       ref={toolbarRef}
-      className="courier-border-b rounded-b-none rounded-t-sm !courier-shadow-md courier-justify-center courier-rounded-lg"
+      className="!courier-shadow-md courier-justify-center courier-rounded-xl !courier-p-1 courier-gap-1"
       role="toolbar"
       aria-label="Text formatting"
       aria-orientation="horizontal"
@@ -453,22 +465,9 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
       onFocus={toolbarKeyboard.onFocus}
       onPointerDownCapture={toolbarKeyboard.onPointerDownCapture}
     >
-      {[contentTypeGroup, textStyleGroup, alignmentGroup, blockStyleGroup, insertGroup]
-        .filter(Boolean)
-        .map((item, index) => (
-          <Fragment key={`item-${index}`}>
-            {item}
-            {index <
-              [
-                contentTypeGroup,
-                textStyleGroup,
-                alignmentGroup,
-                blockStyleGroup,
-                insertGroup,
-              ].filter(Boolean).length -
-                1 && <Toolbar.Divider />}
-          </Fragment>
-        ))}
+      {[contentTypeGroup, textStyleGroup, alignmentGroup, blockStyleGroup, insertGroup].filter(
+        Boolean
+      )}
     </Toolbar.Wrapper>
   );
 };

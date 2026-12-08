@@ -121,14 +121,14 @@ export const Channels = ({
           ref={mainLayoutRef}
         >
           <TabsList
-            className="courier-grid courier-w-full courier-border-none courier-h-full !courier-p-0"
+            className="courier-grid courier-w-full courier-gap-1 courier-border-none courier-bg-transparent courier-h-full !courier-p-0"
             style={{ gridTemplateColumns: `repeat(${CHANNELS.length}, fit-content(100%))` }}
           >
             {enabledChannels.map((tab) => (
               <TabsTrigger
                 key={tab.value}
                 value={tab.value}
-                className="!courier-px-2 courier-w-full courier-flex courier-items-center courier-justify-between courier-h-full courier-border-b-2 courier-border-b-transparent !courier-rounded-none data-[state=active]:courier-bg-transparent data-[state=active]:courier-text-foreground data-[state=active]:courier-border-b-accent-foreground"
+                className="!courier-px-2.5 courier-w-full courier-flex courier-items-center courier-justify-between courier-h-8 !courier-rounded-lg hover:courier-bg-secondary data-[state=active]:courier-bg-secondary data-[state=active]:courier-text-foreground data-[state=active]:courier-shadow-none"
               >
                 {tab.label}
                 {tab.value === channel && enabledChannels.length > 1 && !readOnly && (

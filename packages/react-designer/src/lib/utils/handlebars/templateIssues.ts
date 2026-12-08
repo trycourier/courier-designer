@@ -15,6 +15,7 @@ import { hasUnbalancedBlock, validateHandlebars } from "./validateHandlebars";
 import { isParseableJs } from "./jsExpression";
 import { isLoopPath, loopRootAllowed } from "./loopPath";
 import { applyLocaleToContent } from "@/lib/utils/applyLocaleToContent";
+import { lowContrastIssues } from "./contrastIssues";
 
 /**
  * Whether an issue stops the send, or merely looks wrong.
@@ -90,6 +91,11 @@ const SEVERITY_BY_CODE: Record<HandlebarsIssueCode, TemplateIssueSeverity> = {
   "push-empty-body": "warning",
   // Display only: the send delivers the whole title and the phone cuts it off.
   "push-long-title": "warning",
+  // The provider rejects it, not the renderer, and Courier can't tell which
+  // provider a send will use.
+  "push-too-large": "warning",
+  // Display only: the send delivers the colours as written.
+  "low-contrast-text": "warning",
 };
 
 export function severityForCode(code: HandlebarsIssueCode): TemplateIssueSeverity {
@@ -140,6 +146,11 @@ export interface TemplateIssue {
   end?: number;
   /** The locale override the text came from; absent for the base content. */
   locale?: string;
+  /**
+   * Child indices from the top-level element down to the one the field is on,
+   * when that is nested (a column's blocks). Absent at the top level.
+   */
+  path?: number[];
 }
 
 /**
@@ -177,6 +188,11 @@ export interface TemplateIssueOptions {
     validate?: HostVariableValidator;
     describeInvalid?: (name: string) => string;
   };
+  /**
+   * Brand colour refs to hex, as `brandColorMapAtom` holds them. Without it a
+   * text colour or background set to a brand colour is not judged for contrast.
+   */
+  brandColors?: Record<string, string>;
 }
 
 /**
@@ -273,13 +289,18 @@ const INTERPOLATED_RAW_FIELDS = new Set(["html"]);
 function rawIssues(
   raw: unknown,
   base: Pick<TemplateIssue, "channel" | "elementIndex" | "locale">,
-  out: TemplateIssue[]
+  out: TemplateIssue[],
+  options?: TemplateIssueOptions
 ): void {
   if (!raw || typeof raw !== "object") return;
   for (const [field, value] of Object.entries(raw as Record<string, unknown>)) {
     if (!INTERPOLATED_RAW_FIELDS.has(field)) continue;
     if (typeof value === "string" && value.includes("{{")) {
-      out.push(...issuesInText(value, { ...base, field }));
+      const found = issuesInText(value, { ...base, field });
+      out.push(...found);
+      // Code-mode HTML is judged like the design view's text, so the same name
+      // warns in both modes.
+      out.push(...rejectedVariableIssues(value, { ...base, field }, options, found));
     }
   }
 }
@@ -299,7 +320,12 @@ function walkLocales(
   if (!locales || typeof locales !== "object") return;
   for (const [locale, entry] of Object.entries(locales as Record<string, unknown>)) {
     if (!entry || typeof entry !== "object") continue;
-    rawIssues((entry as Record<string, unknown>).raw, { channel, elementIndex, locale }, out);
+    rawIssues(
+      (entry as Record<string, unknown>).raw,
+      { channel, elementIndex, locale },
+      out,
+      options
+    );
     if (elementIndex !== undefined) {
       walkElement(entry as Record<string, unknown>, channel, elementIndex, out, locale, options);
     }
@@ -312,7 +338,8 @@ function walkElement(
   elementIndex: number,
   out: TemplateIssue[],
   locale?: string,
-  options?: TemplateIssueOptions
+  options?: TemplateIssueOptions,
+  path: number[] = []
 ): void {
   // A draft in the editor is not the API's output: a `null` among the elements
   // threw `Cannot read properties of null` and took the WHOLE issue list with
@@ -321,7 +348,12 @@ function walkElement(
   if (!node || typeof node !== "object" || Array.isArray(node)) return;
 
   const record = node as Record<string, unknown>;
-  const at = { channel, elementIndex, ...(locale ? { locale } : {}) };
+  const at = {
+    channel,
+    elementIndex,
+    ...(locale ? { locale } : {}),
+    ...(path.length ? { path } : {}),
+  };
 
   for (const field of TEXT_FIELDS) {
     const value = record[field];
@@ -454,10 +486,13 @@ function walkElement(
     });
   }
 
-  for (const child of parts) {
-    if (child?.type === "string") continue;
-    walkElement(child as unknown as ElementalNode, channel, elementIndex, out, locale);
-  }
+  parts.forEach((child, index) => {
+    if (child?.type === "string") return;
+    walkElement(child as unknown as ElementalNode, channel, elementIndex, out, locale, undefined, [
+      ...path,
+      index,
+    ]);
+  });
 }
 
 /** A Teams Adaptive card button must open a URL; the send leaves one without a link out. */
@@ -492,12 +527,12 @@ const PUSH_EMPTY_BODY_MESSAGE =
 export const PUSH_TITLE_MAX_LENGTH = 60;
 
 /**
- * The longest text a title can render, without its variables.
+ * The longest text a field can render, without its variables.
  *
  * A variable's value is unknown until the send, so it counts as nothing. A
  * conditional renders one branch, so the longest branch counts, not their sum.
  */
-function longestWrittenTitle(title: string): string {
+function longestWrittenText(title: string): string {
   const root = [""];
   const stack: string[][] = [root];
   const append = (text: string) => {
@@ -529,7 +564,7 @@ function longestWrittenTitle(title: string): string {
 }
 
 function writtenTitleLength(title: string): number {
-  return Array.from(longestWrittenTitle(title).trim()).length;
+  return Array.from(longestWrittenText(title).trim()).length;
 }
 
 /** A push title, base or translated, that phones would cut off. */
@@ -659,15 +694,85 @@ function emptyPushBodyIssues(record: Record<string, unknown>, channel: string): 
 
   const out: TemplateIssue[] = [];
   for (const locale of localesUnder(children)) {
-    const localized = applyLocaleToContent(
-      { version: "2022-01-01", elements: [record as never] },
-      locale
+    if (!pushBodyHasText(localizedChildren(record, locale))) out.push(issue(locale));
+  }
+  return out;
+}
+
+/** A channel's elements with one locale's translations applied. */
+function localizedChildren(record: Record<string, unknown>, locale: string): unknown[] {
+  const localized = applyLocaleToContent(
+    { version: "2022-01-01", elements: [record as never] },
+    locale
+  );
+  const channel = localized?.elements?.[0] as unknown as Record<string, unknown>;
+  return Array.isArray(channel?.elements) ? (channel.elements as unknown[]) : [];
+}
+
+/**
+ * The most a push's title and body can weigh. The push docs: "APNs allows 4KB
+ * for a normal push … The provider rejects anything over the limit".
+ */
+export const PUSH_MAX_BYTES = 4096;
+
+const utf8Length = (text: string) => new TextEncoder().encode(text).length;
+
+/** The text an element writes into the push, string parts joined as the send compiles them. */
+function pushElementText(node: unknown): string {
+  if (typeof node === "string") return node;
+  if (!node || typeof node !== "object") return "";
+  if (Array.isArray(node)) return node.map(pushElementText).join("");
+  const record = node as Record<string, unknown>;
+  if (record.type === "meta" || record.type === "html" || record.type === "comment") return "";
+  return pushElementText(record.content) + pushElementText(record.elements);
+}
+
+/**
+ * A push, base or translated, whose written title and body alone pass 4 KB.
+ *
+ * Variables count as nothing, so this is a floor: the real payload also
+ * carries the values, the data and the provider's own fields.
+ */
+function oversizedPushIssues(record: Record<string, unknown>, channel: string): TemplateIssue[] {
+  if (!Array.isArray(record.elements)) return [];
+
+  const check = (children: unknown[], locale?: string): TemplateIssue[] => {
+    const sizes = children.map((child) => {
+      const node = child as { type?: string; title?: unknown } | null;
+      const text = node?.type === "meta" ? node.title : pushElementText(child);
+      return typeof text === "string" ? utf8Length(longestWrittenText(text).trim()) : 0;
+    });
+    const total = sizes.reduce((sum, size) => sum + size, 0);
+    if (total <= PUSH_MAX_BYTES) return [];
+
+    // Point at the biggest body block; the title only when there is no body to cut.
+    const metaIndex = children.findIndex(
+      (child) => (child as { type?: string } | null)?.type === "meta"
     );
-    const localizedChannel = localized?.elements?.[0] as unknown as Record<string, unknown>;
-    const localizedChildren = Array.isArray(localizedChannel?.elements)
-      ? (localizedChannel.elements as unknown[])
-      : [];
-    if (!pushBodyHasText(localizedChildren)) out.push(issue(locale));
+    let at = -1;
+    sizes.forEach((size, index) => {
+      if (index !== metaIndex && size > 0 && (at === -1 || size > sizes[at])) at = index;
+    });
+    const onTitle = at === -1;
+    return [
+      {
+        severity: severityForCode("push-too-large"),
+        code: "push-too-large",
+        message: `Shorten the ${onTitle ? "title" : "body"}. The title and body come to ${total.toLocaleString("en-US")} bytes, and APNs rejects a push over 4 KB (4,096 bytes), so it won't be delivered.`,
+        channel,
+        field: onTitle ? "title" : "content",
+        elementIndex: onTitle ? metaIndex : at,
+        raw: "",
+        occurrence: 0,
+        ...(locale ? { locale } : {}),
+      },
+    ];
+  };
+
+  const children = record.elements as unknown[];
+  const out = check(children);
+  for (const locale of localesUnder(children)) {
+    out.push(...check(localizedChildren(record, locale), locale));
   }
   return out;
 }
@@ -697,7 +802,7 @@ export function collectTemplateIssues(
       const channel = typeof record.channel === "string" ? record.channel : "template";
 
       // A channel's `raw` is delivered as written, apart from `html`.
-      rawIssues(record.raw, { channel }, out);
+      rawIssues(record.raw, { channel }, out, options);
       walkLocales(record, channel, undefined, out, options);
 
       const children = Array.isArray(record.elements) ? record.elements : [];
@@ -707,9 +812,13 @@ export function collectTemplateIssues(
       if (channel === "msteams" && record.message_format === "adaptive_card") {
         out.push(...linklessCardButtonIssues(children, channel));
       }
+      if (channel === "email") {
+        out.push(...lowContrastIssues(record, channel, { brandColors: options?.brandColors }));
+      }
       if (channel === "push") {
         out.push(...emptyPushBodyIssues(record, channel));
         out.push(...longPushTitleIssues(record, channel));
+        out.push(...oversizedPushIssues(record, channel));
       }
       continue;
     }

@@ -1,5 +1,6 @@
 import type { Editor } from "@tiptap/core";
 import type { TrailingDropTarget } from "@/components/extensions/DropRules";
+import { edgeBand } from "@/components/ui/SortableItemWrapper/stableEdge";
 
 /** Teams shows this many buttons on a card; the rest go under its "…" menu. */
 export const MSTEAMS_VISIBLE_BUTTONS = 6;
@@ -73,12 +74,14 @@ const layOut = (row: HTMLElement, slots: Slot[], hasChip: boolean) => {
  * ghost: the ghost moves buttons and the "…" chip, and reading the row as shown would let it
  * move the drop, which moves the ghost back. Over a button's left half the button lands
  * before it, over its right half, past a line's end or on the "…" chip's place after it,
- * and below the last line after the last button. Null off the rows.
+ * and below the last line after the last button. Null off the rows. Near a button's middle
+ * the drop stays on the side it was (`previous`), so the ghost doesn't flicker there.
  */
 export const resolveTeamsButtonDrop = (
   editor: Editor,
   pointer: { x: number; y: number },
-  sourceId: unknown
+  sourceId: unknown,
+  previous?: TrailingDropTarget | null
 ): TrailingDropTarget | null => {
   const row = editor.view?.dom as HTMLElement | undefined;
   if (!row || typeof document === "undefined") return null;
@@ -128,7 +131,25 @@ export const resolveTeamsButtonDrop = (
     .map((slot, i) => ({ slot, ...placedSlots[i] }))
     .filter((entry) => entry.line === pointerLine);
   const hit = onLine.find(({ slot, left }) => x < left + slot.width / 2);
-  return hit
+  const next: TrailingDropTarget = hit
     ? { id: hit.slot.id ?? "", edge: "left" }
     : { id: onLine[onLine.length - 1].slot.id ?? "", edge: "right" };
+
+  // Drops as gaps in the row: the button between two neighbouring gaps decides by its middle.
+  const gap = (target: TrailingDropTarget) => {
+    const i = placed.findIndex((slot) => (slot.id ?? "") === target.id);
+    return i < 0 ? -1 : i + (target.edge === "right" ? 1 : 0);
+  };
+  if (previous) {
+    const was = gap(previous);
+    const now = gap(next);
+    if (was >= 0 && now >= 0 && Math.abs(was - now) === 1) {
+      const i = Math.min(was, now);
+      const middle = placedSlots[i].left + placed[i].width / 2;
+      if (placedSlots[i].line === pointerLine && Math.abs(x - middle) < edgeBand(placed[i].width)) {
+        return { id: previous.id, edge: previous.edge };
+      }
+    }
+  }
+  return next;
 };

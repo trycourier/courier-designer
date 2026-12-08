@@ -1,6 +1,7 @@
 import { PREVIEW_TITLE_KEY } from "@/lib/utils/handlebars/renderElementalPreview";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
 import type { MessageRouting } from "@/components/Providers/store";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
 import {
@@ -244,6 +245,11 @@ const PushComponent = forwardRef<HTMLDivElement, PushProps>(
     const [templateEditorContent, setTemplateEditorContent] = useAtom(templateEditorContentAtom);
     const setPendingAutoSave = useSetAtom(pendingAutoSaveAtom);
     const isTemplateTransitioning = useAtomValue(isTemplateTransitioningAtom);
+    useCanvasTabNavigation(
+      useAtomValue(templateEditorAtom),
+      useAtomValue(selectedNodeAtom),
+      setSelectedNode
+    );
 
     // Track component mount status
     useEffect(() => {

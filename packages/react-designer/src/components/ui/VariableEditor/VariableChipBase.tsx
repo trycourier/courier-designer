@@ -17,7 +17,11 @@ import { VariableAutocomplete } from "./VariableAutocomplete";
 import { SUGGESTABLE_HELPERS } from "@/lib/utils/handlebars/helperRegistry";
 import { formatSignature, getHelperSignature } from "@/lib/utils/handlebars/helperSignatures";
 import { useAutoEdit, useSelectAllInsideChip } from "@/components/extensions/chipEditing";
-import { applyChipSuggestion, filterChipSuggestions } from "@/lib/utils/handlebars/chipQuery";
+import {
+  applyChipSuggestion,
+  chipQuery,
+  filterChipSuggestions,
+} from "@/lib/utils/handlebars/chipQuery";
 
 const HELPER_NAMES = SUGGESTABLE_HELPERS;
 const HELPER_SET = new Set<string>(HELPER_NAMES);
@@ -748,6 +752,7 @@ export const VariableChipBase: React.FC<VariableChipBaseProps> = ({
         className={cn(
           "courier-variable-chip",
           isExpanded && "courier-variable-chip-expanded",
+          isEditing && "courier-variable-chip-editing",
           readOnly && displayInfo.showTitle && "courier-cursor-pointer",
           !isInvalid && value && "courier-variable-chip-has-value",
           // A name the host does not publish renders as an empty string rather
@@ -803,6 +808,7 @@ export const VariableChipBase: React.FC<VariableChipBaseProps> = ({
             onSelect={handleSelectSuggestion}
             selectedIndex={selectedIndex}
             anchorRef={chipRef}
+            highlight={chipQuery(query)?.query}
             isHelper={(item) => HELPER_SET.has(item) && !allSuggestions.includes(item)}
             hintFor={(item) => {
               const sig = getHelperSignature(item);
