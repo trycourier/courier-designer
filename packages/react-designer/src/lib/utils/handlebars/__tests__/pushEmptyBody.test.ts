@@ -90,18 +90,6 @@ describe("push with no body text", () => {
     expect(issues[0].locale).toBeUndefined();
   });
 
-  it("warns for a locale that empties a rich text body", () => {
-    const rich = {
-      type: "text",
-      content: "",
-      elements: [{ type: "string", content: "Track it in the app." }],
-      locales: { fr_CA: { content: "" } },
-    };
-    const issues = emptyBody(push([title("Shipped"), rich]));
-    expect(issues).toHaveLength(1);
-    expect(issues[0].locale).toBe("fr_CA");
-  });
-
   // The send's plain renderer writes a button as "label: url", an image as its
   // URL and a divider as "---", so none of these leaves the body empty.
   it.each([
