@@ -1,4 +1,5 @@
 import type { Editor } from "@tiptap/react";
+import { textMenuChain } from "@/components/utils/editorFocus";
 import { useSetAtom } from "jotai";
 import { useCallback } from "react";
 import { v4 as uuidv4 } from "uuid";
@@ -33,7 +34,7 @@ export const useTextmenuCommands = (
     if (ruleProcessor && states) {
       const rule = ruleProcessor.getRuleForItem("bold");
       if (rule && rule.action.type === "toggle_off") {
-        const chain = editor.chain().focus();
+        const chain = textMenuChain(editor);
         rule.action.targets.forEach((target) => {
           if (target === "italic" && states.isItalic) {
             chain.toggleItalic();
@@ -44,14 +45,14 @@ export const useTextmenuCommands = (
       }
     }
 
-    return editor.chain().focus().toggleBold().run();
+    return textMenuChain(editor).toggleBold().run();
   }, [editor, ruleProcessor, states]);
 
   const onItalic = useCallback(() => {
     if (ruleProcessor && states) {
       const rule = ruleProcessor.getRuleForItem("italic");
       if (rule && rule.action.type === "toggle_off") {
-        const chain = editor.chain().focus();
+        const chain = textMenuChain(editor);
         rule.action.targets.forEach((target) => {
           if (target === "bold" && states.isBold) {
             chain.toggleBold();
@@ -62,31 +63,28 @@ export const useTextmenuCommands = (
       }
     }
 
-    return editor.chain().focus().toggleItalic().run();
+    return textMenuChain(editor).toggleItalic().run();
   }, [editor, ruleProcessor, states]);
 
   const onStrike = useCallback(() => {
-    return editor.chain().focus().toggleMark("strike").run();
+    return textMenuChain(editor).toggleMark("strike").run();
   }, [editor]);
 
   const onUnderline = useCallback(() => {
-    return editor.chain().focus().toggleMark("underline").run();
+    return textMenuChain(editor).toggleMark("underline").run();
   }, [editor]);
 
-  const onAlignLeft = useCallback(
-    () => editor.chain().focus().setTextAlign("left").run(),
-    [editor]
-  );
+  const onAlignLeft = useCallback(() => textMenuChain(editor).setTextAlign("left").run(), [editor]);
   const onAlignCenter = useCallback(
-    () => editor.chain().focus().setTextAlign("center").run(),
+    () => textMenuChain(editor).setTextAlign("center").run(),
     [editor]
   );
   const onAlignRight = useCallback(
-    () => editor.chain().focus().setTextAlign("right").run(),
+    () => textMenuChain(editor).setTextAlign("right").run(),
     [editor]
   );
   const onAlignJustify = useCallback(
-    () => editor.chain().focus().setTextAlign("justify").run(),
+    () => textMenuChain(editor).setTextAlign("justify").run(),
     [editor]
   );
 
@@ -214,7 +212,7 @@ export const useTextmenuCommands = (
     }
 
     const isActive = editor.isActive("blockquote");
-    const chain = editor.chain().focus().toggleBlockquote();
+    const chain = textMenuChain(editor).toggleBlockquote();
     const success = chain.run();
 
     if (success) {
@@ -334,18 +332,18 @@ export const useTextmenuCommands = (
   }, [editor, setSelectedNode]);
 
   const onSetColor = useCallback(
-    (color: string) => editor.chain().focus().setColor(color).run(),
+    (color: string) => textMenuChain(editor).setColor(color).run(),
     [editor]
   );
 
-  const onUnsetColor = useCallback(() => editor.chain().focus().unsetColor().run(), [editor]);
+  const onUnsetColor = useCallback(() => textMenuChain(editor).unsetColor().run(), [editor]);
 
   /** Size just the selected run; null clears the override. */
   const onSetFontSize = useCallback(
     (fontSize: number | null) =>
       fontSize === null
-        ? editor.chain().focus().unsetFontSize().run()
-        : editor.chain().focus().setFontSize(`${fontSize}px`).run(),
+        ? textMenuChain(editor).unsetFontSize().run()
+        : textMenuChain(editor).setFontSize(`${fontSize}px`).run(),
     [editor]
   );
 

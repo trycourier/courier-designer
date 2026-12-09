@@ -1,4 +1,5 @@
 import { channelAtom } from "@/store";
+import { textMenuChain } from "@/components/utils/editorFocus";
 import type { Editor } from "@tiptap/react";
 import { useEditorState } from "@tiptap/react";
 import { useAtomValue } from "jotai";
@@ -22,7 +23,7 @@ export const useTextmenuContentTypes = (editor: Editor) => {
       const normalText = {
         label: "Normal text",
         onClick: () => {
-          ctx.editor.chain().focus().setNode("paragraph").run();
+          textMenuChain(ctx.editor).setNode("paragraph").run();
         },
         id: "paragraph",
         disabled: () => !ctx.editor.can().setParagraph(),
@@ -36,7 +37,7 @@ export const useTextmenuContentTypes = (editor: Editor) => {
           {
             label: "Heading",
             onClick: () => {
-              ctx.editor.chain().focus().setNode("heading", { level: 1 }).run();
+              textMenuChain(ctx.editor).setNode("heading", { level: 1 }).run();
             },
             id: "heading",
             disabled: () => !ctx.editor.can().setHeading({ level: 1 }),
@@ -54,7 +55,7 @@ export const useTextmenuContentTypes = (editor: Editor) => {
         {
           label: "Heading 1",
           onClick: () => {
-            ctx.editor.chain().focus().setNode("heading", { level: 1 }).run();
+            textMenuChain(ctx.editor).setNode("heading", { level: 1 }).run();
           },
           id: "heading1",
           disabled: () => !ctx.editor.can().setHeading({ level: 1 }),
@@ -64,7 +65,7 @@ export const useTextmenuContentTypes = (editor: Editor) => {
         {
           label: "Heading 2",
           onClick: () => {
-            ctx.editor.chain().focus().setNode("heading", { level: 2 }).run();
+            textMenuChain(ctx.editor).setNode("heading", { level: 2 }).run();
           },
           id: "heading2",
           disabled: () => !ctx.editor.can().setHeading({ level: 2 }),
@@ -74,7 +75,7 @@ export const useTextmenuContentTypes = (editor: Editor) => {
         {
           label: "Heading 3",
           onClick: () => {
-            ctx.editor.chain().focus().setNode("heading", { level: 3 }).run();
+            textMenuChain(ctx.editor).setNode("heading", { level: 3 }).run();
           },
           id: "heading3",
           disabled: () => !ctx.editor.can().setHeading({ level: 3 }),

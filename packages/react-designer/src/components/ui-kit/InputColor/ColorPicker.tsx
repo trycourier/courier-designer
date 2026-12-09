@@ -15,7 +15,16 @@ interface ColorPickerProps {
   presetColors: string[];
   defaultValue?: string;
   defaultLabel?: string;
+  /**
+   * Called after a swatch or the reset button is chosen with Enter or Space,
+   * so a host popover can close and hand focus back. A pointer pick leaves the
+   * picker open, as before.
+   */
+  onKeyboardPick?: () => void;
 }
+
+/** Keep focus where it is (the editor, say) when a picker button is pressed. */
+const keepFocus = (event: React.MouseEvent) => event.preventDefault();
 
 const isValidHex = (color: string) => {
   return color === "transparent" || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(color);
@@ -28,6 +37,7 @@ export const ColorPicker = ({
   presetColors,
   defaultValue = "transparent",
   defaultLabel,
+  onKeyboardPick,
 }: ColorPickerProps) => {
   const brandColors = useAtomValue(brandColorsAtom);
   const brandColorMap = useAtomValue(brandColorMapAtom);
@@ -48,6 +58,18 @@ export const ColorPicker = ({
   const isDragging = useRef<"gradient" | "hue" | null>(null);
   const isInternalChange = useRef(false);
   const isInputFocused = useRef(false);
+  // Whether the last press on a picker button came from Enter or Space. A
+  // click event alone can't tell: browsers disagree on its `detail` then.
+  const pressedWithKeyboard = useRef(false);
+  const isKeyboardClick = () => pressedWithKeyboard.current;
+  const trackPress = {
+    onKeyDown: (event: React.KeyboardEvent) => {
+      if (event.key === "Enter" || event.key === " ") pressedWithKeyboard.current = true;
+    },
+    onPointerDown: () => {
+      pressedWithKeyboard.current = false;
+    },
+  };
 
   const showReset = color !== defaultValue;
   const isDarkMode =
@@ -144,7 +166,11 @@ export const ColorPicker = ({
     }
     if (isValidHex(inputValue)) {
       const committed = hsvToHex(hexToHsv(inputValue));
-      onChange(committed);
+      // Hex is case-insensitive: `#abcdef` for `#ABCDEF` is not a change, and
+      // committing it would push a transaction for nothing.
+      if (committed.toLowerCase() !== resolvedColor.toLowerCase()) {
+        onChange(committed);
+      }
       setInputValue(committed);
     } else {
       const label = getBrandColorLabel(color);
@@ -164,11 +190,12 @@ export const ColorPicker = ({
   const handleInputKeyDown = (e: React.KeyboardEvent) => {
     if (e.key === "Enter") {
       (e.target as HTMLInputElement).blur();
+      onKeyboardPick?.();
     }
   };
 
   return (
-    <div className={cn("w-full", className)}>
+    <div className={cn("w-full", className)} {...trackPress}>
       <div
         ref={gradientRef}
         className="courier-relative courier-h-[160px] courier-w-full courier-cursor-crosshair courier-rounded-lg"
@@ -210,13 +237,18 @@ export const ColorPicker = ({
           onBlur={handleInputBlur}
           onKeyDown={handleInputKeyDown}
           placeholder="#000000"
+          aria-label="Hex color"
           className="courier-flex-1"
           readOnly={isBrandRef}
         />
         {showReset && (
           <button
+            type="button"
+            aria-label={defaultLabel ? `Reset to ${defaultLabel}` : "Reset color"}
+            onMouseDown={keepFocus}
             onClick={(event) => {
               event.preventDefault();
+              if (isKeyboardClick()) onKeyboardPick?.();
 
               if (defaultValue === "transparent") {
                 onChange("transparent");
@@ -263,10 +295,15 @@ export const ColorPicker = ({
               {brandColors.map((brandColor) => (
                 <button
                   key={brandColor.ref}
+                  type="button"
+                  aria-label={getBrandColorLabel(brandColor.ref) || brandColor.hex}
+                  aria-pressed={color === brandColor.ref}
                   className="courier-relative courier-h-5 courier-w-5 courier-rounded courier-border courier-border-input courier-shrink-0"
                   style={{ backgroundColor: brandColor.hex }}
+                  onMouseDown={keepFocus}
                   onClick={(event) => {
                     event.preventDefault();
+                    if (isKeyboardClick()) onKeyboardPick?.();
                     isInternalChange.current = true;
                     const newHsv = hexToHsv(brandColor.hex);
                     setHsv(newHsv);
@@ -294,14 +331,20 @@ export const ColorPicker = ({
           {presetColors.map((presetColor) => (
             <button
               key={presetColor}
+              type="button"
+              aria-label={
+                presetColor === "transparent" ? defaultLabel || "Transparent" : presetColor
+              }
               className="courier-h-5 courier-w-5 courier-rounded courier-border courier-border-input courier-shrink-0"
               style={{
                 backgroundColor: presetColor === "transparent" ? undefined : presetColor,
                 backgroundImage:
                   presetColor === "transparent" ? getTransparentBgImage(isDarkMode) : undefined,
               }}
+              onMouseDown={keepFocus}
               onClick={(event) => {
                 event.preventDefault();
+                if (isKeyboardClick()) onKeyboardPick?.();
                 if (presetColor === "transparent") {
                   onChange("transparent");
                   setInputValue(defaultLabel || "transparent");

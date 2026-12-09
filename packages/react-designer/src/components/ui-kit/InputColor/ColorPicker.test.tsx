@@ -305,4 +305,67 @@ describe("ColorPicker", () => {
       expect(onChange).toHaveBeenCalledWith("{brand.email.backgroundColor}");
     });
   });
+
+  describe("keyboard and screen reader access (#259)", () => {
+    it("names every swatch, the reset button and the hex field", () => {
+      renderColorPicker({ color: "#ff0000", defaultValue: "transparent", defaultLabel: "default" });
+
+      expect(screen.getByRole("textbox", { name: "Hex color" })).toBeInTheDocument();
+      expect(screen.getByRole("button", { name: "Reset to default" })).toBeInTheDocument();
+      for (const preset of DEFAULT_PRESET_COLORS) {
+        const name = preset === "transparent" ? "default" : preset;
+        expect(screen.getByRole("button", { name })).toBeInTheDocument();
+      }
+    });
+
+    it("does not commit a hex that differs only in case", () => {
+      const { onChange } = renderColorPicker({ color: "#abcdef" });
+      const input = screen.getByRole("textbox", { name: "Hex color" });
+
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: "#ABCDEF" } });
+      fireEvent.blur(input);
+
+      expect(onChange).not.toHaveBeenCalled();
+    });
+
+    it("still commits a different hex on blur", () => {
+      const { onChange } = renderColorPicker({ color: "#abcdef" });
+      const input = screen.getByRole("textbox", { name: "Hex color" });
+
+      fireEvent.focus(input);
+      fireEvent.change(input, { target: { value: "#123456" } });
+      fireEvent.blur(input);
+
+      expect(onChange).toHaveBeenCalledWith("#123456");
+    });
+
+    it("reports a swatch picked with Enter or Space, but not one picked with the pointer", () => {
+      const onKeyboardPick = vi.fn();
+      const { onChange } = renderColorPicker({ onKeyboardPick });
+      const swatch = screen.getByRole("button", { name: DEFAULT_PRESET_COLORS[0] });
+
+      fireEvent.pointerDown(swatch);
+      fireEvent.click(swatch);
+      expect(onChange).toHaveBeenCalledTimes(1);
+      expect(onKeyboardPick).not.toHaveBeenCalled();
+
+      fireEvent.keyDown(swatch, { key: "Enter" });
+      fireEvent.click(swatch);
+      expect(onChange).toHaveBeenCalledTimes(2);
+      expect(onKeyboardPick).toHaveBeenCalledTimes(1);
+
+      fireEvent.pointerDown(swatch);
+      fireEvent.keyDown(swatch, { key: " " });
+      fireEvent.click(swatch);
+      expect(onKeyboardPick).toHaveBeenCalledTimes(2);
+    });
+
+    it("keeps focus where it is when a swatch is pressed", () => {
+      renderColorPicker();
+      const swatch = screen.getByRole("button", { name: DEFAULT_PRESET_COLORS[0] });
+      // A prevented mousedown is what stops the button taking focus.
+      expect(fireEvent.mouseDown(swatch)).toBe(false);
+    });
+  });
 });

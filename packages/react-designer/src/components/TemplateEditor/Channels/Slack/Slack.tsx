@@ -1,3 +1,4 @@
+import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import type { MessageRouting } from "@/components/Providers/store";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
@@ -128,7 +129,7 @@ export const SlackEditorContent = ({ value }: { value?: TiptapDoc }) => {
     if (!editor || !templateEditorContent) return;
 
     // Don't update content if user is actively typing
-    if (editor.isFocused) return;
+    if (editorHoldsFocus(editor)) return;
 
     // Don't update content if a sidebar form is actively updating the editor
     if (getFormUpdating()) return;
@@ -405,6 +406,8 @@ const SlackComponent = forwardRef<HTMLDivElement, SlackProps>(
 
     useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
+        // Keys meant for the text menu, a popover or the host page.
+        if (shouldCanvasIgnoreKey(event)) return;
         if (event.key === "Escape") {
           setSelectedNode(null);
           templateEditor?.commands.blur();

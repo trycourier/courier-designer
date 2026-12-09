@@ -70,6 +70,7 @@ const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       tooltip,
       tooltipShortcut,
       onMouseDown,
+      "aria-label": ariaLabel,
       ...rest
     },
     ref
@@ -90,6 +91,8 @@ const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         buttonSize={buttonSize}
         ref={ref}
         onMouseDown={handleMouseDown}
+        // An icon button's only name is its tooltip, which screen readers never see.
+        aria-label={ariaLabel ?? tooltip}
         {...rest}
       >
         {children}
