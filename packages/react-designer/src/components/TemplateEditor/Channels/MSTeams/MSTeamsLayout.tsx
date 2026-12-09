@@ -40,6 +40,7 @@ export const MSTeamsLayout = ({
   routing,
   colorScheme,
   readOnly,
+  autofocus,
 }: MSTeamsLayoutProps) => {
   const templateEditorContent = useAtomValue(templateEditorContentAtom);
 
@@ -54,6 +55,7 @@ export const MSTeamsLayout = ({
       routing={routing}
       colorScheme={colorScheme}
       readOnly={readOnly}
+      autofocus={autofocus}
       render={(props) => {
         return (
           <ChannelRootContainer readOnly={readOnly}>

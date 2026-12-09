@@ -123,6 +123,7 @@ interface MockEditor {
 }
 
 let mockEmailEditor: MockEditor | null = null;
+const mockSetSelectedNode = vi.fn();
 let mockSelectedNode: MockNode | null = null;
 let mockSubject = "Test Subject";
 let mockTemplateEditorContent: ElementalContent | null = {
@@ -191,7 +192,7 @@ vi.mock("jotai", async () => {
   return {
     ...actual,
     useAtom: vi.fn((atom) => {
-      if (atom === "selectedNodeAtom") return [mockSelectedNode, vi.fn()];
+      if (atom === "selectedNodeAtom") return [mockSelectedNode, mockSetSelectedNode];
       if (atom === "subjectAtom") return [mockSubject, vi.fn()];
       if (atom === "templateEditorContentAtom") return [mockTemplateEditorContent, vi.fn()];
       return [null, vi.fn()];
@@ -635,6 +636,52 @@ describe("Email Component", () => {
         channels: undefined,
         routing: { method: "all", channels: [] },
       });
+    });
+
+    it("passes autofocus to render, on by default, off when the host or read-only says so", () => {
+      const routing = { method: "all" as const, channels: [] };
+      const autofocusFor = (props: { autofocus?: boolean; readOnly?: boolean }) => {
+        const mockRender = vi.fn(() => <div>Render</div>);
+        const { unmount } = render(<Email routing={routing} render={mockRender} {...props} />);
+        const calls = mockRender.mock.calls as unknown as Array<[{ autofocus: boolean }]>;
+        const value = calls[calls.length - 1][0].autofocus;
+        unmount();
+        return value;
+      };
+
+      expect(autofocusFor({})).toBe(true);
+      expect(autofocusFor({ autofocus: false })).toBe(false);
+      expect(autofocusFor({ readOnly: true, autofocus: true })).toBe(false);
+    });
+
+    it("selects a lone block after load only when autofocus is on", async () => {
+      const loneNode: MockNode = { attrs: { id: "node-0" }, type: { name: "html" } };
+      const routing = { method: "all" as const, channels: [] };
+      setMockState({
+        isTemplateLoading: false,
+        emailEditor: {
+          ...mockEditorInstance,
+          state: {
+            ...mockEditorInstance.state,
+            doc: { ...mockEditorInstance.state.doc, childCount: 1, child: vi.fn(() => loneNode) },
+          },
+        } as MockEditor,
+      });
+      const selectedLoneNode = () =>
+        mockSetSelectedNode.mock.calls.some(([node]) => node === loneNode);
+
+      const off = render(<Email routing={routing} render={() => null} autofocus={false} />);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+      expect(selectedLoneNode()).toBe(false);
+      off.unmount();
+
+      render(<Email routing={routing} render={() => null} />);
+      await act(async () => {
+        await new Promise((resolve) => setTimeout(resolve, 10));
+      });
+      expect(selectedLoneNode()).toBe(true);
     });
 
     it("should render with loading state", () => {

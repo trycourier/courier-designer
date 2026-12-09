@@ -40,6 +40,7 @@ export const SlackLayout = ({
   routing,
   colorScheme,
   readOnly,
+  autofocus,
 }: SlackLayoutProps) => {
   const templateEditorContent = useAtomValue(templateEditorContentAtom);
 
@@ -54,6 +55,7 @@ export const SlackLayout = ({
       routing={routing}
       colorScheme={colorScheme}
       readOnly={readOnly}
+      autofocus={autofocus}
       render={(props) => {
         return (
           <ChannelRootContainer readOnly={readOnly}>

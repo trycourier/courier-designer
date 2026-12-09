@@ -148,6 +148,7 @@ export const EmailLayout = ({
         togglePreviewMode,
         hidePreviewPanelExitButton,
         readOnly: isReadOnly,
+        autofocus,
         emailBackgroundColor,
         emailContentBodyColor,
         handleEmailColorChange,
@@ -255,6 +256,7 @@ export const EmailLayout = ({
                         variableViewMode={variableViewMode}
                         disableVariablesAutocomplete={disableVariablesAutocomplete}
                         readOnly={effectiveReadOnly}
+                        autofocus={autofocus}
                       />
                     </EmailBodyFrame>
                   )}

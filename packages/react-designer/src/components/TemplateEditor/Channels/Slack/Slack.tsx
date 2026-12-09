@@ -192,6 +192,11 @@ export interface SlackProps
     >,
     Omit<HTMLAttributes<HTMLDivElement>, "value" | "onChange"> {
   readOnly?: boolean;
+  /**
+   * When false, the editor does not take focus when it mounts. Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
   headerRenderer?: ({
     hidePublish,
     channels,
@@ -343,6 +348,7 @@ const SlackComponent = forwardRef<HTMLDivElement, SlackProps>(
       theme,
       hidePublish,
       readOnly,
+      autofocus = true,
       channels,
       routing,
       headerRenderer,
@@ -613,7 +619,7 @@ const SlackComponent = forwardRef<HTMLDivElement, SlackProps>(
             content,
             extensions,
             editable: !readOnly,
-            autofocus: !readOnly,
+            autofocus: !readOnly && autofocus,
             onUpdate: onUpdateHandler,
             items,
             selectedNode,

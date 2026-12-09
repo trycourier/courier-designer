@@ -176,6 +176,11 @@ export interface SMSProps
     >,
     Omit<HTMLAttributes<HTMLDivElement>, "value" | "onChange"> {
   readOnly?: boolean;
+  /**
+   * When false, the editor does not take focus when it mounts. Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
   headerRenderer?: ({
     hidePublish,
     channels,
@@ -209,6 +214,7 @@ const SMSComponent = forwardRef<HTMLDivElement, SMSProps>(
       theme,
       hidePublish,
       readOnly,
+      autofocus = true,
       channels,
       routing,
       render,
@@ -388,7 +394,7 @@ const SMSComponent = forwardRef<HTMLDivElement, SMSProps>(
           content,
           extensions,
           editable: !readOnly,
-          autofocus: !readOnly,
+          autofocus: !readOnly && autofocus,
           onUpdate: onUpdateHandler,
         })}
         {/* <div className="courier-flex courier-flex-col courier-items-center courier-py-8">

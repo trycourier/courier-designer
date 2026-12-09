@@ -197,6 +197,11 @@ export interface MSTeamsProps
     >,
     Omit<HTMLAttributes<HTMLDivElement>, "value" | "onChange"> {
   readOnly?: boolean;
+  /**
+   * When false, the editor does not take focus when it mounts. Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
   headerRenderer?: ({
     hidePublish,
     channels,
@@ -356,6 +361,7 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
       theme,
       hidePublish,
       readOnly,
+      autofocus = true,
       channels,
       routing,
       headerRenderer,
@@ -740,7 +746,7 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
             content,
             extensions,
             editable: !readOnly,
-            autofocus: !readOnly,
+            autofocus: !readOnly && autofocus,
             onUpdate: onUpdateHandler,
             items,
             selectedNode,
