@@ -4,6 +4,9 @@ import type { ButtonHTMLAttributes, HTMLProps } from "react";
 import { forwardRef } from "react";
 import { Surface } from "./Surface";
 import { Tooltip } from "./Tooltip";
+import { TOOLBAR_FOCUS_RING } from "./toolbarFocusRing";
+
+export { TOOLBAR_FOCUS_RING };
 
 export type ToolbarWrapperProps = {
   shouldShowContent?: boolean;
@@ -75,7 +78,11 @@ const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
     },
     ref
   ) => {
-    const buttonClass = cn("courier-gap-1 courier-min-w-[2rem] courier-w-auto", className);
+    const buttonClass = cn(
+      "courier-gap-1 courier-min-w-[2rem] courier-w-auto",
+      TOOLBAR_FOCUS_RING,
+      className
+    );
 
     // Prevent mousedown from stealing focus from the editor
     // This is critical for bubble menu buttons to work correctly

@@ -135,6 +135,63 @@ test.describe("Text toolbar keyboard access", () => {
     expect(inEditor).toBe(false);
   });
 
+  test("a focused control shows a focus ring for the keyboard, not for a click", async ({
+    page,
+  }) => {
+    await selectTypedText(page, "Ring check");
+    const ringOf = () =>
+      page.evaluate(() => getComputedStyle(document.activeElement as Element).boxShadow);
+
+    await page.keyboard.press("Alt+F10");
+    for (let i = 0; i < 10 && (await activeLabel(page)) !== "Italic"; i++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    expect(await ringOf()).not.toBe("none");
+
+    // A mouse press on a toolbar button keeps focus in the editor, so no
+    // control shows a ring.
+    await page.locator(`${EDITOR} p`).first().click();
+    await page.keyboard.press("Shift+Home");
+    await page.locator(`${TOOLBAR} button[aria-label="Italic"]`).click();
+    const ringed = await page.evaluate(
+      (s) =>
+        Array.from(document.querySelectorAll(`${s} button`)).filter(
+          (el) => el.matches(":focus-visible") && getComputedStyle(el).boxShadow !== "none"
+        ).length,
+      TOOLBAR
+    );
+    expect(ringed).toBe(0);
+  });
+
+  test("a link added from the keyboard leaves focus in the editor, after the link", async ({
+    page,
+  }) => {
+    await selectTypedText(page, "Link me");
+    await page.keyboard.press("Alt+F10");
+    for (let i = 0; i < 12 && (await activeLabel(page)) !== "Link"; i++) {
+      await page.keyboard.press("ArrowRight");
+    }
+    expect(await activeLabel(page)).toBe("Link");
+    await page.keyboard.press("Enter");
+
+    const linkInput = page.getByRole("textbox", { name: "Link URL" });
+    await expect(linkInput).toBeFocused();
+    await page.keyboard.type("https://example.com");
+    await page.keyboard.press("Enter");
+
+    await expect(page.locator(`${EDITOR} a[href="https://example.com"]`)).toHaveText("Link me");
+    // Straight away, not a frame later: focus never rests on the body.
+    expect(
+      await page.evaluate(
+        (s) => document.querySelector(s)!.contains(document.activeElement),
+        EDITOR
+      )
+    ).toBe(true);
+    // Typing goes on after the link.
+    await page.keyboard.type("!");
+    await expect(page.locator(EDITOR)).toContainText("Link me!");
+  });
+
   test.describe("pointer users keep today's behaviour", () => {
     test.beforeEach(async ({ page }) => {
       await setupMockedTest(page, mockTemplateDataSamples.emptyTemplate, { skipNavigation: true });
@@ -189,6 +246,19 @@ test.describe("Text toolbar keyboard access", () => {
           { timeout: 10000 }
         )
         .toContain("Synced subject");
+    });
+
+    test("a swatch clicked with the mouse applies the colour and closes the picker", async ({
+      page,
+    }) => {
+      await selectTypedText(page, "Mouse colour");
+      await page.locator(`${TOOLBAR} button[aria-label="Text color"]`).click();
+      const hex = page.getByRole("textbox", { name: "Hex color" });
+      await expect(hex).toBeVisible();
+      await page.getByRole("button", { name: "#ef4444" }).click();
+
+      await expect(page.locator(`${EDITOR} span[style*="color"]`)).toHaveText("Mouse colour");
+      await expect(hex).toHaveCount(0);
     });
   });
 });

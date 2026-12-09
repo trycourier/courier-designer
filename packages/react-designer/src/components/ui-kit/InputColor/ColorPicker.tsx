@@ -23,9 +23,6 @@ interface ColorPickerProps {
   onKeyboardPick?: () => void;
 }
 
-/** Keep focus where it is (the editor, say) when a picker button is pressed. */
-const keepFocus = (event: React.MouseEvent) => event.preventDefault();
-
 const isValidHex = (color: string) => {
   return color === "transparent" || /^#([A-Fa-f0-9]{6}|[A-Fa-f0-9]{3})$/.test(color);
 };
@@ -245,7 +242,6 @@ export const ColorPicker = ({
           <button
             type="button"
             aria-label={defaultLabel ? `Reset to ${defaultLabel}` : "Reset color"}
-            onMouseDown={keepFocus}
             onClick={(event) => {
               event.preventDefault();
               if (isKeyboardClick()) onKeyboardPick?.();
@@ -300,7 +296,6 @@ export const ColorPicker = ({
                   aria-pressed={color === brandColor.ref}
                   className="courier-relative courier-h-5 courier-w-5 courier-rounded courier-border courier-border-input courier-shrink-0"
                   style={{ backgroundColor: brandColor.hex }}
-                  onMouseDown={keepFocus}
                   onClick={(event) => {
                     event.preventDefault();
                     if (isKeyboardClick()) onKeyboardPick?.();
@@ -341,7 +336,6 @@ export const ColorPicker = ({
                 backgroundImage:
                   presetColor === "transparent" ? getTransparentBgImage(isDarkMode) : undefined,
               }}
-              onMouseDown={keepFocus}
               onClick={(event) => {
                 event.preventDefault();
                 if (isKeyboardClick()) onKeyboardPick?.();

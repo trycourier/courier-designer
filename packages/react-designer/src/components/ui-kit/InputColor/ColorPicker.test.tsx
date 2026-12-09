@@ -360,12 +360,5 @@ describe("ColorPicker", () => {
       fireEvent.click(swatch);
       expect(onKeyboardPick).toHaveBeenCalledTimes(2);
     });
-
-    it("keeps focus where it is when a swatch is pressed", () => {
-      renderColorPicker();
-      const swatch = screen.getByRole("button", { name: DEFAULT_PRESET_COLORS[0] });
-      // A prevented mousedown is what stops the button taking focus.
-      expect(fireEvent.mouseDown(swatch)).toBe(false);
-    });
   });
 });

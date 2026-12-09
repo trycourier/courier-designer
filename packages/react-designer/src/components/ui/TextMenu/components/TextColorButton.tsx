@@ -1,3 +1,4 @@
+import { TOOLBAR_FOCUS_RING } from "../../toolbarFocusRing";
 import { memo, useCallback, useRef, useState } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui-kit/Popover";
 import { ColorPicker } from "@/components/ui-kit/InputColor/ColorPicker";
@@ -59,7 +60,10 @@ export const TextColorButton = memo(({ color, onChange, popoverRef }: TextColorB
                   openedWithKeyboard.current = true;
                 }
               }}
-              className="courier-gap-1 courier-min-w-[2rem] courier-w-auto courier-inline-flex courier-items-center courier-justify-center courier-whitespace-nowrap courier-rounded-md courier-text-sm courier-font-medium courier-transition-colors focus-visible:courier-outline-none disabled:courier-pointer-events-none disabled:courier-opacity-50 hover:courier-bg-accent hover:courier-text-accent-foreground courier-h-8 courier-px-2 courier-text-neutral-600 dark:courier-text-neutral-300"
+              className={
+                "courier-gap-1 courier-min-w-[2rem] courier-w-auto courier-inline-flex courier-items-center courier-justify-center courier-whitespace-nowrap courier-rounded-md courier-text-sm courier-font-medium courier-transition-colors focus-visible:courier-outline-none disabled:courier-pointer-events-none disabled:courier-opacity-50 hover:courier-bg-accent hover:courier-text-accent-foreground courier-h-8 courier-px-2 courier-text-neutral-600 dark:courier-text-neutral-300 " +
+                TOOLBAR_FOCUS_RING
+              }
               onMouseDown={(e) => e.preventDefault()}
             >
               <div

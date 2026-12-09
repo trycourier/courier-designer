@@ -92,6 +92,11 @@ export const LinkBubble = () => {
     }
 
     setPendingLink(null);
+    // The form's input is about to unmount with focus in it. Tiptap's focus()
+    // waits a frame, which would leave focus on the body until then (or for
+    // good, where frames are throttled), so a keyboard user lost their place.
+    // Focus the editor now, at the caret just set.
+    editor.view.focus();
   }, [editor, pendingLink, url, mark, disableTracking, setPendingLink]);
 
   const handleToggleTracking = useCallback(
@@ -131,6 +136,7 @@ export const LinkBubble = () => {
     editor.commands.unsetLink();
     editor.commands.setTextSelection(to);
     setPendingLink(null);
+    editor.view.focus();
   }, [editor, pendingLink, setPendingLink]);
 
   const handleOpenLink = useCallback(() => {
@@ -148,7 +154,7 @@ export const LinkBubble = () => {
       } else if (e.key === "Escape") {
         e.preventDefault();
         setPendingLink(null);
-        editor?.commands.focus();
+        editor?.view.focus();
       }
     },
     [handleSave, setPendingLink, editor]
@@ -178,6 +184,7 @@ export const LinkBubble = () => {
             onChange={(e) => setUrl(e.target.value)}
             onKeyDown={handleKeyDown}
             placeholder="Paste a link..."
+            aria-label="Link URL"
             className={cn(
               "courier-h-7 courier-w-56 courier-rounded courier-border-none courier-bg-transparent",
               "courier-px-2 courier-text-sm courier-outline-none",
