@@ -124,6 +124,23 @@ function App() {
 }
 ```
 
+### Styles
+
+`@trycourier/react-designer/styles.css` is the stylesheet to import in most apps. It includes Tailwind's base reset, which applies to the whole page, so it also restyles the host's own headings, lists, buttons and form fields.
+
+If the designer shares a page with your own UI, import `styles.scoped.css` instead:
+
+```tsx
+import "@trycourier/react-designer/styles.scoped.css";
+```
+
+It holds the same rules, but each one applies only inside the designer: its root element (`.theme-container`, which also holds its toasts) and the tooltips, popovers and menus it opens, which carry `data-courier-portal`. The rest of the page, including your own tooltips and popovers, keeps its own styles. The scope is added with `:where()`, so it adds no specificity, and your own rules still win when they target the same element. Import one of the two stylesheets, not both.
+
+Two differences from `styles.css`:
+
+- The designer uses its own font and line height, rather than inheriting your page's `body` font.
+- `TemplateEditor` and `BrandEditor` render their own root. A component you render on its own, such as `VariableInput`, `VariableTextarea` or `TranslationEditor`, is only styled inside an element with the `theme-container` class. Wrap it in one, or use `styles.css`.
+
 ### Publishing Hook
 
 By default, the Courier template editor exposes a publish button that the template editor can interact with after completing changes. To override this default publishing behavior, you can hide the publishing button and interact with the publishing action directly allowing you to tightly integrate with your application's workflow.

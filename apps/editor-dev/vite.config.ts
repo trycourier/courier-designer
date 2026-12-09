@@ -20,6 +20,10 @@ export default defineConfig({
   resolve: {
     preserveSymlinks: true,
     alias: {
+      "@trycourier/react-designer/styles.scoped.css": path.resolve(
+        __dirname,
+        "../../packages/react-designer/dist/styles.scoped.css"
+      ),
       "@trycourier/react-designer/styles.css": path.resolve(
         __dirname,
         "../../packages/react-designer/dist/styles.css"
