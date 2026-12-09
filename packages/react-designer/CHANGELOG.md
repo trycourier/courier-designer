@@ -1,5 +1,16 @@
 # @trycourier/react-designer
 
+## 0.13.0
+
+### Minor Changes
+
+- 02d72a1: New opt-in stylesheet, `@trycourier/react-designer/styles.scoped.css`, for hosts that embed the designer beside their own UI. It has the same rules as `styles.css`, but each one applies only inside the designer's root element and the tooltips, popovers and menus it opens, which now carry a `data-courier-portal` attribute. The reset, the `--tw-*` defaults and the editor's element rules no longer restyle the host's headings, buttons, form fields, other Tiptap editors, or its own tooltips and popovers. The scope is added with `:where()`, so the host's own rules still win. Its keyframes are renamed with a `courier-` prefix, so a host's own `fadeIn` or `pop` keeps working. With it, the designer uses its own font rather than inheriting the page's, and any exported component rendered on its own, outside `TemplateEditor` or `BrandEditor` (for example `VariableInput`, `TranslationEditor`, `PreviewPanel`, `TextMenu` or a sidebar), needs a `theme-container` ancestor. `styles.css` is unchanged, so existing integrations see no difference.
+- 096638e: `TemplateEditor` takes an `autofocus` prop. Set it to `false` and the channel editor no longer takes focus when it mounts, so an editor embedded in a larger page leaves the cursor, the scroll position and any field the user is already in alone. It defaults to `true`, so existing editors still focus themselves, and it is ignored when the editor is read-only. `Email` and `EmailEditor` take the same prop for hosts that compose the Email channel themselves, and the SMS, Push, Slack, Microsoft Teams and WhatsApp channels honour it too. With it off, an email made of a single block is also no longer selected on load, since selecting an HTML block opens its code editor, which takes focus.
+
+### Patch Changes
+
+- 5415822: The text formatting toolbar can now be used from the keyboard. It is a named `toolbar`: Alt+F10 moves to it from the editor, arrow keys, Home and End move between its controls, and Escape returns to the editor with the selection intact. Every button, the text size and colour controls, the colour swatches, the reset button, the hex field and the link field have accessible names, the formatting toggles report whether they are on, and a control focused from the keyboard shows a focus ring. A command run from the toolbar with the keyboard keeps focus there instead of jumping back into the editor. Clicking still returns focus to the editor, as before. The colour picker opened from the keyboard takes focus, and choosing a swatch with Enter or Space applies it, closes the picker and returns to its button. Saving or removing a link returns focus to the editor at once. Typing the current colour in a different case is no longer a change. The canvas's own Escape and Tab shortcuts no longer act on keys pressed in the toolbar, its popovers, or the host page outside the designer, including when the designer sits inside a shadow root. A content sync no longer replaces the document while focus is in the toolbar.
+
 ## 0.12.1
 
 ### Patch Changes
