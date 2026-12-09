@@ -27,6 +27,9 @@ function TestApp() {
   const [tenantId, setTenantId] = useState(TenantIds[0]);
   const [templateId, setTemplateId] = useState(TemplateIds[0]);
   const [count, setCount] = useState(0);
+  // `?emailFormatting=1` turns on the email formatting controls (text size, frames).
+  const emailFormattingEnabled =
+    new URLSearchParams(window.location.search).get("emailFormatting") === "1";
 
   return (
     <div style={{ minWidth: "800px", width: "70%", height: "90%", margin: "0 auto" }}>
@@ -57,6 +60,7 @@ function TestApp() {
         token={import.meta.env.VITE_JWT_TOKEN || "test-token"}
         apiUrl={import.meta.env.VITE_API_URL || "https://api.courier.com/client/q"}
         variables={{ name: "John" }}
+        emailFormattingEnabled={emailFormattingEnabled}
       >
         <TemplateEditor
           routing={{

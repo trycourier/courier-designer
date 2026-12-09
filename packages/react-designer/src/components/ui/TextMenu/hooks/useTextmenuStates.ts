@@ -6,6 +6,7 @@ import { channelAtom } from "@/store";
 import { pendingLinkAtom, selectedNodeAtom } from "../store";
 import { isBrandColorRef } from "@/lib/utils/brandColors";
 import { parsePxValue } from "@/lib/utils/cssValues";
+import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { emailFontSizeAtom, emailLineHeightAtom } from "@/components/TemplateEditor/store";
 import {
   resolveInheritedTypography,
@@ -238,7 +239,7 @@ export const useTextmenuStates = (editor: Editor | null) => {
           // Only show if there's an actual text selection inside the blockquote
           // (not just a cursor position, which would cause a black dot to appear)
           const hasTextSelection = editor.state.selection.from !== editor.state.selection.to;
-          if (editor.isFocused && hasTextSelection) {
+          if (editorHoldsFocus(editor) && hasTextSelection) {
             return true;
           }
         }
@@ -251,7 +252,7 @@ export const useTextmenuStates = (editor: Editor | null) => {
           }
           // Only show if there's an actual text selection inside the list
           const hasTextSelection = editor.state.selection.from !== editor.state.selection.to;
-          if (editor.isFocused && hasTextSelection) {
+          if (editorHoldsFocus(editor) && hasTextSelection) {
             return true;
           }
         }
