@@ -52,6 +52,12 @@ export const Paragraph = TiptapParagraph.extend({
     });
 
     if (needsUpdate) {
+      // preventClearDocument: Tiptap's clearDocument plugin resets every node's
+      // attributes when the selection spans a document of empty paragraphs. It
+      // would strip the ids written here, and this hook would write them again,
+      // until the stack overflows.
+      // addToHistory: assigning an id is not an edit the author can undo.
+      tr.setMeta("preventClearDocument", true).setMeta("addToHistory", false);
       this.editor.view.dispatch(tr);
     }
   },
