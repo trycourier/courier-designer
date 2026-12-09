@@ -1,3 +1,4 @@
+import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { MSTeamsCardTextOnly } from "./msteamsCardTextOnly";
 import { MSTeamsButtonLabelLock } from "./msteamsButtonLabelLock";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
@@ -131,7 +132,7 @@ export const MSTeamsEditorContent = ({ value }: { value?: TiptapDoc }) => {
     if (!editor || !templateEditorContent) return;
 
     // Don't update content if user is actively typing
-    if (editor.isFocused) return;
+    if (editorHoldsFocus(editor)) return;
 
     // Don't update content if a sidebar form is actively updating the editor
     if (getFormUpdating()) return;
@@ -424,6 +425,8 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
 
     useEffect(() => {
       const handleKeyDown = (event: KeyboardEvent) => {
+        // Keys meant for the text menu, a popover or the host page.
+        if (shouldCanvasIgnoreKey(event)) return;
         if (event.key === "Escape") {
           setSelectedNode(null);
           templateEditor?.commands.blur();

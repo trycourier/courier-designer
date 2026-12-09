@@ -198,7 +198,7 @@ const EditorContent = ({
     if (!editor || !templateEditorContent) return;
 
     // Don't update content if user is actively typing to preserve cursor position
-    if (editor.isFocused) return;
+    if (editorHoldsFocus(editor)) return;
 
     // Don't update content if a sidebar form is actively updating the editor
     // This prevents the restoration from replacing nodes while the form is editing them
@@ -283,7 +283,7 @@ const EditorContent = ({
     }
 
     // Don't update template content if user is actively typing to preserve cursor position
-    if (editor.isFocused) {
+    if (editorHoldsFocus(editor)) {
       return;
     }
 

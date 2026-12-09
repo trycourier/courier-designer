@@ -21,6 +21,7 @@ import { TextColorButton } from "./components/TextColorButton";
 import { useTextmenuCommands } from "./hooks/useTextmenuCommands";
 import { useTextmenuContentTypes } from "./hooks/useTextmenuContentTypes";
 import { useTextmenuStates } from "./hooks/useTextmenuStates";
+import { useToolbarKeyboard } from "./hooks/useToolbarKeyboard";
 import { getNodeConfigAtom, lastActiveInputRefAtom, selectedNodeAtom } from "./store";
 import type { TextMenuConfig } from "./config";
 import { VariableIcon } from "../../ui-kit/Icon/VariableIcon";
@@ -86,6 +87,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
   );
 
   const commands = useTextmenuCommands(editor, menuConfig, states);
+  const toolbarKeyboard = useToolbarKeyboard(editor, toolbarRef);
 
   const handleColorChange = useCallback(
     (color: string) => {
@@ -203,7 +205,8 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
     onClick: () => void,
     active: boolean,
     shortcut?: string[],
-    dataAttributes?: Record<string, unknown>
+    dataAttributes?: Record<string, unknown>,
+    isToggle = true
   ) => {
     const config = menuConfig[key];
     if (!config || Array.isArray(config)) return null;
@@ -216,6 +219,8 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         tooltipShortcut={config.state === "disabled" ? undefined : shortcut}
         onClick={onClick}
         active={active}
+        aria-label={tooltip}
+        aria-pressed={isToggle ? active : undefined}
         disabled={config.state === "disabled"}
         {...dataAttributes}
       >
@@ -303,6 +308,7 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
           key="text-color"
           color={states.currentColor}
           onChange={handleColorChange}
+          popoverRef={toolbarKeyboard.registerPopover}
         />
       ),
       menuConfig.fontSize?.state === "enabled" && (
@@ -382,7 +388,9 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         "Link",
         handleLinkToggle,
         states.isLink,
-        ["Mod", "K"]
+        ["Mod", "K"],
+        undefined,
+        false
       ),
       renderButton(
         "variable",
@@ -391,7 +399,8 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         handleVariableClick,
         false,
         ["Mod", "V"],
-        { "data-variable-button": "true" }
+        { "data-variable-button": "true" },
+        false
       ),
     ],
     "insert-group"
@@ -401,6 +410,13 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
     <Toolbar.Wrapper
       ref={toolbarRef}
       className="courier-border-b rounded-b-none rounded-t-sm !courier-shadow-md courier-justify-center courier-rounded-lg"
+      role="toolbar"
+      aria-label="Text formatting"
+      aria-orientation="horizontal"
+      data-text-menu=""
+      onKeyDown={toolbarKeyboard.onKeyDown}
+      onFocus={toolbarKeyboard.onFocus}
+      onPointerDownCapture={toolbarKeyboard.onPointerDownCapture}
     >
       {[contentTypeGroup, textStyleGroup, alignmentGroup, blockStyleGroup, insertGroup]
         .filter(Boolean)

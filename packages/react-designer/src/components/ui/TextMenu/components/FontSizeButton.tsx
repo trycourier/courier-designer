@@ -1,3 +1,4 @@
+import { TOOLBAR_FOCUS_RING } from "../../toolbarFocusRing";
 import { memo, useCallback, useEffect, useState, type RefObject } from "react";
 import { Popover, PopoverContent, PopoverTrigger } from "@/components/ui-kit/Popover";
 import { Input } from "@/components/ui-kit";
@@ -81,7 +82,11 @@ export const FontSizeButton = memo(
             <button
               type="button"
               data-testid="text-menu-font-size"
-              className="courier-gap-1 courier-min-w-[2rem] courier-w-auto courier-inline-flex courier-items-center courier-justify-center courier-whitespace-nowrap courier-rounded-md courier-text-sm courier-font-medium courier-transition-colors focus-visible:courier-outline-none disabled:courier-pointer-events-none disabled:courier-opacity-50 hover:courier-bg-accent hover:courier-text-accent-foreground courier-h-8 courier-px-2 courier-text-neutral-600 dark:courier-text-neutral-300"
+              aria-label={effectiveFontSize ? `Text size, ${effectiveFontSize}` : "Text size"}
+              className={
+                "courier-gap-1 courier-min-w-[2rem] courier-w-auto courier-inline-flex courier-items-center courier-justify-center courier-whitespace-nowrap courier-rounded-md courier-text-sm courier-font-medium courier-transition-colors focus-visible:courier-outline-none disabled:courier-pointer-events-none disabled:courier-opacity-50 hover:courier-bg-accent hover:courier-text-accent-foreground courier-h-8 courier-px-2 courier-text-neutral-600 dark:courier-text-neutral-300 " +
+                TOOLBAR_FOCUS_RING
+              }
               // Keep the editor selection intact when opening the popover.
               onMouseDown={(e) => e.preventDefault()}
             >

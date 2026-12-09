@@ -32,6 +32,7 @@ const mockEditor = {
       })),
     },
     coordsAtPos: vi.fn(() => ({ top: 120, bottom: 140, left: 60, right: 200 })),
+    focus: vi.fn(),
   },
 };
 
@@ -122,7 +123,8 @@ describe("LinkBubble", () => {
     fireEvent.keyDown(input, { key: "Escape" });
 
     expect(store.get(pendingLinkAtom)).toBeNull();
-    expect(mockEditor.commands.focus).toHaveBeenCalled();
+    // Focused at once, not a frame later, so focus never rests on the body.
+    expect(mockEditor.view.focus).toHaveBeenCalled();
   });
 
   it("renders Save, Open link, and Remove buttons", () => {

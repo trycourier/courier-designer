@@ -1,3 +1,5 @@
+import { cn } from "@/lib";
+import { TOOLBAR_FOCUS_RING } from "../../toolbarFocusRing";
 import { Button } from "@/components/ui-kit";
 import {
   DropdownMenu,
@@ -53,7 +55,10 @@ export const ContentTypePicker = ({ options, containerRef }: ContentTypePickerPr
       <DropdownMenuTrigger asChild>
         <Button
           variant="ghost"
-          className="courier-flex courier-items-center courier-justify-center courier-font-normal !courier-py-[5px]"
+          className={cn(
+            "courier-flex courier-items-center courier-justify-center courier-font-normal !courier-py-[5px]",
+            TOOLBAR_FOCUS_RING
+          )}
         >
           {activeItem?.label || "Normal text"}
           <ChevronDown className="courier-w-3 courier-h-3" />

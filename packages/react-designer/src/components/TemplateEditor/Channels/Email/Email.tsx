@@ -1,3 +1,4 @@
+import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { BrandEditorContentAtom, BrandEditorFormAtom } from "@/components/BrandEditor/store";
 import { MainLayout } from "@/components/ui/MainLayout";
 import { selectedNodeAtom, setNodeConfigAtom } from "@/components/ui/TextMenu/store";
@@ -360,6 +361,9 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
 
     useEffect(() => {
       const handleKeyPress = (event: KeyboardEvent) => {
+        // Keys meant for the text menu, a popover or the host page.
+        if (shouldCanvasIgnoreKey(event)) return;
+
         if (event.key === "Escape") {
           setSelectedNode(null);
           templateEditor?.commands.blur();

@@ -104,7 +104,7 @@ export const SMSEditorContent = ({ value }: { value?: TiptapDoc | null }) => {
     if (!editor || !templateEditorContent) return;
 
     // Don't update content if user is actively typing
-    if (editor.isFocused) return;
+    if (editorHoldsFocus(editor)) return;
 
     // Don't update content if a sidebar form is actively updating the editor
     if (getFormUpdating()) return;
