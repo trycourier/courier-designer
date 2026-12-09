@@ -354,6 +354,11 @@ export const TranslationEditor: React.FC<TranslationEditorProps> = ({
         "translation-editor",
         "[&_.tiptap]:courier-outline-none [&_.tiptap]:courier-border-none [&_.ProseMirror]:courier-py-0",
         "[&_.is-empty]:before:courier-text-neutral-400 [&_.is-empty]:before:courier-content-[attr(data-placeholder)] [&_.is-empty]:before:courier-float-left [&_.is-empty]:before:courier-h-0 [&_.is-empty]:before:courier-pointer-events-none",
+        // A run's background colour is a light tint drawn for the email's dark
+        // body text. Without its own text colour, the run here would inherit
+        // the cell's text colour, near-white in dark mode, and be unreadable.
+        // An inline `color` on the same span still wins over this class.
+        "[&_[data-background-color]]:courier-text-neutral-900",
         readOnly
           ? "courier-cursor-default [&_*]:courier-cursor-default"
           : "courier-cursor-text [&_.ProseMirror]:courier-cursor-text",
