@@ -112,6 +112,12 @@ export interface TemplateEditorProps
    */
   readOnly?: boolean;
   /**
+   * When false, the channel editor does not take focus when it mounts, so the editor can sit in a
+   * larger page without moving the cursor or scrolling to itself. Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
+  /**
    * Sample data payload for validating loop data paths.
    * When provided, the editor will show warnings if a loop's data path
    * doesn't match a key in this object or doesn't resolve to an array.
@@ -181,6 +187,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
   routing = DEFAULT_ROUTING,
   colorScheme,
   readOnly: readOnlyProp = false,
+  autofocus = true,
   sampleData,
   locale,
   defaultScope = "strict",
@@ -681,6 +688,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
         brandEditor={brandEditor}
         routing={routing}
         readOnly={readOnly}
+        autofocus={autofocus}
         fonts={fonts}
         {...rest}
       />
@@ -699,6 +707,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
         channels={channels}
         routing={routing}
         readOnly={readOnly}
+        autofocus={autofocus}
         {...rest}
       />
     );
@@ -734,6 +743,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
         channels={channels}
         routing={routing}
         readOnly={readOnly}
+        autofocus={autofocus}
         {...rest}
       />
     );
@@ -751,6 +761,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
         channels={channels}
         routing={routing}
         readOnly={readOnly}
+        autofocus={autofocus}
         {...rest}
       />
     );
@@ -785,6 +796,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
         variableViewMode={variableViewMode}
         disableVariablesAutocomplete={disableVariablesAutocomplete}
         readOnly={readOnly}
+        autofocus={autofocus}
         {...rest}
       />
     );
@@ -802,6 +814,7 @@ const TemplateEditorComponent: React.FC<TemplateEditorProps> = ({
         variableViewMode={variableViewMode}
         disableVariablesAutocomplete={disableVariablesAutocomplete}
         readOnly={readOnly}
+        autofocus={autofocus}
         {...rest}
       />
     );

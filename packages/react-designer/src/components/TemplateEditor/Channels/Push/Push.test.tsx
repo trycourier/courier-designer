@@ -302,6 +302,20 @@ describe("Push Component", () => {
       );
     });
 
+    it("passes autofocus false to render when the host turns autofocus off", () => {
+      const routing: MockRouting = { method: "all", channels: [] };
+      const mockRender = vi.fn(() => <div>Content</div>);
+
+      render(<Push routing={routing} autofocus={false} render={mockRender} />);
+
+      expect(mockRender).toHaveBeenCalledWith(
+        expect.objectContaining({
+          editable: true,
+          autofocus: false,
+        })
+      );
+    });
+
     it("should handle variables prop and extend with urls", () => {
       const routing: MockRouting = { method: "all", channels: [] };
       const variables = { user: { name: "John" } };

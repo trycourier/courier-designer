@@ -169,6 +169,11 @@ export interface WhatsappProps
     >,
     Omit<HTMLAttributes<HTMLDivElement>, "value" | "onChange"> {
   readOnly?: boolean;
+  /**
+   * When false, the editor does not take focus when it mounts. Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
   headerRenderer?: ({
     hidePublish,
     channels,
@@ -268,6 +273,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
       theme,
       hidePublish,
       readOnly,
+      autofocus = true,
       channels,
       routing,
       headerRenderer,
@@ -508,7 +514,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
           actions,
           extensions,
           editable: !readOnly,
-          autofocus: !readOnly,
+          autofocus: !readOnly && autofocus,
           onUpdate: onUpdateHandler,
         })}
       </MainLayout>

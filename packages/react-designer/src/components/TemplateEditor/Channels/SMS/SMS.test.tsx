@@ -384,6 +384,18 @@ describe("SMS Component", () => {
       );
     });
 
+    it("passes autofocus false to render when the host turns autofocus off", () => {
+      const mockRender = vi.fn(() => <div>Editor</div>);
+      render(<SMS {...defaultProps} autofocus={false} render={mockRender} />);
+
+      expect(mockRender).toHaveBeenCalledWith(
+        expect.objectContaining({
+          editable: true,
+          autofocus: false,
+        })
+      );
+    });
+
     it("should handle variables prop", () => {
       const customVariables = { customVar: "value" };
       render(<SMS {...defaultProps} variables={customVariables} />);

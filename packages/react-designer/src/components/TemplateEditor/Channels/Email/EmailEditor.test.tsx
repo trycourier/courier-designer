@@ -152,6 +152,9 @@ interface EditorProviderProps {
 // Mock TipTap React
 vi.mock("@tiptap/react", () => ({
   EditorProvider: ({ children, ...props }: EditorProviderProps) => {
+    (
+      globalThis as { __mockEditorProviderProps?: Record<string, unknown> }
+    ).__mockEditorProviderProps = props;
     // Simulate editor creation
     if (props.onCreate) {
       setTimeout(() => props.onCreate?.({ editor: mockEditorInstance }), 0);
@@ -395,6 +398,27 @@ describe("EmailEditor", () => {
       render(<EmailEditor readOnly={true} />);
 
       expect(screen.getByTestId("editor-provider")).toBeInTheDocument();
+    });
+
+    describe("autofocus", () => {
+      const providerProps = () =>
+        (globalThis as { __mockEditorProviderProps?: Record<string, unknown> })
+          .__mockEditorProviderProps;
+
+      it("takes focus on mount by default", () => {
+        render(<EmailEditor />);
+        expect(providerProps()).toMatchObject({ editable: true, autofocus: true });
+      });
+
+      it("does not take focus on mount when autofocus is false", () => {
+        render(<EmailEditor autofocus={false} />);
+        expect(providerProps()).toMatchObject({ editable: true, autofocus: false });
+      });
+
+      it("never takes focus when read-only, even with autofocus on", () => {
+        render(<EmailEditor readOnly autofocus />);
+        expect(providerProps()).toMatchObject({ editable: false, autofocus: false });
+      });
     });
 
     it("should render with custom subject", () => {

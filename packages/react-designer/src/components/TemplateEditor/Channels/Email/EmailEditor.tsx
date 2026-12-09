@@ -43,6 +43,12 @@ import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 export interface EmailEditorProps {
   value?: TiptapDoc;
   readOnly?: boolean;
+  /**
+   * When false, the editor does not take focus when it mounts, so a host page keeps its own
+   * focus and scroll position. Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
   subject?: string | null;
   variables?: Record<string, unknown>;
   disableVariablesAutocomplete?: boolean;
@@ -382,6 +388,7 @@ const EditorContent = ({
 const EmailEditor = ({
   value,
   readOnly = false,
+  autofocus = true,
   onDestroy,
   onUpdate,
   subject: propSubject,
@@ -775,7 +782,7 @@ const EmailEditor = ({
     ? { editable: false, autofocus: false }
     : {
         editable: true,
-        autofocus: true,
+        autofocus,
         onCreate: onCreateHandler,
         onUpdate: onUpdateHandler,
         onSelectionUpdate: onSelectionUpdateHandler,

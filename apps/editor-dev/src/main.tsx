@@ -7,6 +7,7 @@ import AutocompleteTestApp from "./AutocompleteTestApp";
 import CrossChannelTestApp from "./CrossChannelTestApp";
 import FullCycleTestApp from "./FullCycleTestApp";
 import ReadOnlyTestApp from "./ReadOnlyTestApp";
+import AutofocusTestApp from "./AutofocusTestApp";
 
 createRoot(document.getElementById("root")!).render(
   <React.StrictMode>
@@ -18,6 +19,7 @@ createRoot(document.getElementById("root")!).render(
         <Route path="/test-app-cross-channel" element={<CrossChannelTestApp />} />
         <Route path="/full-cycle-test" element={<FullCycleTestApp />} />
         <Route path="/readonly-test" element={<ReadOnlyTestApp />} />
+        <Route path="/autofocus-test" element={<AutofocusTestApp />} />
       </Routes>
     </BrowserRouter>
   </React.StrictMode>

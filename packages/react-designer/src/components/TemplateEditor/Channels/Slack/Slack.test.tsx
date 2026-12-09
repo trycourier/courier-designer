@@ -418,6 +418,18 @@ describe("Slack Component", () => {
       );
     });
 
+    it("passes autofocus false to render when the host turns autofocus off", () => {
+      const mockRender = vi.fn(() => <div>Editor</div>);
+      render(<Slack {...defaultProps} autofocus={false} render={mockRender} />);
+
+      expect(mockRender).toHaveBeenCalledWith(
+        expect.objectContaining({
+          editable: true,
+          autofocus: false,
+        })
+      );
+    });
+
     it("should handle variables prop", () => {
       const customVariables = { customVar: "value" };
       render(<Slack {...defaultProps} variables={customVariables} />);

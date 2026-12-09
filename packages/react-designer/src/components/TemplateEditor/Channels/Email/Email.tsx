@@ -89,6 +89,12 @@ export interface EmailProps
    * @default false
    */
   isLoading?: boolean;
+  /**
+   * When false, the editor does not take focus when it mounts. Passed to `render` as `autofocus`.
+   * Ignored when read-only.
+   * @default true
+   */
+  autofocus?: boolean;
   headerRenderer?: ({
     hidePublish,
     channels,
@@ -117,6 +123,7 @@ export interface EmailProps
     templateData,
     togglePreviewMode,
     readOnly,
+    autofocus,
     emailBackgroundColor,
     emailContentBodyColor,
     handleEmailColorChange,
@@ -141,6 +148,8 @@ export interface EmailProps
     togglePreviewMode: (mode: "desktop" | "mobile" | undefined) => void;
     hidePreviewPanelExitButton?: boolean;
     readOnly: boolean;
+    /** Whether the editor should take focus when it mounts. Always false when read-only. */
+    autofocus: boolean;
     emailBackgroundColor: string;
     emailContentBodyColor: string;
     handleEmailColorChange: (key: "background_color" | "content_body_color", value: string) => void;
@@ -192,6 +201,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
       variables,
       variableViewMode,
       readOnly = false,
+      autofocus = true,
       hidePreviewPanelExitButton,
       fonts = [],
       isLoading: isHostLoading,
@@ -471,8 +481,10 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
         if (!templateEditor || templateEditor.isDestroyed) return;
         if (getFormUpdating()) return;
 
-        // Set initial selection if document has only one node
-        if (templateEditor.state.doc.childCount === 1) {
+        // Set initial selection if document has only one node. Not when the
+        // host turned autofocus off: selecting opens the block's sidebar form,
+        // and an HTML block's code editor takes focus as it mounts.
+        if (autofocus && templateEditor.state.doc.childCount === 1) {
           const firstNode = templateEditor.state.doc.child(0);
           setSelectedNode(firstNode);
         }
@@ -488,6 +500,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
       setSelectedNode,
       templateEditorContent,
       previewLocale,
+      autofocus,
     ]);
 
     // Watch for tenant data loading state changes to re-sync items when content is loaded
@@ -629,6 +642,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
             togglePreviewMode,
             hidePreviewPanelExitButton,
             readOnly,
+            autofocus: !readOnly && autofocus,
             emailBackgroundColor,
             emailContentBodyColor,
             handleEmailColorChange,
