@@ -14,6 +14,7 @@ import type {
 import { hasUnbalancedBlock, validateHandlebars } from "./validateHandlebars";
 import { isParseableJs } from "./jsExpression";
 import { isLoopPath, loopRootAllowed } from "./loopPath";
+import { applyLocaleToContent } from "@/lib/utils/applyLocaleToContent";
 
 /**
  * Whether an issue stops the send, or merely looks wrong.
@@ -85,6 +86,8 @@ const SEVERITY_BY_CODE: Record<HandlebarsIssueCode, TemplateIssueSeverity> = {
   "outlook-conditional-stripped": "warning",
   // The send leaves the button out of the card and delivers the rest.
   "msteams-button-no-link": "warning",
+  // OneSignal rejects a push with no body; FCM and APNs deliver the title alone.
+  "push-empty-body": "warning",
 };
 
 export function severityForCode(code: HandlebarsIssueCode): TemplateIssueSeverity {
@@ -477,6 +480,84 @@ function linklessCardButtonIssues(children: unknown[], channel: string): Templat
   });
 }
 
+const PUSH_EMPTY_BODY_MESSAGE =
+  "Add body text. Some push providers, like OneSignal, reject a notification with only a title.";
+
+/** Whether a node, or anything nested in it, holds text other than whitespace. */
+function hasText(node: unknown): boolean {
+  if (typeof node === "string") return node.trim().length > 0;
+  if (!node || typeof node !== "object") return false;
+  if (Array.isArray(node)) return node.some(hasText);
+  const record = node as Record<string, unknown>;
+  return hasText(record.content) || hasText(record.elements);
+}
+
+/** The push body is everything but the `meta` title. */
+function pushBodyHasText(children: unknown[]): boolean {
+  return children.some(
+    (child) => (child as { type?: string } | null)?.type !== "meta" && hasText(child)
+  );
+}
+
+/** Every locale any node under the channel carries a translation for. */
+function localesUnder(node: unknown, found = new Set<string>()): Set<string> {
+  if (!node || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    node.forEach((child) => localesUnder(child, found));
+    return found;
+  }
+  const record = node as Record<string, unknown>;
+  if (record.locales && typeof record.locales === "object") {
+    Object.keys(record.locales as Record<string, unknown>).forEach((locale) => found.add(locale));
+  }
+  localesUnder(record.elements, found);
+  return found;
+}
+
+/**
+ * A push with no body text, in the base content or in any locale.
+ *
+ * The designer shows the body as a placeholder under the title, and a long
+ * title can push it out of view (SUP-854), so a title-only push otherwise
+ * publishes without anyone noticing.
+ */
+function emptyPushBodyIssues(record: Record<string, unknown>, channel: string): TemplateIssue[] {
+  // A push written as `raw` is not edited here; leave it alone.
+  if (!Array.isArray(record.elements)) return [];
+  const children = record.elements as unknown[];
+  const bodyIndex = children.findIndex(
+    (child) => (child as { type?: string } | null)?.type !== "meta"
+  );
+  const issue = (locale?: string): TemplateIssue => ({
+    severity: severityForCode("push-empty-body"),
+    code: "push-empty-body",
+    message: PUSH_EMPTY_BODY_MESSAGE,
+    channel,
+    field: "content",
+    elementIndex: bodyIndex === -1 ? 0 : bodyIndex,
+    raw: "",
+    occurrence: 0,
+    ...(locale ? { locale } : {}),
+  });
+
+  // One issue is enough when the base body is empty: every locale falls back to it.
+  if (!pushBodyHasText(children)) return [issue()];
+
+  const out: TemplateIssue[] = [];
+  for (const locale of localesUnder(children)) {
+    const localized = applyLocaleToContent(
+      { version: "2022-01-01", elements: [record as never] },
+      locale
+    );
+    const localizedChannel = localized?.elements?.[0] as unknown as Record<string, unknown>;
+    const localizedChildren = Array.isArray(localizedChannel?.elements)
+      ? (localizedChannel.elements as unknown[])
+      : [];
+    if (!pushBodyHasText(localizedChildren)) out.push(issue(locale));
+  }
+  return out;
+}
+
 /**
  * Every handlebars issue in a whole template, across every channel.
  *
@@ -511,6 +592,9 @@ export function collectTemplateIssues(
       );
       if (channel === "msteams" && record.message_format === "adaptive_card") {
         out.push(...linklessCardButtonIssues(children, channel));
+      }
+      if (channel === "push") {
+        out.push(...emptyPushBodyIssues(record, channel));
       }
       continue;
     }

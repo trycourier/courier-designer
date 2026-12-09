@@ -842,6 +842,13 @@
         p {
           @apply courier-text-sm;
         }
+
+        /* A long title scrolls inside itself instead of pushing the body out of
+           the phone frame, where its empty placeholder went unseen (SUP-854). */
+        h2 {
+          max-height: calc(1.25rem * 3);
+          @apply courier-overflow-y-auto;
+        }
       }
       .draggable-item {
         @apply courier-px-4;
