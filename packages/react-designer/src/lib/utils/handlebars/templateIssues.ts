@@ -529,7 +529,7 @@ function longPushTitleIssues(record: Record<string, unknown>, channel: string): 
       channel,
       field: "title",
       elementIndex: metaIndex,
-      raw: title,
+      raw: "",
       occurrence: 0,
       ...(locale ? { locale } : {}),
     });
