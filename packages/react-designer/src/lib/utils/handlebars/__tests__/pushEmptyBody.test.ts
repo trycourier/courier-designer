@@ -90,6 +90,43 @@ describe("push with no body text", () => {
     expect(issues[0].locale).toBeUndefined();
   });
 
+  it("warns for a locale that empties a rich text body", () => {
+    const rich = {
+      type: "text",
+      content: "",
+      elements: [{ type: "string", content: "Track it in the app." }],
+      locales: { fr_CA: { content: "" } },
+    };
+    const issues = emptyBody(push([title("Shipped"), rich]));
+    expect(issues).toHaveLength(1);
+    expect(issues[0].locale).toBe("fr_CA");
+  });
+
+  // The send's plain renderer writes a button as "label: url", an image as its
+  // URL and a divider as "---", so none of these leaves the body empty.
+  it.each([
+    ["a button", { type: "action", content: "Open app", href: "https://example.com" }],
+    ["an image", { type: "image", src: "https://example.com/a.png" }],
+    ["a divider", { type: "divider" }],
+  ])("says nothing when the body is %s", (_label, element) => {
+    expect(emptyBody(push([title("Shipped"), element]))).toEqual([]);
+  });
+
+  // HTML is dropped outside email, so it sends nothing in a push.
+  it("warns when the body is only an HTML block", () => {
+    const html = { type: "html", content: "<p>Track it in the app.</p>" };
+    expect(emptyBody(push([title("Shipped"), html]))).toHaveLength(1);
+  });
+
+  it("counts text inside a list", () => {
+    const list = {
+      type: "list",
+      list_type: "unordered",
+      elements: [{ type: "list-item", elements: [{ type: "string", content: "Track it" }] }],
+    };
+    expect(emptyBody(push([title("Shipped"), list]))).toEqual([]);
+  });
+
   it("leaves a push written as raw alone", () => {
     const content = JSON.parse(
       JSON.stringify({

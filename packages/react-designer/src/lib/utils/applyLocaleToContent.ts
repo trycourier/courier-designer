@@ -20,7 +20,13 @@ export function applyLocaleToContent(
     const locales = result.locales as Record<string, Record<string, unknown>> | undefined;
     if (locales && locales[localeCode]) {
       const localeData = locales[localeCode];
-      if (localeData.content !== undefined) result.content = localeData.content;
+      if (localeData.content !== undefined) {
+        result.content = localeData.content;
+        // A rich text node translated as plain `content` sends that content and
+        // nothing else (interpolate-locales.ts), so the base-language `elements`
+        // must not survive beside it — even when the translation is "".
+        if (result.type === "text" && localeData.elements === undefined) delete result.elements;
+      }
       if (localeData.elements !== undefined) {
         result.elements = localeData.elements;
         // When locale provides rich-text elements, remove plain-text content so

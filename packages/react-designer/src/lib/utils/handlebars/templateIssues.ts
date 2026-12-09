@@ -492,11 +492,38 @@ function hasText(node: unknown): boolean {
   return hasText(record.content) || hasText(record.elements);
 }
 
-/** The push body is everything but the `meta` title. */
+/**
+ * Whether a push element puts anything in the body the send builds.
+ *
+ * Mirrors the backend's plain renderer (`lib/templates/push.ts`): the title
+ * comes from `meta`, `html` is dropped outside email, a button renders as
+ * "label: url", an image as its URL and a divider as "---". Only text-bearing
+ * elements can render empty.
+ */
+function rendersInPushBody(node: unknown): boolean {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+  const record = node as Record<string, unknown>;
+  switch (record.type) {
+    case "meta":
+    case "html":
+    case "comment":
+      return false;
+    case "text":
+    case "quote":
+    case "list-item":
+      return hasText(record);
+    case "list":
+    case "group":
+    case "columns":
+    case "column":
+      return Array.isArray(record.elements) && record.elements.some(rendersInPushBody);
+    default:
+      return true;
+  }
+}
+
 function pushBodyHasText(children: unknown[]): boolean {
-  return children.some(
-    (child) => (child as { type?: string } | null)?.type !== "meta" && hasText(child)
-  );
+  return children.some(rendersInPushBody);
 }
 
 /** Every locale any node under the channel carries a translation for. */
