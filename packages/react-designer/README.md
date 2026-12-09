@@ -139,7 +139,8 @@ It holds the same rules, but each one applies only inside the designer: its root
 Two differences from `styles.css`:
 
 - The designer uses its own font and line height, rather than inheriting your page's `body` font.
-- `TemplateEditor` and `BrandEditor` render their own root. A component you render on its own, such as `VariableInput`, `VariableTextarea` or `TranslationEditor`, is only styled inside an element with the `theme-container` class. Wrap it in one, or use `styles.css`.
+- `TemplateEditor` and `BrandEditor` render their own root. Any other exported component you render on its own, such as `VariableInput`, `TranslationEditor`, `PreviewPanel`, `TextMenu` or a sidebar, is only styled inside an element with the `theme-container` class. Wrap it in one, or use `styles.css`.
+- Its keyframes carry a `courier-` prefix (`courier-fadeIn`, `courier-pop`, ...), so animations with the same names on your page are untouched.
 
 ### Publishing Hook
 

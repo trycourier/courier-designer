@@ -157,4 +157,75 @@ test.describe("styles.scoped.css", () => {
     expect(scoped.tooltip).not.toBeNull();
     expect(scoped).toEqual(global);
   });
+
+  test("keeps the host's own keyframes, and the designer's animations still run", async ({
+    page,
+  }) => {
+    /** The opacity range the element is actually animating through. */
+    const hostKeyframes = (testId: string) =>
+      page.evaluate((id) => {
+        const animation = document.querySelector(`[data-testid="${id}"]`)!.getAnimations()[0];
+        const frames = (animation.effect as KeyframeEffect).getKeyframes();
+        return frames.map((frame) => frame.opacity);
+      }, testId);
+    const keyframeNames = () =>
+      page.evaluate(() => {
+        const names: string[] = [];
+        for (const sheet of Array.from(document.styleSheets)) {
+          for (const rule of Array.from(sheet.cssRules)) {
+            if (rule instanceof CSSKeyframesRule) names.push(rule.name);
+          }
+        }
+        return names;
+      });
+
+    // Control: the default stylesheet's own fadeIn and pop replace the host's.
+    await openPage(page, "global");
+    expect(await hostKeyframes("host-fade")).toEqual(["0", "1"]);
+
+    await openPage(page, "scoped");
+    expect(await hostKeyframes("host-fade")).toEqual(["0.2", "0.4"]);
+    expect(await hostKeyframes("host-pop")).toEqual(["0.6", "0.8"]);
+    const names = await keyframeNames();
+    for (const name of [
+      "courier-fadeIn",
+      "courier-pop",
+      "courier-enter",
+      "courier-exit",
+      "courier-cursor-blink",
+    ]) {
+      expect(names).toContain(name);
+    }
+    // The only unprefixed fadeIn and pop are the host's.
+    expect(names.filter((n) => n === "fadeIn" || n === "pop")).toEqual(["fadeIn", "pop"]);
+    expect(names).not.toContain("enter");
+    expect(names).not.toContain("cursor-blink");
+
+    // A designer popover animates in with the prefixed keyframes.
+    const paragraph = page.locator(`${EDITOR} p`).first();
+    await paragraph.click();
+    await page.keyboard.type("Animate me");
+    await page.keyboard.press("Shift+Home");
+    await page.locator("button").filter({ hasText: /^A$/ }).first().click();
+    const popover = page
+      .locator("[data-radix-popper-content-wrapper] [data-courier-portal]")
+      .first();
+    await expect(popover).toBeVisible();
+    expect(await popover.evaluate((el) => getComputedStyle(el).animationName)).toBe(
+      "courier-enter"
+    );
+
+    // The variable cursor sets its animation inline; it follows the rename.
+    const cursorAnimation = await page.evaluate(() => {
+      const span = document.createElement("span");
+      span.style.cssText =
+        "display:inline-block;animation: var(--courier-animation-cursor-blink, cursor-blink) 1s step-end infinite;";
+      document.querySelector(".theme-container")!.appendChild(span);
+      const name = getComputedStyle(span).animationName;
+      const running = span.getAnimations().length > 0;
+      span.remove();
+      return { name, running };
+    });
+    expect(cursorAnimation).toEqual({ name: "courier-cursor-blink", running: true });
+  });
 });

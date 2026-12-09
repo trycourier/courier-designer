@@ -73,13 +73,44 @@ describe("scopeCss", () => {
     ]);
   });
 
-  it("scopes rules inside media queries and leaves keyframes alone", () => {
+  it("scopes rules inside media queries and leaves keyframe steps unscoped", () => {
     const out = scopeCss(
       "@media (min-width: 640px) { .sm\\:courier-flex { display: flex; } }\n@keyframes pop { 0% { opacity: 0 } 100% { opacity: 1 } }",
       ROOTS
     );
     expect(out).toContain(`.sm\\:courier-flex${INSIDE}`);
-    expect(out).toContain("@keyframes pop { 0% { opacity: 0 } 100% { opacity: 1 } }");
+    // The frames are untouched; only the name gains the prefix.
+    expect(out).toContain("@keyframes courier-pop { 0% { opacity: 0 } 100% { opacity: 1 } }");
+  });
+
+  it("prefixes keyframes and every animation that names them, so host keyframes don't clash", () => {
+    const out = scopeCss(
+      [
+        "@keyframes fadeIn { from { opacity: 0 } to { opacity: 1 } }",
+        "@keyframes enter { from { opacity: 0 } }",
+        "@keyframes courier-spin { to { transform: rotate(360deg) } }",
+        ".a { animation: fadeIn 500ms ease; }",
+        ".b { animation-name: enter; }",
+        ".c { animation: courier-spin 1s linear infinite; }",
+        ".d { animation: fadeInSlow 1s; }",
+      ].join("\n"),
+      ROOTS
+    );
+    expect(out).toContain("@keyframes courier-fadeIn");
+    expect(out).toContain("@keyframes courier-enter");
+    expect(out).toContain("@keyframes courier-spin");
+    expect(out).not.toMatch(/@keyframes (fadeIn|enter)\b/);
+    expect(out).toContain("animation: courier-fadeIn 500ms ease");
+    expect(out).toContain("animation-name: courier-enter");
+    // Already prefixed: left alone, not doubled.
+    expect(out).toContain("animation: courier-spin 1s linear infinite");
+    expect(out).not.toContain("courier-courier-");
+    // A name that only starts like a keyframe is not a match.
+    expect(out).toContain("animation: fadeInSlow 1s");
+    // Inline animations read the new name from a custom property on the roots.
+    expect(out).toContain(
+      `${ON_ROOTS} { --courier-animation-fadeIn: courier-fadeIn; --courier-animation-enter: courier-enter }`
+    );
   });
 
   it("adds no specificity, so the host's own rules still win", () => {

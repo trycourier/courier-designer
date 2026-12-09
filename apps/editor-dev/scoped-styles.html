@@ -4,6 +4,11 @@
     <meta charset="UTF-8" />
     <meta name="viewport" content="width=device-width, initial-scale=1.0" />
     <title>Scoped Styles Test</title>
+    <!-- The host's own animations, named like the designer's. -->
+    <style>
+      @keyframes fadeIn { from { opacity: 0.2; } to { opacity: 0.4; } }
+      @keyframes pop { from { opacity: 0.6; } to { opacity: 0.8; } }
+    </style>
   </head>
   <body>
     <div id="root"></div>

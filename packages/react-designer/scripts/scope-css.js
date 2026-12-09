@@ -19,6 +19,8 @@ const isPseudoElement = (node) =>
   node.type === "pseudo" &&
   (node.value.startsWith("::") || [":before", ":after"].includes(node.value.toLowerCase()));
 
+const KEYFRAME_PREFIX = "courier-";
+
 const whereNode = (list) => selectorParser().astSync(`:where(${list})`).first.first;
 
 /** Classes only the editor canvas carries; it always renders inside `.theme-container`. */
@@ -124,6 +126,33 @@ export const scopeCss = (css, roots = SCOPE_ROOTS) => {
       if (rule.nodes.length === 0) rule.remove();
     }
   });
+
+  // Keyframes are global names too: a host page with its own `fadeIn` or
+  // `pop` would clash with (and, loaded earlier, lose to) the designer's. Give
+  // each one the `courier-` prefix and point every animation at the new name.
+  // Code that sets an animation inline reads the name from a custom property
+  // (`var(--courier-animation-<name>, <name>)`), declared here on the roots,
+  // so it follows the rename while `styles.css` keeps the bare name.
+  const renamed = new Map();
+  root.walkAtRules(/keyframes$/i, (atRule) => {
+    const name = atRule.params.trim();
+    if (name.startsWith(KEYFRAME_PREFIX)) return;
+    renamed.set(name, `${KEYFRAME_PREFIX}${name}`);
+    atRule.params = `${KEYFRAME_PREFIX}${name}`;
+  });
+  if (renamed.size > 0) {
+    root.walkDecls(/^(-webkit-)?animation(-name)?$/i, (decl) => {
+      decl.value = decl.value.replace(
+        /(^|[\s,])([A-Za-z_][\w-]*)(?=$|[\s,])/g,
+        (match, before, token) => (renamed.has(token) ? `${before}${renamed.get(token)}` : match)
+      );
+    });
+    const names = postcss.rule({ selector: `:where(${roots.join(", ")})` });
+    for (const [name, next] of renamed) {
+      names.append(postcss.decl({ prop: `--courier-animation-${name}`, value: next }));
+    }
+    root.append(names);
+  }
 
   // Rules that collapse to the same scoped selector (`html, :host`) are fine to
   // repeat; dedupe within a rule so the output stays readable.

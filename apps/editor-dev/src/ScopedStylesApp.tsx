@@ -22,6 +22,12 @@ function ScopedStylesApp() {
         <ul data-testid="host-list">
           <li>Host list item</li>
         </ul>
+        <div data-testid="host-fade" style={{ animation: "fadeIn 60s linear infinite" }}>
+          Host fade
+        </div>
+        <div data-testid="host-pop" style={{ animation: "pop 60s linear infinite" }}>
+          Host pop
+        </div>
         <div className="ProseMirror" data-testid="host-prosemirror">
           <h1 data-testid="host-prosemirror-heading">Host editor heading</h1>
         </div>
