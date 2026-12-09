@@ -2,6 +2,8 @@ import type { ElementalTextContentNode } from "@/types/elemental.types";
 import { convertElementsArrayToTiptapNodes } from "@/lib/utils/convertElementalToTiptap/convertElementalToTiptap";
 import { cn } from "@/lib/utils";
 import { Color } from "@/components/extensions/Color/Color";
+import { TextBackgroundColor } from "@/components/extensions/TextBackgroundColor";
+import { FontSize } from "@/components/extensions/FontSize";
 import { HandlebarsExpressionNode } from "@/components/extensions/HandlebarsExpression";
 import { InlineImage } from "@/components/extensions/InlineImage";
 import { VariableNode, VariableInputRule, VariablePaste } from "@/components/extensions/Variable";
@@ -175,6 +177,11 @@ export const TranslationEditor: React.FC<TranslationEditorProps> = ({
       // renders an empty one instead, so the cell silently goes blank.
       TiptapTextStyle,
       Color,
+      // Load and show a run's background color and size, so a host reading the
+      // cell back gets them; authoring stays off, as a translation cell has no
+      // button for either.
+      TextBackgroundColor.configure({ enabled: false }),
+      FontSize.configure({ enabled: false }),
       TiptapUnderline,
       TiptapLink.configure({
         openOnClick: false,

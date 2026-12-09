@@ -29,6 +29,8 @@ export interface TextMenuConfig {
   underline?: TextMenuItem;
   strike?: TextMenuItem;
   textColor?: TextMenuItem;
+  /** Background color behind the selected run (Elemental `background_color`). Email only. */
+  backgroundColor?: TextMenuItem;
   fontSize?: TextMenuItem;
   alignLeft?: TextMenuItem;
   alignCenter?: TextMenuItem;
@@ -49,6 +51,7 @@ export const defaultTextMenuConfig: TextMenuConfig = {
   underline: { state: "enabled" },
   strike: { state: "enabled" },
   textColor: { state: "enabled" },
+  backgroundColor: { state: "enabled" },
   fontSize: { state: "enabled" },
   alignLeft: { state: "enabled" },
   alignCenter: { state: "enabled" },
@@ -79,6 +82,9 @@ export const getTextMenuConfigForNode = (
       underline: { state: "enabled" },
       strike: { state: "enabled" },
       textColor: { state: "enabled" },
+      // A quote saves as markdown, which has no background color, so one
+      // set there would be lost on save.
+      backgroundColor: { state: isBlockquote ? "hidden" : "enabled" },
       // Per-run sizing only makes sense against a selection
       fontSize: { state: "enabled" },
       alignLeft: { state: "hidden" },
@@ -102,6 +108,7 @@ export const getTextMenuConfigForNode = (
       underline: { state: "hidden" },
       strike: { state: "hidden" },
       textColor: { state: "hidden" },
+      backgroundColor: { state: "hidden" },
       fontSize: { state: "hidden" },
       alignLeft: { state: "enabled" },
       alignCenter: { state: "enabled" },
@@ -124,6 +131,7 @@ export const getTextMenuConfigForNode = (
         underline: { state: hasTextSelection ? "enabled" : "hidden" },
         strike: { state: hasTextSelection ? "enabled" : "hidden" },
         textColor: { state: hasTextSelection ? "enabled" : "hidden" },
+        backgroundColor: { state: hasTextSelection ? "enabled" : "hidden" },
         fontSize: { state: hasTextSelection ? "enabled" : "hidden" },
         alignLeft: { state: "enabled" },
         alignCenter: { state: "enabled" },
@@ -142,6 +150,7 @@ export const getTextMenuConfigForNode = (
         underline: { state: "hidden" },
         strike: { state: "hidden" },
         textColor: { state: "hidden" },
+        backgroundColor: { state: "hidden" },
         fontSize: { state: "hidden" },
       };
     default:
@@ -152,6 +161,7 @@ export const getTextMenuConfigForNode = (
         underline: { state: "hidden" },
         strike: { state: "hidden" },
         textColor: { state: "hidden" },
+        backgroundColor: { state: "hidden" },
         fontSize: { state: "hidden" },
         alignLeft: { state: "hidden" },
         alignCenter: { state: "hidden" },

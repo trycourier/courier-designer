@@ -70,6 +70,8 @@ const BaseElementalNode = z.object({
 const ElementalTextContent = z.object({
   color: z.string().optional(),
   font_size: z.string().optional(),
+  background_color: z.string().optional(),
+  /** @deprecated Use `background_color`. Still accepted so existing templates validate. */
   highlight: z.string().optional(),
   bold: z.boolean().optional(),
   italic: z.boolean().optional(),

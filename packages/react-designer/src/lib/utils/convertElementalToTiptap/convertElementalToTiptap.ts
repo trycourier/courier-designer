@@ -180,14 +180,21 @@ function buildMarksFromFlags(el: ElementalTextContentNode): TiptapMark[] {
     if (el.underline) marks.push({ type: "underline" });
   }
 
-  // color and font_size share the single textStyle mark
+  // color, font_size and background_color share the single textStyle mark.
+  // `highlight` is the deprecated name for a run's background color: it never
+  // rendered, but a template that still carries it loads with the background
+  // shown and saves it back as `background_color`.
   const fontSize = parsePxValue(el.font_size);
-  if (el.color || fontSize !== undefined) {
+  const backgroundColor = el.background_color || el.highlight;
+  if (el.color || fontSize !== undefined || backgroundColor) {
     marks.push({
       type: "textStyle",
       attrs: {
         ...(el.color && { color: el.color }),
         ...(fontSize !== undefined && { fontSize: `${fontSize}px` }),
+        // Kept as authored, like color: the renderer decides what it draws, and
+        // dropping it here would strip it on the next save.
+        ...(backgroundColor && { backgroundColor }),
       },
     });
   }

@@ -20,6 +20,7 @@ import {
   FixedChannelPaste,
   FixedChannelSelection,
   FontSize,
+  TextBackgroundColor,
   HardBreak,
   Heading,
   ImageBlock,
@@ -76,6 +77,14 @@ export interface ExtensionKitOptions {
    * {@link FontSizeOptions.enabled} for why removing it would lose stored values.
    */
   fontSize?: boolean;
+  /**
+   * Whether a per-run background color (Elemental `background_color`) can be authored. Defaults to
+   * `false`, so only the email canvas, which opts in, offers it: in other channels
+   * a pasted `background-color` would save a value they never render. Like
+   * `fontSize`, the extension stays registered when false so stored values still
+   * round-trip.
+   */
+  backgroundColor?: boolean;
 }
 
 export const ExtensionKit = (options?: ExtensionKitOptions) => {
@@ -148,6 +157,7 @@ export const ExtensionKit = (options?: ExtensionKitOptions) => {
     TextStyle,
     Color,
     FontSize.configure({ enabled: options?.fontSize ?? true }),
+    TextBackgroundColor.configure({ enabled: options?.backgroundColor ?? false }),
     Column,
     ColumnRow,
     ColumnCell,

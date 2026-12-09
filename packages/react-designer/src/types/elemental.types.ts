@@ -125,7 +125,12 @@ export interface IsElementalTextContent extends IsElementalNode {
   color?: string;
   /** CSS px value (e.g. "16px") applied to this run of text only */
   font_size?: string;
-  /** CSS color syntax */
+  /** CSS color behind this run's text (CSS color syntax), e.g. "#FFF59D" */
+  background_color?: string;
+  /**
+   * @deprecated Use `background_color`. Never rendered; still read when a
+   * template carries it, and saved back as `background_color`.
+   */
   highlight?: string;
   bold?: boolean;
   italic?: boolean;

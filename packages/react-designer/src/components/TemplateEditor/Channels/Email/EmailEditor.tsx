@@ -13,6 +13,7 @@ import {
   emailFormattingEnabledAtom,
 } from "@/components/TemplateEditor/store";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { BACKGROUND_COLOR_REQUIRES_EMAIL_FORMATTING } from "@/components/extensions/TextBackgroundColor";
 import { BubbleTextMenu } from "@/components/ui/TextMenu/BubbleTextMenu";
 import { LinkBubble } from "@/components/extensions/Link/LinkBubble";
 import { selectedNodeAtom, setPendingLinkAtom } from "@/components/ui/TextMenu/store";
@@ -759,6 +760,7 @@ const EmailEditor = ({
           // Gates the paste path too, not just the toolbar button — see
           // `FontSizeOptions.enabled`.
           fontSize: emailFormattingEnabled,
+          backgroundColor: !BACKGROUND_COLOR_REQUIRES_EMAIL_FORMATTING || emailFormattingEnabled,
         }),
         EscapeHandlerExtension,
       ].filter((e): e is AnyExtension => e !== undefined),

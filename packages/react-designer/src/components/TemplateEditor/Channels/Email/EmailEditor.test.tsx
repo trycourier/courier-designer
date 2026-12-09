@@ -443,6 +443,9 @@ describe("EmailEditor", () => {
         // the gate itself is covered in `emailFormattingGate.test.tsx` and
         // `FontSize.test.ts`.
         fontSize: null,
+        // Background color isn't behind emailFormattingEnabled: always authorable
+        // in the email canvas.
+        backgroundColor: true,
       });
     });
   });

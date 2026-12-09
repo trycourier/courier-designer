@@ -133,3 +133,22 @@ describe("getNodeConfigAtom", () => {
     });
   });
 });
+
+describe("background color in the text menu config (courier-designer#250)", () => {
+  it("offers background color for a text selection in a paragraph, heading and list", async () => {
+    const { getTextMenuConfigForNode } = await import("./config");
+    expect(getTextMenuConfigForNode("paragraph", true).backgroundColor?.state).toBe("enabled");
+    expect(getTextMenuConfigForNode("heading", true).backgroundColor?.state).toBe("enabled");
+    expect(getTextMenuConfigForNode("list", true).backgroundColor?.state).toBe("enabled");
+  });
+
+  it("hides background color in a quote, which saves as markdown and would drop it", async () => {
+    const { getTextMenuConfigForNode } = await import("./config");
+    expect(getTextMenuConfigForNode("blockquote", true).backgroundColor?.state).toBe("hidden");
+  });
+
+  it("hides background color without a text selection", async () => {
+    const { getTextMenuConfigForNode } = await import("./config");
+    expect(getTextMenuConfigForNode("paragraph", false).backgroundColor?.state).toBe("hidden");
+  });
+});

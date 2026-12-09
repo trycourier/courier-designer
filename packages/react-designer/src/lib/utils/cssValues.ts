@@ -226,3 +226,41 @@ export const formatPaddingVH = (vertical: number, horizontal: number): string =>
   const clamp = (n: number) => Math.min(MAX_PX_VALUE, Math.max(0, Number.isFinite(n) ? n : 0));
   return `${clamp(vertical)}px ${clamp(horizontal)}px`;
 };
+
+const HEX_COLOR_REGEX = /^#([0-9a-fA-F]{3}|[0-9a-fA-F]{4}|[0-9a-fA-F]{6}|[0-9a-fA-F]{8})$/;
+const RGB_COLOR_REGEX =
+  /^rgba?\(\s*(\d+\.?\d*%?)\s*,\s*(\d+\.?\d*%?)\s*,\s*(\d+\.?\d*%?)(\s*,\s*(\d+\.?\d*%?))?\s*\)$/i;
+const HSL_COLOR_REGEX =
+  /^hsla?\(\s*(\d+\.?\d*)(deg|grad|rad|turn)?\s*,?\s*(\d+\.?\d*)%\s*,?\s*(\d+\.?\d*)%(\s*,?\s*\/?\s*(\d+\.?\d*%?))?\s*\)$/i;
+/** A bare keyword such as `yellow` or `transparent`: letters and hyphens only. */
+const COLOR_KEYWORD_REGEX = /^[a-z]+(-[a-z]+)*$/i;
+
+/**
+ * A single literal CSS color: hex, rgb()/rgba(), hsl()/hsla() or a keyword.
+ *
+ * These are the forms Courier's email rendering accepts for a string run's
+ * `background_color`, which ends up in a `style` attribute. This check is a little
+ * looser: any letters-only word passes rather than only the CSS named colors,
+ * and there is no length cap. Both are equally safe to put in a style (no `;`,
+ * quotes or `url(`); a word the renderer doesn't know is simply not drawn. Brand refs such as
+ * `{brand.colors.primary}` do not pass: the renderer doesn't resolve them here.
+ */
+export const isCssColor = (value: unknown): value is string => {
+  if (typeof value !== "string") return false;
+  const trimmed = value.trim();
+  if (!trimmed) return false;
+  return (
+    HEX_COLOR_REGEX.test(trimmed) ||
+    RGB_COLOR_REGEX.test(trimmed) ||
+    HSL_COLOR_REGEX.test(trimmed) ||
+    COLOR_KEYWORD_REGEX.test(trimmed)
+  );
+};
+
+/** `transparent`, or an rgba()/hsla() whose alpha is zero: a color that paints nothing. */
+export const isTransparentColor = (value: string): boolean => {
+  const v = value.trim().toLowerCase();
+  if (v === "transparent") return true;
+  const alpha = v.match(/^(?:rgba|hsla)\(.*[,/]\s*(\d*\.?\d+)(%?)\s*\)$/);
+  return !!alpha && parseFloat(alpha[1]) === 0;
+};

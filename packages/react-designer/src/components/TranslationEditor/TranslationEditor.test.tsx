@@ -39,6 +39,29 @@ describe("TranslationEditor", () => {
     expect(screen.getByText("bold run")).toBeInTheDocument();
   });
 
+  it("keeps a run's font size when the cell loads", () => {
+    const { container } = renderCell("text", [
+      { type: "string", content: "big", font_size: "22px" },
+    ]);
+    const span = Array.from(container.querySelectorAll("span[style]")).find(
+      (el) => (el as HTMLElement).style.fontSize
+    ) as HTMLElement | undefined;
+    expect(span?.textContent).toBe("big");
+    expect(span?.style.fontSize).toBe("22px");
+  });
+
+  it("keeps a run's background color when the cell loads (courier-designer#250)", () => {
+    const { container } = renderCell("text", [
+      { type: "string", content: "Due " },
+      { type: "string", content: "1 December", background_color: "#FFF59D" },
+    ]);
+    const span = Array.from(container.querySelectorAll("span[style]")).find(
+      (el) => (el as HTMLElement).style.backgroundColor
+    ) as HTMLElement | undefined;
+    expect(span?.textContent).toBe("1 December");
+    expect(span?.style.backgroundColor).toMatch(/^(#fff59d|rgb\(255, 245, 157\))$/i);
+  });
+
   it("renders marked-up content on a channel with no toolbar at all", () => {
     // sms/push/inbox and raw/meta/action get `false` — every mark drops out.
     render(

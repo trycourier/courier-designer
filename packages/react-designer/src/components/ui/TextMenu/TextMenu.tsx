@@ -17,12 +17,14 @@ import { Fragment, memo, useCallback, useMemo, useRef, useState, useEffect } fro
 import { Toolbar } from "../Toolbar";
 import { ContentTypePicker } from "./components/ContentTypePicker";
 import { FontSizeButton } from "./components/FontSizeButton";
+import { BackgroundColorButton } from "./components/BackgroundColorButton";
 import { TextColorButton } from "./components/TextColorButton";
 import { useTextmenuCommands } from "./hooks/useTextmenuCommands";
 import { useTextmenuContentTypes } from "./hooks/useTextmenuContentTypes";
 import { useTextmenuStates } from "./hooks/useTextmenuStates";
 import { useToolbarKeyboard } from "./hooks/useToolbarKeyboard";
 import { getNodeConfigAtom, lastActiveInputRefAtom, selectedNodeAtom } from "./store";
+import { registerTextMenuElement } from "@/components/utils/editorFocus";
 import type { TextMenuConfig } from "./config";
 import { VariableIcon } from "../../ui-kit/Icon/VariableIcon";
 
@@ -95,6 +97,31 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
         commands.onUnsetColor();
       } else {
         commands.onSetColor(color);
+      }
+    },
+    [commands]
+  );
+
+  // Background color's picker gets its own registration slot. `registerPopover` holds
+  // one element, so sharing it with Text color let a closing picker's late
+  // unmount (exit animation) unregister the other picker that had just opened.
+  const backgroundColorPopoverCleanup = useRef<(() => void) | null>(null);
+  const registerBackgroundColorPopover = useCallback(
+    (element: HTMLElement | null) => {
+      backgroundColorPopoverCleanup.current?.();
+      backgroundColorPopoverCleanup.current = element
+        ? registerTextMenuElement(editor, element)
+        : null;
+    },
+    [editor]
+  );
+
+  const handleBackgroundColorChange = useCallback(
+    (color: string | null) => {
+      if (color === null) {
+        commands.onUnsetBackgroundColor();
+      } else {
+        commands.onSetBackgroundColor(color);
       }
     },
     [commands]
@@ -309,6 +336,14 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
           color={states.currentColor}
           onChange={handleColorChange}
           popoverRef={toolbarKeyboard.registerPopover}
+        />
+      ),
+      menuConfig.backgroundColor?.state === "enabled" && (
+        <BackgroundColorButton
+          key="background-color"
+          backgroundColor={states.currentBackgroundColor}
+          onChange={handleBackgroundColorChange}
+          popoverRef={registerBackgroundColorPopover}
         />
       ),
       menuConfig.fontSize?.state === "enabled" && (
