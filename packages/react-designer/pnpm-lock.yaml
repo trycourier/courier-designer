@@ -228,6 +228,9 @@ importers:
       postcss-nested:
         specifier: ^7.0.2
         version: 7.0.2(postcss@8.5.3)
+      postcss-selector-parser:
+        specifier: ^7.1.0
+        version: 7.1.0
       react:
         specifier: ^18.2.0
         version: 18.3.1

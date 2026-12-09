@@ -5,6 +5,7 @@ import postcssImport from "postcss-import";
 import postcssNested from 'postcss-nested';
 import fs from "fs/promises";
 import { resolve } from 'path';
+import { scopeCss } from './scope-css.js';
 
 
 /**
@@ -89,6 +90,9 @@ export const processCss = async (rootDir) => {
     await fs.mkdir('dist/cjs', { recursive: true });
 
     const chipCss = extractChipStyles(result.css);
+    // Opt-in build for hosts whose own page must not be restyled: the same
+    // rules, confined to the designer. `styles.css` stays as it was.
+    const scopedCss = scopeCss(result.css);
 
     // Write to all necessary locations
     await Promise.all([
@@ -97,7 +101,10 @@ export const processCss = async (rootDir) => {
       fs.writeFile('dist/cjs/styles.css', result.css),
       fs.writeFile('dist/chip-styles.css', chipCss),
       fs.writeFile('dist/esm/chip-styles.css', chipCss),
-      fs.writeFile('dist/cjs/chip-styles.css', chipCss)
+      fs.writeFile('dist/cjs/chip-styles.css', chipCss),
+      fs.writeFile('dist/styles.scoped.css', scopedCss),
+      fs.writeFile('dist/esm/styles.scoped.css', scopedCss),
+      fs.writeFile('dist/cjs/styles.scoped.css', scopedCss)
     ]);
   } catch (error) {
     console.error('CSS Processing Error:', error);

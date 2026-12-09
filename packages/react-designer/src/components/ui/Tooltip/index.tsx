@@ -104,6 +104,12 @@ export const Tooltip = ({
             showOnCreate={false}
             animation={false}
             {...restTippyOptions}
+            onCreate={(instance) => {
+              // Tooltips render on document.body. Marking the root lets
+              // styles.scoped.css reach them without touching the host's tooltips.
+              instance.popper.setAttribute("data-courier-portal", "");
+              restTippyOptions.onCreate?.(instance);
+            }}
             render={renderTooltip}
             reference={referenceElement}
           />

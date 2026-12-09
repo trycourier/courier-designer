@@ -150,7 +150,7 @@ export const VariableNode = Node.create<VariableNodeOptions>({
                     width: 1px;
                     height: 1.2em;
                     background-color: currentColor;
-                    animation: cursor-blink 1s step-end infinite;
+                    animation: var(--courier-animation-cursor-blink, cursor-blink) 1s step-end infinite;
                     vertical-align: text-bottom;
                     margin-right: -1px;
                   `;
