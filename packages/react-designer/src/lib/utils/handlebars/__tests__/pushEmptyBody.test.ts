@@ -83,9 +83,7 @@ describe("push with no body text", () => {
   });
 
   it("reports an empty base body once, not again for each locale", () => {
-    const issues = emptyBody(
-      push([title("Shipped", { fr_CA: { title: "Expédiée" } }), text("")])
-    );
+    const issues = emptyBody(push([title("Shipped", { fr_CA: { title: "Expédiée" } }), text("")]));
     expect(issues).toHaveLength(1);
     expect(issues[0].locale).toBeUndefined();
   });
@@ -133,5 +131,14 @@ describe("push with no body text", () => {
       })
     ) as ElementalContent;
     expect(emptyBody(content)).toEqual([]);
+  });
+});
+
+describe("push empty body wording", () => {
+  it("says the push shows only the title, and names OneSignal", () => {
+    const [issue] = emptyBody(push([title("Shipped")]));
+    expect(issue.message).toBe(
+      "Add body text. Without it, the push shows only the title, and some providers, like OneSignal, reject it."
+    );
   });
 });

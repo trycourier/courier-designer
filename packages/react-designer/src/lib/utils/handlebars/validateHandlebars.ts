@@ -60,7 +60,12 @@ export type HandlebarsIssueCode =
    * Not handlebars: a push with a title and no body text. Some providers
    * (OneSignal) reject a push with no body; others deliver the title alone.
    */
-  | "push-empty-body";
+  | "push-empty-body"
+  /**
+   * Not handlebars: a push title longer than phones show. iOS and Android draw
+   * the collapsed title on one line and cut off the rest; the send delivers it whole.
+   */
+  | "push-long-title";
 
 export interface HandlebarsIssue {
   code: HandlebarsIssueCode;

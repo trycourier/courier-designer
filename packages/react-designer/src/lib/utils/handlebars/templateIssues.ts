@@ -88,6 +88,8 @@ const SEVERITY_BY_CODE: Record<HandlebarsIssueCode, TemplateIssueSeverity> = {
   "msteams-button-no-link": "warning",
   // OneSignal rejects a push with no body; FCM and APNs deliver the title alone.
   "push-empty-body": "warning",
+  // Display only: the send delivers the whole title and the phone cuts it off.
+  "push-long-title": "warning",
 };
 
 export function severityForCode(code: HandlebarsIssueCode): TemplateIssueSeverity {
@@ -481,7 +483,66 @@ function linklessCardButtonIssues(children: unknown[], channel: string): Templat
 }
 
 const PUSH_EMPTY_BODY_MESSAGE =
-  "Add body text. Some push providers, like OneSignal, reject a notification with only a title.";
+  "Add body text. Without it, the push shows only the title, and some providers, like OneSignal, reject it.";
+
+/**
+ * The longest push title the editor accepts without a warning.
+ *
+ * Neither platform publishes a limit: iOS and Android cut the collapsed title
+ * off by width, on one line, and Android shares that line with the app name and
+ * time. 50 is the outer bound push vendors publish (OneSignal under 50, Braze
+ * 43). Android cannot expand a push with no body, so there the title is all the
+ * reader sees.
+ */
+export const PUSH_TITLE_MAX_LENGTH = 50;
+
+/**
+ * The title's length as written, without its variables.
+ *
+ * A variable's value is unknown until the send, so counting the expression
+ * would warn about text the reader never sees, and guessing a value would warn
+ * about text nobody wrote.
+ */
+function writtenTitleLength(title: string): number {
+  return Array.from(title.replace(/\{\{\{?[\s\S]*?\}?\}\}/g, "").trim()).length;
+}
+
+/** A push title, base or translated, that phones would cut off. */
+function longPushTitleIssues(record: Record<string, unknown>, channel: string): TemplateIssue[] {
+  if (!Array.isArray(record.elements)) return [];
+  const children = record.elements as unknown[];
+  const metaIndex = children.findIndex(
+    (child) => (child as { type?: string } | null)?.type === "meta"
+  );
+  if (metaIndex === -1) return [];
+  const meta = children[metaIndex] as Record<string, unknown>;
+
+  const out: TemplateIssue[] = [];
+  const check = (title: unknown, locale?: string) => {
+    if (typeof title !== "string") return;
+    const length = writtenTitleLength(title);
+    if (length <= PUSH_TITLE_MAX_LENGTH) return;
+    out.push({
+      severity: severityForCode("push-long-title"),
+      code: "push-long-title",
+      message: `Shorten the title to ${PUSH_TITLE_MAX_LENGTH} characters or fewer (it has ${length}). Phones show it on one line and may cut off the rest.`,
+      channel,
+      field: "title",
+      elementIndex: metaIndex,
+      raw: title,
+      occurrence: 0,
+      ...(locale ? { locale } : {}),
+    });
+  };
+
+  check(meta.title);
+  if (meta.locales && typeof meta.locales === "object") {
+    for (const [locale, entry] of Object.entries(meta.locales as Record<string, unknown>)) {
+      check((entry as { title?: unknown } | null)?.title, locale);
+    }
+  }
+  return out;
+}
 
 /** Whether a node, or anything nested in it, holds text other than whitespace. */
 function hasText(node: unknown): boolean {
@@ -622,6 +683,7 @@ export function collectTemplateIssues(
       }
       if (channel === "push") {
         out.push(...emptyPushBodyIssues(record, channel));
+        out.push(...longPushTitleIssues(record, channel));
       }
       continue;
     }

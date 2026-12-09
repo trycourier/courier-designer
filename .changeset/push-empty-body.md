@@ -2,5 +2,8 @@
 "@trycourier/react-designer": patch
 ---
 
-A push notification with a title and no body now raises a `push-empty-body` warning, in the base content and in each locale whose translated body is empty. The check follows the body the send builds: a button, image or divider counts as body, and an HTML block, which push leaves out, does not. It shows as a pill on the push canvas and in `collectTemplateIssues`, so a host's issue list picks it up. It is a warning, not a blocking issue: OneSignal rejects a push with no body, while FCM and APNs deliver the title alone. In the push preview, a long title now caps at three lines and scrolls inside itself, so the body field always stays visible under it.
+A push notification with a title and no body now raises a `push-empty-body` warning, in the base content and in each locale whose translated body is empty. The check follows the body the send builds: a button, image or divider counts as body, and an HTML block, which push leaves out, does not. It is a warning, not a blocking issue: OneSignal rejects a push with no body, while FCM and APNs deliver the title alone.
 
+A push title longer than 50 characters now raises a `push-long-title` warning, for the base title and for each translated title. Phones show the collapsed title on one line and cut off the rest. Variables are left out of the count, since their values are unknown until the send.
+
+Both warnings show as a pill on the push canvas and in `collectTemplateIssues`, so a host's issue list picks them up. In the push preview, a long title now caps at three lines and scrolls inside itself, so the body field always stays visible under it.
