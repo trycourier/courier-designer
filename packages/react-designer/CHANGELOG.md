@@ -1,5 +1,12 @@
 # @trycourier/react-designer
 
+## 0.12.1
+
+### Patch Changes
+
+- 30002ad: SMS and Push templates whose text carries formatting flags (`bold`, `italic`, `strikethrough`, `underline`) no longer open as a blank editor; the flags are dropped, matching those channels' plain-text delivery. The In-app editor now reads flagged body text as the markdown the backend delivers (`**bold**`, `_italic_`, `~~strike~~`) instead of plain text, so saving no longer strips that formatting from the send.
+- b8d980e: The email editor no longer overflows the stack when the selection covers a document made only of empty paragraphs. Assigning a paragraph id is now marked so Tiptap's clear-document step leaves it alone, and it stays out of the undo history. Node views also no longer throw during render when ProseMirror has already dropped their node: `safeGetPos` and `safeGetNodeAtPos` return `null` for a `getPos()` that throws, and the list and variable node views read their position through them.
+
 ## 0.12.0
 
 ### Minor Changes
