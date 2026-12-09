@@ -152,8 +152,9 @@ interface EditorProviderProps {
 // Mock TipTap React
 vi.mock("@tiptap/react", () => ({
   EditorProvider: ({ children, ...props }: EditorProviderProps) => {
-    (globalThis as { __mockEditorProviderProps?: Record<string, unknown> }).__mockEditorProviderProps =
-      props;
+    (
+      globalThis as { __mockEditorProviderProps?: Record<string, unknown> }
+    ).__mockEditorProviderProps = props;
     // Simulate editor creation
     if (props.onCreate) {
       setTimeout(() => props.onCreate?.({ editor: mockEditorInstance }), 0);
