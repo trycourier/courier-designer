@@ -88,5 +88,7 @@ CLAUDE.md
 .claude/skills/ticket-writer
 templates
 docs/context/git-conventions.md
-docs/summaries/handoff-2026-03-30-C-17413-execute.md
+# Agent session handoffs are working notes, not docs, and this repo is public.
+docs/summaries/handoff-*.md
+.codex/handoffs/
 # --- End AI Code Flow ---
