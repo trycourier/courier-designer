@@ -38,6 +38,16 @@ import {
   extractClosestEdge,
 } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { createOrDuplicateNode } from "../../utils";
+import {
+  BLOCK_ACTION_LABELS,
+  type BlockActionKey,
+  type BlockActionOptions,
+  findBlockPos,
+  focusBlockAt,
+  getPanelButtons,
+  MOVE_BLOCK_LABEL,
+  registerBlockActions,
+} from "./blockActions";
 import { readOnlyAtom } from "../../TemplateEditor/store";
 import { Handle } from "../Handle";
 import { selectedNodeAtom } from "../TextMenu/store";
@@ -1190,6 +1200,96 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
       }
     }, [editor, id, getNodeAndPosition, clearSelection, setSelectedNode]);
 
+    // From the keyboard, focus goes back to the editor once an action is done,
+    // on the block the action leaves behind, so the keys and undo go on working.
+    // The actions themselves are the ones a click runs; this follows them up
+    // (after their own timers: 100ms, and 50ms more for a new block's id).
+    const focusBlock = useCallback(
+      (pos: number | null, caret: "start" | "end" = "start") => {
+        if (pos === null || editor.isDestroyed) return;
+        const block = focusBlockAt(editor, pos, caret);
+        if (block) setSelectedNode(block);
+      },
+      [editor, setSelectedNode]
+    );
+
+    const runAction = useCallback(
+      (action: BlockActionKey, { keyboard }: BlockActionOptions) => {
+        if (!editor || !id) return;
+        if (action === "removeFormatting") {
+          removeFormatting();
+          if (keyboard) setTimeout(() => focusBlock(findBlockPos(editor, id), "end"), 110);
+          return;
+        }
+        if (action === "duplicate") {
+          duplicateNode();
+          if (keyboard) {
+            // The copy goes in right after the block.
+            setTimeout(() => {
+              const pos = findBlockPos(editor, id);
+              const size = pos === null ? null : editor.state.doc.nodeAt(pos)?.nodeSize;
+              focusBlock(pos === null || size == null ? null : pos + size, "end");
+            }, 170);
+          }
+          return;
+        }
+
+        const { pos } = getNodeAndPosition();
+        const isLastNode = editor.state.doc.childCount === 1;
+        deleteNode();
+        if (!keyboard || pos === null) return;
+        if (isLastNode) {
+          // The editor's replacement paragraph gets its id after 50ms.
+          setTimeout(() => focusBlock(0), 60);
+          return;
+        }
+        // The block that took the deleted one's place, or the one before it.
+        const { doc } = editor.state;
+        const $gap = doc.resolve(Math.min(pos, doc.content.size));
+        const index = $gap.index();
+        if (index < $gap.parent.childCount) focusBlock(pos);
+        else if (index > 0) focusBlock(pos - $gap.parent.child(index - 1).nodeSize, "end");
+      },
+      [editor, id, removeFormatting, duplicateNode, deleteNode, getNodeAndPosition, focusBlock]
+    );
+
+    // The text toolbar offers these actions for the selected text block.
+    const panelRef = useRef<HTMLDivElement>(null);
+    const runActionRef = useRef(runAction);
+    runActionRef.current = runAction;
+    useEffect(() => {
+      if (!editor || !id || dragOverlay) return;
+      return registerBlockActions(editor, id, {
+        run: (action, options) => runActionRef.current(action, options),
+        getPanel: () => panelRef.current,
+      });
+    }, [editor, id, dragOverlay]);
+
+    // Keys in the panel. Tab and Shift+Tab move between its buttons (the email
+    // editor's Tab handler takes Tab past the last one on to the next block).
+    // Shift+Tab from the first one, and Escape, go back to the block.
+    const onPanelKeyDown = useCallback(
+      (event: React.KeyboardEvent<HTMLDivElement>) => {
+        const buttons = getPanelButtons(panelRef.current);
+        const index = buttons.indexOf(event.target as HTMLButtonElement);
+        if (index === -1) return;
+        if (event.key !== "Escape" && event.key !== "Tab") return;
+        const next = event.key === "Tab" ? index + (event.shiftKey ? -1 : 1) : -1;
+        if (next >= buttons.length) return;
+        event.preventDefault();
+        event.stopPropagation();
+        if (next >= 0) buttons[next].focus();
+        else focusBlock(id ? findBlockPos(editor, id) : null, "end");
+      },
+      [editor, id, focusBlock]
+    );
+
+    // A click from Enter or Space has no pointer behind it (detail 0).
+    const onActionClick = (action: BlockActionKey) => (event: React.MouseEvent) => {
+      event.stopPropagation();
+      runAction(action, { keyboard: event.detail === 0 });
+    };
+
     const { node } = getNodeAndPosition();
 
     return (
@@ -1227,17 +1327,23 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
             for TOP-LEVEL blocks only and supplies a real gutter instead — see the
             drag-gutter block in `styles.css`. */}
         <div className="courier-flex courier-items-center courier-justify-center courier-gap-2 courier-pl-10">
+          {/* Out of the tab order: there is no keyboard drag. */}
           <Handle
             ref={handleRef}
             className="courier-absolute courier-left-[-8px]"
             tabIndex={-1}
+            aria-label={MOVE_BLOCK_LABEL}
             data-no-drag-preview
           />
           <div ref={contentRef} className="courier-flex-1 courier-grow draggable-content-wrapper">
             {children}
           </div>
           <div
+            ref={panelRef}
             data-no-drag-preview
+            role="group"
+            aria-label="Block actions"
+            onKeyDown={onPanelKeyDown}
             className={cn(
               "courier-actions-panel courier-absolute courier-right-[-50px] courier-rounded-lg courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000]",
               dragging && "!courier-hidden"
@@ -1257,11 +1363,11 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
                       e.preventDefault();
                       e.stopPropagation();
                     }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeFormatting();
-                    }}
+                    onClick={onActionClick("removeFormatting")}
+                    // Focused by the email editor's Tab handler, not the page's tab order.
                     tabIndex={-1}
+                    aria-label={BLOCK_ACTION_LABELS.removeFormatting}
+                    data-block-action="removeFormatting"
                   >
                     <RemoveFormattingIcon color="currentColor" />
                   </button>
@@ -1274,11 +1380,11 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              onClick={(e) => {
-                e.stopPropagation();
-                duplicateNode();
-              }}
+              onClick={onActionClick("duplicate")}
+              // Focused by the email editor's Tab handler, not the page's tab order.
               tabIndex={-1}
+              aria-label={BLOCK_ACTION_LABELS.duplicate}
+              data-block-action="duplicate"
             >
               <DuplicateIcon color="currentColor" />
             </button>
@@ -1289,11 +1395,11 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
                 e.preventDefault();
                 e.stopPropagation();
               }}
-              onClick={(e) => {
-                e.stopPropagation();
-                deleteNode();
-              }}
+              onClick={onActionClick("delete")}
+              // Focused by the email editor's Tab handler, not the page's tab order.
               tabIndex={-1}
+              aria-label={BLOCK_ACTION_LABELS.delete}
+              data-block-action="delete"
             >
               <BinIcon color="currentColor" />
             </button>
