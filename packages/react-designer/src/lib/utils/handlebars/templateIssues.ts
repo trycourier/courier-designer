@@ -486,25 +486,50 @@ const PUSH_EMPTY_BODY_MESSAGE =
   "Add body text. Without it, the push shows only the title, and some providers, like OneSignal, reject it.";
 
 /**
- * The longest push title the editor accepts without a warning.
- *
- * Neither platform publishes a limit: iOS and Android cut the collapsed title
- * off by width, on one line, and Android shares that line with the app name and
- * time. 50 is the outer bound push vendors publish (OneSignal under 50, Braze
- * 43). Android cannot expand a push with no body, so there the title is all the
- * reader sees.
+ * The longest push title the editor accepts without a warning: the top of the
+ * "typically 40-60 characters" the Elemental `meta` docs give for push titles.
  */
-export const PUSH_TITLE_MAX_LENGTH = 50;
+export const PUSH_TITLE_MAX_LENGTH = 60;
 
 /**
- * The title's length as written, without its variables.
+ * The longest text a title can render, without its variables.
  *
- * A variable's value is unknown until the send, so counting the expression
- * would warn about text the reader never sees, and guessing a value would warn
- * about text nobody wrote.
+ * A variable's value is unknown until the send, so it counts as nothing. A
+ * conditional renders one branch, so the longest branch counts, not their sum.
  */
+function longestWrittenTitle(title: string): string {
+  const root = [""];
+  const stack: string[][] = [root];
+  const append = (text: string) => {
+    const branches = stack[stack.length - 1];
+    branches[branches.length - 1] += text;
+  };
+  // Only the longest branch of a closed block can render as its widest.
+  const closeBlock = () => {
+    const branches = stack.pop() as string[];
+    append(branches.reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), ""));
+  };
+
+  let cursor = 0;
+  for (const span of scanHandlebars(title)) {
+    append(title.slice(cursor, span.start));
+    cursor = span.end;
+    const inner = span.inner.replace(/^~|~$/g, "").trim();
+    if (inner.startsWith("#") || (inner.startsWith("^") && inner.length > 1)) {
+      stack.push([""]);
+    } else if (inner === "else" || inner.startsWith("else ") || inner === "^") {
+      if (stack.length > 1) stack[stack.length - 1].push("");
+    } else if (inner.startsWith("/") && stack.length > 1) {
+      closeBlock();
+    }
+  }
+  append(title.slice(cursor));
+  while (stack.length > 1) closeBlock();
+  return root[0];
+}
+
 function writtenTitleLength(title: string): number {
-  return Array.from(title.replace(/\{\{\{?[\s\S]*?\}?\}\}/g, "").trim()).length;
+  return Array.from(longestWrittenTitle(title).trim()).length;
 }
 
 /** A push title, base or translated, that phones would cut off. */
@@ -556,8 +581,7 @@ function hasText(node: unknown): boolean {
 /**
  * Whether a push element puts anything in the body the send builds.
  *
- * Mirrors the backend's plain renderer (`lib/templates/push.ts`): the title
- * comes from `meta`, `html` is dropped outside email, a button renders as
+ * Matches the plain push body the send builds: the title comes from `meta`, `html` is dropped outside email, a button renders as
  * "label: url", an image as its URL and a divider as "---". Only text-bearing
  * elements can render empty.
  */
@@ -606,8 +630,8 @@ function localesUnder(node: unknown, found = new Set<string>()): Set<string> {
  * A push with no body text, in the base content or in any locale.
  *
  * The designer shows the body as a placeholder under the title, and a long
- * title can push it out of view (SUP-854), so a title-only push otherwise
- * publishes without anyone noticing.
+ * title can push it out of view, so a title-only push otherwise publishes
+ * without anyone noticing.
  */
 function emptyPushBodyIssues(record: Record<string, unknown>, channel: string): TemplateIssue[] {
   // A push written as `raw` is not edited here; leave it alone.
@@ -622,7 +646,9 @@ function emptyPushBodyIssues(record: Record<string, unknown>, channel: string): 
     message: PUSH_EMPTY_BODY_MESSAGE,
     channel,
     field: "content",
-    elementIndex: bodyIndex === -1 ? 0 : bodyIndex,
+    // A title-only push has no body element; past the end is the body block the
+    // editor adds under the title (see `canvasBlockIndexByElement`).
+    elementIndex: bodyIndex === -1 ? children.length : bodyIndex,
     raw: "",
     occurrence: 0,
     ...(locale ? { locale } : {}),

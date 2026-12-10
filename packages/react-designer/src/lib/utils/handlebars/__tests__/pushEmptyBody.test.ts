@@ -1,6 +1,6 @@
 import { describe, expect, it } from "vitest";
 import type { ElementalContent } from "@/types/elemental.types";
-import { hasCanvasHome } from "../canvasIssues";
+import { canvasBlockIndexByElement, canvasIssuesByBlock, hasCanvasHome } from "../canvasIssues";
 import { collectTemplateIssues } from "../templateIssues";
 
 const push = (elements: unknown[], extra: Record<string, unknown> = {}): ElementalContent =>
@@ -31,7 +31,8 @@ describe("push with no body text", () => {
     const issues = emptyBody(push([title("Your order shipped and is on its way to you")]));
 
     expect(issues).toHaveLength(1);
-    expect(issues[0]).toMatchObject({ severity: "warning", channel: "push", elementIndex: 0 });
+    // Past the meta: the body block the editor adds under the title, not the title.
+    expect(issues[0]).toMatchObject({ severity: "warning", channel: "push", elementIndex: 1 });
     expect(issues[0].locale).toBeUndefined();
     expect(hasCanvasHome(issues[0], "push")).toBe(true);
   });
@@ -131,6 +132,26 @@ describe("push with no body text", () => {
       })
     ) as ElementalContent;
     expect(emptyBody(content)).toEqual([]);
+  });
+});
+
+describe("push empty body on the canvas", () => {
+  it("pins a title-only push's issue to the body block under the title", () => {
+    const content = push([title("Shipped")]);
+    const blocks = canvasIssuesByBlock(
+      emptyBody(content),
+      "push",
+      canvasBlockIndexByElement(content, "push")
+    );
+    expect(blocks).toHaveLength(1);
+    expect(blocks[0].blockIndex).toBe(1);
+  });
+
+  it("keeps a long-title issue on the title block", () => {
+    const content = push([title("a".repeat(61))]);
+    const issues = collectTemplateIssues(content).filter((i) => i.code === "push-long-title");
+    const blocks = canvasIssuesByBlock(issues, "push", canvasBlockIndexByElement(content, "push"));
+    expect(blocks[0].blockIndex).toBe(0);
   });
 });
 
