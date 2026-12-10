@@ -28,8 +28,10 @@ function localizeListItemContent(elements: unknown[] | undefined, translation: s
 
 /**
  * Apply locale translations to content for preview rendering.
- * Replaces source-locale fields (content, elements, title, href) with
- * the values stored under `node.locales[localeCode]`.
+ * Replaces source-locale fields (content, elements, title, href, raw) with
+ * the values stored under `node.locales[localeCode]`. A list item's plain
+ * `content` translation replaces its text children instead; see
+ * `localizeListItemContent`.
  */
 export function applyLocaleToContent(
   content: ElementalContent | null | undefined,
@@ -59,7 +61,8 @@ export function applyLocaleToContent(
       if (localeData.elements !== undefined) {
         result.elements = localeData.elements;
         // When locale provides rich-text elements, remove plain-text content so
-        // convertElementalToTiptap (which checks "content" first) uses elements.
+        // convertElementalToTiptap uses elements: for a text node it checks
+        // "content" first. (A list item is the reverse: it reads "elements" first.)
         if (localeData.content === undefined) delete result.content;
       }
       if (localeData.title !== undefined) result.title = localeData.title;

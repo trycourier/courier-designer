@@ -81,6 +81,45 @@ describe("applyLocaleToContent — list-item content translation", () => {
     ]);
   });
 
+  it("keeps an inline image in place and drops later text children", () => {
+    const img = { type: "img", src: "https://example.com/i.png" };
+    const nested = { type: "list", list_type: "unordered", elements: [] };
+    const localized = applyLocaleToContent(
+      listContent({
+        type: "list-item",
+        elements: [
+          img,
+          { type: "string", content: "Review your " },
+          { type: "link", content: "limit", href: "https://example.com" },
+          nested,
+        ],
+        locales: { fr_CA: { content: "Vérifiez votre limite" } },
+      }),
+      "fr_CA"
+    );
+    expect(firstItem(localized).elements).toEqual([
+      img,
+      { type: "string", content: "Vérifiez votre limite" },
+      nested,
+    ]);
+  });
+
+  it("puts the translation first when the item has no text children", () => {
+    const nested = { type: "list", list_type: "unordered", elements: [] };
+    const localized = applyLocaleToContent(
+      listContent({
+        type: "list-item",
+        elements: [nested],
+        locales: { fr_CA: { content: "Parent FR" } },
+      }),
+      "fr_CA"
+    );
+    expect(firstItem(localized).elements).toEqual([
+      { type: "string", content: "Parent FR" },
+      nested,
+    ]);
+  });
+
   it("lets a locale with elements take precedence", () => {
     const frElements = [{ type: "string", content: "Gras", bold: true }];
     const localized = applyLocaleToContent(
