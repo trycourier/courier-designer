@@ -55,7 +55,17 @@ export type HandlebarsIssueCode =
    * Not handlebars: a Teams Adaptive card button with no link. A card button has to
    * open a URL, so the send leaves it out of the card. The message still delivers.
    */
-  | "msteams-button-no-link";
+  | "msteams-button-no-link"
+  /**
+   * Not handlebars: a push with a title and no body text. Some providers
+   * (OneSignal) reject a push with no body; others deliver the title alone.
+   */
+  | "push-empty-body"
+  /**
+   * Not handlebars: a push title longer than phones show. iOS and Android draw
+   * the collapsed title on one line and cut off the rest; the send delivers it whole.
+   */
+  | "push-long-title";
 
 export interface HandlebarsIssue {
   code: HandlebarsIssueCode;
