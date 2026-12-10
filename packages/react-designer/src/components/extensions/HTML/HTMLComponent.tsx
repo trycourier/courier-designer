@@ -1,5 +1,6 @@
 import { cn } from "@/lib";
 import { type NodeViewProps } from "@tiptap/react";
+import createDOMPurify from "dompurify";
 import { useAtomValue, useSetAtom } from "jotai";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import {
@@ -15,6 +16,17 @@ import { safeGetNodeAtPos } from "../../utils";
 import { renderVariablesInHtmlString } from "../../utils/htmlBlockVariables";
 import { getVariableViewMode } from "../Variable/variable-storage.utils";
 import type { HTMLProps } from "./HTML.types";
+
+// Own instance, so the hook never reaches a host's DOMPurify. Unsupported (no DOM) on the server.
+const purify = createDOMPurify();
+// Same hook as the backend renderer, so CSS wrapped in `<!-- -->` survives here as it does in the send.
+if (purify.isSupported) {
+  purify.addHook("uponSanitizeElement", (node, { tagName }) => {
+    if (tagName === "style" && (node as Element).namespaceURI === "http://www.w3.org/1999/xhtml") {
+      node.textContent = node.textContent?.replace(/<!--|-->/g, "") ?? "";
+    }
+  });
+}
 
 export const HTMLComponent: React.FC<
   HTMLProps & {
@@ -42,8 +54,14 @@ export const HTMLComponent: React.FC<
 
   const renderedCode = useMemo(
     () =>
-      hasCode
-        ? renderVariablesInHtmlString(code, variableValues, variableViewMode, validation)
+      // Without a DOM (server render) DOMPurify returns its input unchanged, so draw nothing.
+      hasCode && purify.isSupported
+        ? // The canvas is the host page's own document, so authored markup must not run in it.
+          // FORCE_BODY keeps a leading <style> (or a full document's head styles) on the canvas.
+          purify.sanitize(
+            renderVariablesInHtmlString(code, variableValues, variableViewMode, validation),
+            { FORCE_BODY: true }
+          )
         : "",
     [hasCode, code, variableValues, variableViewMode, validation]
   );
@@ -52,6 +70,11 @@ export const HTMLComponent: React.FC<
     <div className="courier-w-full node-element">
       <div
         className="courier-html-code courier-py-1.5"
+        // Links and forms in the block must not navigate or post from the host page; a click still selects the block.
+        onClick={(event) => {
+          if ((event.target as Element).closest("a, area")) event.preventDefault();
+        }}
+        onSubmit={(event) => event.preventDefault()}
         dangerouslySetInnerHTML={hasCode ? { __html: renderedCode } : { __html: "&#160;" }}
       />
     </div>

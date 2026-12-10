@@ -168,9 +168,9 @@ export const VariablePaste = Extension.create({
             // If no direct match, the {{var}} patterns may be split across
             // multiple <span> elements (common when copying from browsers/apps).
             // Check the plain text content for variable patterns.
-            const div = document.createElement("div");
-            div.innerHTML = html;
-            const textContent = div.textContent || "";
+            // Parse into an inert document, never a live element.
+            const textContent =
+              new DOMParser().parseFromString(html, "text/html").body.textContent || "";
 
             if (!VARIABLE_TEST.test(textContent)) return html;
 
