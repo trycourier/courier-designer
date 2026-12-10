@@ -1685,6 +1685,23 @@ describe("convertElementalToTiptap", () => {
       });
     });
 
+    it("adds an empty body paragraph to a title-only push (C-23536)", () => {
+      const result = convertElementalToTiptap({
+        version: "2022-01-01",
+        elements: [
+          {
+            type: "channel",
+            channel: "push",
+            elements: [{ type: "meta", title: "A long title with the whole message in it" }],
+          },
+        ],
+      });
+
+      expect(result.content).toHaveLength(2);
+      expect(result.content[0]).toMatchObject({ type: "heading", attrs: { level: 2 } });
+      expect(result.content[1].type).toBe("paragraph");
+    });
+
     it("should find specific channel when multiple channels exist", () => {
       const elemental: ElementalContent = {
         version: "2022-01-01",
