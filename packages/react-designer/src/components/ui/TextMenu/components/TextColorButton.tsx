@@ -6,14 +6,54 @@ import { DEFAULT_PRESET_COLORS } from "@/components/ui-kit/InputColor";
 import { Tooltip } from "../../Tooltip";
 import { useBrandColorResolver } from "@/lib/utils/brandColors";
 
-function shouldUseLightText(hex: string): boolean {
-  if (!hex || hex === "transparent" || !hex.startsWith("#")) return false;
-  const r = parseInt(hex.slice(1, 3), 16);
-  const g = parseInt(hex.slice(3, 5), 16);
-  const b = parseInt(hex.slice(5, 7), 16);
-  const luminance = (0.299 * r + 0.587 * g + 0.114 * b) / 255;
-  return luminance < 0.5;
-}
+/**
+ * The letter "A" over a bar of the current text color, like a doc editor's
+ * text color button. The letter keeps the toolbar's own color and only the bar
+ * takes the picked color, so the icon never has to work out a readable letter
+ * color against its own fill (the old filled circle did). With no color picked
+ * the bar shows the toolbar's ink, the text's default color.
+ */
+const TextColorIcon = ({ color }: { color: string | undefined }) => (
+  <span
+    className="courier-flex courier-flex-col courier-items-center courier-gap-[1px]"
+    data-testid="text-color-icon"
+  >
+    <svg
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth={1.75}
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="courier-w-[14px] courier-h-[14px]"
+      aria-hidden="true"
+    >
+      <path d="m6 20 6-16 6 16" />
+      <path d="M8.25 14h7.5" />
+    </svg>
+    {/* A faint mid-gray inset outline keeps white and near-black colors
+        visible on both the light and the dark toolbar. */}
+    <span
+      aria-hidden="true"
+      data-testid="color-bar"
+      className="courier-block courier-h-[3px] courier-w-[14px] courier-rounded-[1px]"
+      style={{
+        backgroundColor: color || "currentColor",
+        boxShadow: "inset 0 0 0 1px rgba(128, 128, 128, 0.5)",
+      }}
+    />
+  </span>
+);
+
+/**
+ * Which side of the toolbar the picker opens on: away from the text being
+ * colored. The bubble toolbar sits above the selection (`placement: "top"`) and
+ * only flips below it when there's no room, so the picker follows it.
+ */
+const pickerSide = (trigger: HTMLElement | null): "top" | "bottom" =>
+  trigger?.closest("[data-placement]")?.getAttribute("data-placement")?.startsWith("bottom")
+    ? "bottom"
+    : "top";
 
 interface TextColorButtonProps {
   color: string | undefined;
@@ -38,15 +78,19 @@ export const TextColorButton = memo(({ color, onChange, popoverRef }: TextColorB
     return document.body;
   }, []);
 
-  const hasColor = !!resolvedColor;
   const [open, setOpen] = useState(false);
+  const [side, setSide] = useState<"top" | "bottom">("top");
+  const handleOpenChange = useCallback((next: boolean) => {
+    if (next) setSide(pickerSide(containerRef.current));
+    setOpen(next);
+  }, []);
   // Opened from the keyboard, focus goes into the picker. Opened with the
   // pointer, it stays in the editor so the selection keeps its highlight.
   const openedWithKeyboard = useRef(false);
 
   return (
     <div ref={containerRef}>
-      <Popover open={open} onOpenChange={setOpen}>
+      <Popover open={open} onOpenChange={handleOpenChange}>
         <Tooltip title="Text color">
           <PopoverTrigger asChild>
             <button
@@ -66,26 +110,13 @@ export const TextColorButton = memo(({ color, onChange, popoverRef }: TextColorB
               }
               onMouseDown={(e) => e.preventDefault()}
             >
-              <div
-                className="courier-relative courier-flex courier-items-center courier-justify-center courier-w-4 courier-h-4 courier-rounded-full courier-border courier-border-current"
-                style={hasColor ? { backgroundColor: resolvedColor } : undefined}
-              >
-                <span
-                  className="courier-text-[9px] courier-font-semibold courier-leading-none"
-                  style={
-                    hasColor
-                      ? { color: shouldUseLightText(resolvedColor!) ? "#fff" : "#000" }
-                      : undefined
-                  }
-                >
-                  A
-                </span>
-              </div>
+              <TextColorIcon color={resolvedColor} />
             </button>
           </PopoverTrigger>
         </Tooltip>
         <PopoverContent
           ref={popoverRef}
+          side={side}
           portalProps={{
             container: typeof window !== "undefined" ? findThemeContainer() : undefined,
           }}
