@@ -338,6 +338,16 @@ export const useTextmenuCommands = (
 
   const onUnsetColor = useCallback(() => textMenuChain(editor).unsetColor().run(), [editor]);
 
+  const onSetBackgroundColor = useCallback(
+    (color: string) => textMenuChain(editor).setTextBackgroundColor(color).run(),
+    [editor]
+  );
+
+  const onUnsetBackgroundColor = useCallback(
+    () => textMenuChain(editor).unsetTextBackgroundColor().run(),
+    [editor]
+  );
+
   /** Size just the selected run; null clears the override. */
   const onSetFontSize = useCallback(
     (fontSize: number | null) =>
@@ -363,5 +373,7 @@ export const useTextmenuCommands = (
     onUnorderedList,
     onSetColor,
     onUnsetColor,
+    onSetBackgroundColor,
+    onUnsetBackgroundColor,
   };
 };

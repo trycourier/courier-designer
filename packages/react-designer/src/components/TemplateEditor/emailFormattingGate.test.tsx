@@ -9,6 +9,7 @@ import {
 } from "./Channels/Email/EmailDocumentStyleFields";
 import { TypographyFields } from "@/components/extensions/shared/TypographyFields";
 import { FontSizeButton } from "@/components/ui/TextMenu/components/FontSizeButton";
+import { BackgroundColorButton } from "@/components/ui/TextMenu/components/BackgroundColorButton";
 
 /**
  * Every surface that authors one of the new Elemental formatting properties has
@@ -85,6 +86,13 @@ describe("emailFormattingEnabled gate", () => {
   it("hides the inline font-size button when disabled", () => {
     renderWith(false, <FontSizeButton onChange={vi.fn()} />);
     expect(screen.queryByRole("button")).not.toBeInTheDocument();
+  });
+
+  it("offers the background color button whether or not the gate is on", () => {
+    // Not one of the gated controls: Courier's email rendering draws a run's
+    // background_color, so every email editor gets the button.
+    renderWith(false, <BackgroundColorButton backgroundColor={undefined} onChange={vi.fn()} />);
+    expect(screen.getByRole("button", { name: "Background color" })).toBeInTheDocument();
   });
 
   it("defaults to disabled, so a host has to opt in", () => {

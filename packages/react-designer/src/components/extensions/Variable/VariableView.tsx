@@ -17,6 +17,7 @@ import { isInsideLoopAt } from "@/components/extensions/chipScope";
 import { blockScopeAt } from "@/lib/utils/handlebars/blockContext";
 import { getHelperSignature } from "@/lib/utils/handlebars/helperSignatures";
 import { isVariableLike } from "@/lib/utils/handlebars/segmentText";
+import { isCssColor } from "@/lib/utils/cssValues";
 import { setDefinedNamesInPart } from "@/lib/utils/handlebars/setScope";
 import { safeGetPos } from "../../utils/safeGetPos";
 import { VariableIcon } from "./VariableIcon";
@@ -46,6 +47,9 @@ function getFormattingStyleFromMarks(
       case "textStyle":
         if (mark.attrs?.color) {
           style.color = mark.attrs.color as string;
+        }
+        if (isCssColor(mark.attrs?.backgroundColor)) {
+          style.backgroundColor = mark.attrs.backgroundColor.trim();
         }
         break;
     }

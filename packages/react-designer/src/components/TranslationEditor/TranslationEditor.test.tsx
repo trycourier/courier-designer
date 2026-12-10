@@ -39,6 +39,45 @@ describe("TranslationEditor", () => {
     expect(screen.getByText("bold run")).toBeInTheDocument();
   });
 
+  it("keeps a run's font size when the cell loads", () => {
+    const { container } = renderCell("text", [
+      { type: "string", content: "big", font_size: "22px" },
+    ]);
+    const span = Array.from(container.querySelectorAll("span[style]")).find(
+      (el) => (el as HTMLElement).style.fontSize
+    ) as HTMLElement | undefined;
+    expect(span?.textContent).toBe("big");
+    expect(span?.style.fontSize).toBe("22px");
+  });
+
+  it("keeps a run's background color when the cell loads (courier-designer#250)", () => {
+    const { container } = renderCell("text", [
+      { type: "string", content: "Due " },
+      { type: "string", content: "1 December", background_color: "#FFF59D" },
+    ]);
+    const span = Array.from(container.querySelectorAll("span[style]")).find(
+      (el) => (el as HTMLElement).style.backgroundColor
+    ) as HTMLElement | undefined;
+    expect(span?.textContent).toBe("1 December");
+    expect(span?.style.backgroundColor).toMatch(/^(#fff59d|rgb\(255, 245, 157\))$/i);
+  });
+
+  it("gives a run with a background color dark text unless it sets its own color", () => {
+    const { container } = renderCell("text", [
+      { type: "string", content: "plain", background_color: "#FFF59D" },
+      { type: "string", content: "red", background_color: "#BBDEFB", color: "#EF4444" },
+    ]);
+    // The cell sits on a dark surface in dark mode: without this, "plain" would be
+    // near-white text on a light tint.
+    expect(container.querySelector(".translation-editor")?.className).toContain(
+      "[&_[data-background-color]]:courier-text-neutral-900"
+    );
+    const red = screen.getByText("red").closest("span[style]") as HTMLElement;
+    // Its own color stays inline, so it wins over the class.
+    expect(red.style.color).toMatch(/^(#ef4444|rgb\(239, 68, 68\))$/i);
+    expect(red.hasAttribute("data-background-color")).toBe(true);
+  });
+
   it("renders marked-up content on a channel with no toolbar at all", () => {
     // sms/push/inbox and raw/meta/action get `false` — every mark drops out.
     render(

@@ -115,6 +115,7 @@ interface FormattingFlags {
   underline?: true;
   color?: string;
   font_size?: string;
+  background_color?: string;
 }
 
 const getFormattingFlags = (marks?: TiptapMark[]): FormattingFlags => {
@@ -136,6 +137,9 @@ const getFormattingFlags = (marks?: TiptapMark[]): FormattingFlags => {
         break;
       case "textStyle":
         if (mark.attrs?.color) flags.color = mark.attrs.color as string;
+        if (typeof mark.attrs?.backgroundColor === "string" && mark.attrs.backgroundColor) {
+          flags.background_color = mark.attrs.backgroundColor;
+        }
         // Per-run size. Only px survives backend validation of the inline mark.
         if (
           typeof mark.attrs?.fontSize === "string" &&
@@ -157,7 +161,8 @@ const sameFlags = (el: ElementalStringTextContent, flags: FormattingFlags): bool
     (el.strikethrough ?? undefined) === (flags.strikethrough ?? undefined) &&
     (el.underline ?? undefined) === (flags.underline ?? undefined) &&
     (el.color ?? undefined) === (flags.color ?? undefined) &&
-    (el.font_size ?? undefined) === (flags.font_size ?? undefined)
+    (el.font_size ?? undefined) === (flags.font_size ?? undefined) &&
+    (el.background_color ?? undefined) === (flags.background_color ?? undefined)
   );
 };
 
@@ -174,6 +179,7 @@ const applyFormattingFlags = (
   if (flags.underline) el.underline = true;
   if (flags.color) el.color = flags.color;
   if (flags.font_size) el.font_size = flags.font_size;
+  if (flags.background_color) el.background_color = flags.background_color;
 };
 
 /**

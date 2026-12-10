@@ -5,7 +5,7 @@ import { NodeSelection } from "prosemirror-state";
 import { channelAtom } from "@/store";
 import { pendingLinkAtom, selectedNodeAtom } from "../store";
 import { isBrandColorRef } from "@/lib/utils/brandColors";
-import { parsePxValue } from "@/lib/utils/cssValues";
+import { isCssColor, parsePxValue } from "@/lib/utils/cssValues";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { emailFontSizeAtom, emailLineHeightAtom } from "@/components/TemplateEditor/store";
 import {
@@ -83,6 +83,7 @@ export const useTextmenuStates = (editor: Editor | null) => {
     isLink: false,
     isHeading: false,
     currentColor: undefined as string | undefined,
+    currentBackgroundColor: undefined as string | undefined,
     currentFontSize: undefined as number | undefined,
     /** What the selection renders at while `currentFontSize` is unset. */
     inheritedFontSize: undefined as number | undefined,
@@ -108,6 +109,7 @@ export const useTextmenuStates = (editor: Editor | null) => {
         isLink: false,
         isHeading: false,
         currentColor: undefined,
+        currentBackgroundColor: undefined,
         currentFontSize: undefined,
         inheritedFontSize: undefined,
       });
@@ -152,6 +154,20 @@ export const useTextmenuStates = (editor: Editor | null) => {
           }
         });
         return color;
+      })(),
+      // Background color of the first inline node in the selection that has one
+      currentBackgroundColor: (() => {
+        const { from, to } = editor.state.selection;
+        let backgroundColor: string | undefined;
+        editor.state.doc.nodesBetween(from, to, (node) => {
+          if (backgroundColor || !node.isInline) return;
+          const mark = node.marks?.find((m) => m.type.name === "textStyle");
+          const value = mark?.attrs?.backgroundColor;
+          if (isCssColor(value)) {
+            backgroundColor = value.trim();
+          }
+        });
+        return backgroundColor;
       })(),
       // Per-run size of the first sized inline node in the selection
       currentFontSize: (() => {
