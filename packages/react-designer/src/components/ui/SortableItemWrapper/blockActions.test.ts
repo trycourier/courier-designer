@@ -6,6 +6,7 @@ import { NodeSelection } from "@tiptap/pm/state";
 import { afterEach, beforeAll, describe, expect, it, vi } from "vitest";
 import {
   BLOCK_ACTION_LABELS,
+  afterBlockAction,
   findBlockPos,
   focusBlockAt,
   getShownBlockActions,
@@ -64,7 +65,18 @@ const POS = { first: 0, image: 7, code: 8, last: 9 };
 
 // jsdom has no layout: ProseMirror's scroll-into-view reads text ranges' boxes.
 const emptyRects = () => [] as unknown as DOMRectList;
-const emptyRect = () => ({ top: 0, bottom: 0, left: 0, right: 0, width: 0, height: 0 }) as DOMRect;
+const zeroRect: DOMRect = {
+  x: 0,
+  y: 0,
+  top: 0,
+  bottom: 0,
+  left: 0,
+  right: 0,
+  width: 0,
+  height: 0,
+  toJSON: () => ({}),
+};
+const emptyRect = () => zeroRect;
 beforeAll(() => {
   Range.prototype.getClientRects ??= emptyRects;
   Range.prototype.getBoundingClientRect ??= emptyRect;
@@ -119,12 +131,16 @@ describe("focusBlockAt", () => {
     expect(holdsWholeBlock(e as never, POS.last)).toBe(false);
   });
 
-  it("keeps the selection for a block it cannot place a caret in", () => {
+  it("takes focus off the editor for a block it cannot hold, so keys can't edit the old caret", () => {
     const e = makeEditor();
     focusBlockAt(e as never, POS.first, "end");
-    const before = e.state.selection.toJSON();
+    const button = document.createElement("button");
+    document.body.appendChild(button);
+    button.focus();
     expect(focusBlockAt(e as never, POS.code)?.type.name).toBe("customCode");
-    expect(e.state.selection.toJSON()).toEqual(before);
+    expect(document.activeElement).not.toBe(e.view.dom);
+    expect(document.activeElement).not.toBe(button);
+    button.remove();
   });
 
   it("stays out of the undo history", () => {
@@ -158,6 +174,21 @@ describe("selectWholeBlock", () => {
     await nextFrame();
     expect(document.activeElement).not.toBe(e.view.dom);
     expect(holdsWholeBlock(e as never, POS.code)).toBe(false);
+  });
+});
+
+describe("afterBlockAction", () => {
+  it("runs after a focus change the action queued for the next frame", async () => {
+    vi.useFakeTimers();
+    try {
+      const order: string[] = [];
+      setTimeout(() => requestAnimationFrame(() => order.push("action's blur")), 100);
+      afterBlockAction(110, () => order.push("follow-up"));
+      await vi.advanceTimersByTimeAsync(200);
+      expect(order).toEqual(["action's blur", "follow-up"]);
+    } finally {
+      vi.useRealTimers();
+    }
   });
 });
 

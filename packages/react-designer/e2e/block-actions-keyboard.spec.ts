@@ -327,4 +327,71 @@ test.describe("Block actions: names and keyboard access", () => {
         focused: true,
       });
   });
+
+  test("Remove formatting on a heading returns focus, after the action's own blur", async ({
+    page,
+  }) => {
+    await page.locator(`${EDITOR} p`, { hasText: "Last paragraph" }).click();
+    await page.evaluate(() => {
+      const editor = (window as any).__COURIER_CREATE_TEST__?.currentEditor;
+      editor.chain().setNode("heading", { level: 1 }).run();
+    });
+    await page.keyboard.press("End");
+    await page.keyboard.press("Shift+Home");
+    await page.keyboard.press("ControlOrMeta+b");
+    const bold = page.locator(`${EDITOR} h1`, { hasText: "Last paragraph" }).locator("strong");
+    await expect(bold).not.toHaveCount(0);
+    await page.keyboard.press("End");
+
+    await page.keyboard.press("Alt+F10");
+    await page.keyboard.press("End");
+    await page.keyboard.press("ArrowLeft");
+    await page.keyboard.press("ArrowLeft");
+    expect((await active(page)).label).toBe("Remove formatting");
+    await page.keyboard.press("Enter");
+
+    await expect(bold).toHaveCount(0);
+    await expect
+      .poll(() => selection(page))
+      .toMatchObject({ parent: "heading", text: "Last paragraph", focused: true });
+    // Focus stays: the heading's deferred blur ran before focus came back.
+    await page.waitForTimeout(300);
+    expect(await selection(page)).toMatchObject({ parent: "heading", focused: true });
+  });
+
+  test("Escape from a custom code block's panel leaves no keys on another block", async ({
+    page,
+  }) => {
+    await page.evaluate(() => {
+      const editor = (window as any).__COURIER_CREATE_TEST__?.currentEditor;
+      const code = editor.schema.nodes.customCode.create({
+        id: "node-block-actions-code",
+        code: "<p>Custom code</p>",
+      });
+      const first = editor.state.doc.child(0);
+      editor.view.dispatch(
+        editor.state.tr.insert(first.nodeSize, code).setMeta("addToHistory", false)
+      );
+    });
+    // Tab from the first paragraph's caret selects the custom code block.
+    await page.locator(`${EDITOR} p`, { hasText: "First paragraph" }).click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Tab");
+    // The editor blurs for it on the next frame.
+    await expect.poll(async () => (await active(page)).isBody).toBe(true);
+    await page.keyboard.press("Tab");
+    expect((await active(page)).label).toBe("Duplicate block");
+
+    // Escape: the editor's old caret is in the first paragraph, so focus
+    // must not go back to the editor, or typing would land there.
+    await page.keyboard.press("Escape");
+    expect((await active(page)).inEditor).toBe(false);
+    await page.keyboard.type("x");
+    await expect(page.locator(`${EDITOR} p`, { hasText: "First paragraph" })).toHaveText(
+      "First paragraph"
+    );
+    // Tab goes back into the panel of the block still selected.
+    await page.keyboard.press("Tab");
+    expect((await active(page)).label).toBe("Duplicate block");
+  });
 });

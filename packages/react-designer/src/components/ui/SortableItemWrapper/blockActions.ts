@@ -1,6 +1,7 @@
 import type { Node } from "@tiptap/pm/model";
 import { NodeSelection, type Selection, TextSelection } from "@tiptap/pm/state";
 import type { Editor } from "@tiptap/react";
+import { deepActiveElement } from "../../utils/editorFocus";
 
 /**
  * The actions a block's actions panel offers, in panel order. The text toolbar
@@ -106,9 +107,10 @@ const holdsCaret = (node: Node) =>
 /**
  * Put the editor's focus on the block at `pos`, so the keys and undo work on
  * it: a node selection for a block selected as a whole, a caret for a text
- * block (at its start or end). Any other block (a column, custom code) keeps
- * the editor's selection: a caret placed by position could land in another
- * block. Returns the block, or null if there is none.
+ * block (at its start or end). Any other block (a column, custom code) can hold
+ * neither, so focus leaves the editor, as Tab to such a block does: focusing
+ * the editor would leave its old selection, in another block, under the keys.
+ * Returns the block, or null if there is none.
  */
 export function focusBlockAt(editor: Editor, pos: number, caret: "start" | "end" = "start") {
   const { doc } = editor.state;
@@ -116,21 +118,33 @@ export function focusBlockAt(editor: Editor, pos: number, caret: "start" | "end"
   const node = doc.nodeAt(pos);
   if (!node) return null;
 
-  let selection: Selection | null = null;
+  let selection: Selection;
   if (isWholeBlock(node)) {
     selection = NodeSelection.create(doc, pos);
   } else if (holdsCaret(node)) {
     const inside = caret === "start" ? pos + 1 : pos + node.nodeSize - 1;
     const $inside = doc.resolve(Math.min(Math.max(inside, 0), doc.content.size));
     selection = TextSelection.between($inside, $inside, caret === "start" ? 1 : -1);
+  } else {
+    const active = deepActiveElement();
+    if (active instanceof HTMLElement) active.blur();
+    (editor.view.dom as HTMLElement).blur();
+    return node;
   }
-  if (selection) {
-    editor.view.dispatch(
-      editor.state.tr.setSelection(selection).setMeta("addToHistory", false).scrollIntoView()
-    );
-  }
+  editor.view.dispatch(
+    editor.state.tr.setSelection(selection).setMeta("addToHistory", false).scrollIntoView()
+  );
   editor.view.focus();
   return node;
+}
+
+/**
+ * Run `follow` once an action's own timers (`ms`) are done, and after the frame
+ * TipTap defers its focus and blur to, so a blur the action queued can't take
+ * focus away again after `follow` has put it back.
+ */
+export function afterBlockAction(ms: number, follow: () => void) {
+  setTimeout(() => requestAnimationFrame(follow), ms);
 }
 
 /** Whether the editor holds the block at `pos` as a whole (a node selection of it). */
@@ -160,11 +174,16 @@ export function findBlockPos(editor: Editor, id: string): number | null {
  * left focus on the page body, where Backspace and Delete do nothing. Falls
  * back to a blur for any other block, as before.
  */
-export function selectWholeBlock(editor: Editor, pos: number | null) {
+export function selectWholeBlock(
+  editor: Editor,
+  pos: number | null,
+  { scrollIntoView = false }: { scrollIntoView?: boolean } = {}
+) {
   const node = pos === null ? null : editor.state.doc.nodeAt(pos);
   if (pos === null || !isWholeBlock(node)) {
     editor.commands.blur();
     return;
   }
-  editor.chain().focus().setNodeSelection(pos).run();
+  // A click leaves the canvas where it is; moving to the block by keyboard scrolls to it.
+  editor.chain().focus(undefined, { scrollIntoView }).setNodeSelection(pos).run();
 }

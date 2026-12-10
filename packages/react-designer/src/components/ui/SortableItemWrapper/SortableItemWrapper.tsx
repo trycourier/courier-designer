@@ -42,6 +42,7 @@ import {
   BLOCK_ACTION_LABELS,
   type BlockActionKey,
   type BlockActionOptions,
+  afterBlockAction,
   findBlockPos,
   focusBlockAt,
   getPanelButtons,
@@ -1203,7 +1204,7 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
     // From the keyboard, focus goes back to the editor once an action is done,
     // on the block the action leaves behind, so the keys and undo go on working.
     // The actions themselves are the ones a click runs; this follows them up
-    // (after their own timers: 100ms, and 50ms more for a new block's id).
+    // after their own timers (100ms, and 50ms more for a new block's id).
     const focusBlock = useCallback(
       (pos: number | null, caret: "start" | "end" = "start") => {
         if (pos === null || editor.isDestroyed) return;
@@ -1218,29 +1219,32 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
         if (!editor || !id) return;
         if (action === "removeFormatting") {
           removeFormatting();
-          if (keyboard) setTimeout(() => focusBlock(findBlockPos(editor, id), "end"), 110);
+          if (keyboard) afterBlockAction(110, () => focusBlock(findBlockPos(editor, id), "end"));
           return;
         }
         if (action === "duplicate") {
           duplicateNode();
           if (keyboard) {
             // The copy goes in right after the block.
-            setTimeout(() => {
+            afterBlockAction(170, () => {
               const pos = findBlockPos(editor, id);
               const size = pos === null ? null : editor.state.doc.nodeAt(pos)?.nodeSize;
               focusBlock(pos === null || size == null ? null : pos + size, "end");
-            }, 170);
+            });
           }
           return;
         }
 
         const { pos } = getNodeAndPosition();
-        const isLastNode = editor.state.doc.childCount === 1;
+        const $block = pos === null ? null : editor.state.doc.resolve(pos);
+        const onlyChild = $block?.parent.childCount === 1;
         deleteNode();
-        if (!keyboard || pos === null) return;
-        if (isLastNode) {
-          // The editor's replacement paragraph gets its id after 50ms.
-          setTimeout(() => focusBlock(0), 60);
+        if (!keyboard || pos === null || !$block) return;
+        if (onlyChild) {
+          // The editor's replacement paragraph gets its id after 50ms. A block
+          // nested in a column leaves an empty cell: go to the column.
+          if ($block.depth === 0) afterBlockAction(60, () => focusBlock(0));
+          else focusBlock($block.before(1));
           return;
         }
         // The block that took the deleted one's place, or the one before it.

@@ -5,7 +5,6 @@ import {
   findBlockPos,
   getPanelButtons,
   holdsWholeBlock,
-  isWholeBlock,
   selectWholeBlock,
 } from "@/components/ui/SortableItemWrapper/blockActions";
 import { BrandEditorContentAtom, BrandEditorFormAtom } from "@/components/BrandEditor/store";
@@ -399,9 +398,10 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
           }
 
           // Tab from a block selected as a whole moves into its actions panel:
-          // an image or divider the editor holds as a node selection, or a block
-          // the canvas blurred the editor for (custom code, a column). A caret in
-          // text keeps Tab for moving between blocks.
+          // an image or divider the editor holds as a node selection, or any
+          // selected block while focus is off the editor (a quote, list, column
+          // or custom code reached with Tab). A caret in text keeps Tab for
+          // moving between blocks; its actions are on the text toolbar.
           const selectedId = selectedNode?.attrs?.id as string | undefined;
           const selectedPos = selectedId ? findBlockPos(templateEditor, selectedId) : null;
           if (
@@ -478,23 +478,18 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
             // Update the selected node state
             setSelectedNode(targetNode);
 
+            let nodePos = 0;
+            for (let i = 0; i < targetIndex; i++) {
+              nodePos += doc.child(i).nodeSize;
+            }
             const isTextBlock = ["paragraph", "heading"].includes(targetNode.type.name);
             if (isTextBlock) {
-              let nodePos = 0;
-              for (let i = 0; i < targetIndex; i++) {
-                nodePos += doc.child(i).nodeSize;
-              }
               const endOfContent = nodePos + targetNode.nodeSize - 1;
               templateEditor.chain().setTextSelection(endOfContent).focus().run();
-            } else if (isWholeBlock(targetNode)) {
-              let nodePos = 0;
-              for (let i = 0; i < targetIndex; i++) {
-                nodePos += doc.child(i).nodeSize;
-              }
-              // As a click does: the editor's node selection, so the keys work on it.
-              selectWholeBlock(templateEditor, nodePos);
             } else {
-              templateEditor.commands.blur();
+              // An image or divider gets the editor's node selection, as a click
+              // does, so the keys work on it; any other block blurs the editor.
+              selectWholeBlock(templateEditor, nodePos, { scrollIntoView: true });
             }
           }
         }
