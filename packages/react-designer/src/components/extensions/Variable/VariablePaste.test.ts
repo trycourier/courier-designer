@@ -1,5 +1,5 @@
-import { describe, expect, it } from "vitest";
-import { replaceVariablePatternsInHtml } from "./VariablePaste";
+import { describe, expect, it, vi } from "vitest";
+import { replaceVariablePatternsInHtml, VariablePaste } from "./VariablePaste";
 
 /**
  * Pasting has to parse handlebars the way loading a saved template does.
@@ -101,5 +101,26 @@ describe("replaceVariablePatternsInHtml", () => {
       expect(doc.querySelectorAll("[data-handlebars]")).toHaveLength(1);
       expect(doc.querySelector("[data-variable]")?.getAttribute("data-id")).toBe("data.name");
     });
+  });
+});
+
+describe("VariablePaste transformPastedHTML", () => {
+  const transform = (html: string): string => {
+    const [plugin] = VariablePaste.config.addProseMirrorPlugins!.call({} as never);
+    return (plugin.props.transformPastedHTML as (html: string) => string)(html);
+  };
+
+  it("finds variables split across spans without parsing the clipboard into a live element", () => {
+    const setInnerHTML = vi.spyOn(Element.prototype, "innerHTML", "set");
+    try {
+      const out = transform(
+        `<span>{{data.</span><span>name}}</span><img src="x" onerror="alert(1)">`
+      );
+
+      expect(out).toContain('data-id="data.name"');
+      expect(setInnerHTML).not.toHaveBeenCalled();
+    } finally {
+      setInnerHTML.mockRestore();
+    }
   });
 });

@@ -240,8 +240,9 @@ export type { VariableReferenceOptions } from "@/lib/utils/handlebars/variableRe
 export { scanHandlebars } from "@/lib/utils/handlebars/scanHandlebars";
 export type { HandlebarsSpan } from "@/lib/utils/handlebars/scanHandlebars";
 /**
- * Handlebars chips as an HTML string, for a surface that cannot mount React —
- * an `iframe srcDoc`, or anything injected via `dangerouslySetInnerHTML`.
+ * Handlebars chips as an HTML string, for a surface that cannot mount React.
+ * The output is the author's markup, unsanitized: show it only in a sandboxed
+ * `iframe` (no `allow-same-origin`), or sanitize it before injecting it.
  * Emits the same class names the design view uses and no inline colour, so
  * `styles.css` remains the single source of styling; load that stylesheet into
  * the surface for the chips to look right. Occurrences inside an HTML tag are
