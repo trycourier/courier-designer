@@ -158,6 +158,11 @@ export function canvasBlockIndexByElement(
     out.set(index, blockIndex);
     blockIndex += 1;
   }
+  // The converter adds an empty body block under a title-only push; an issue
+  // about the missing body points past the last element to reach it.
+  if (channel === "push" && elements.length === 1 && elements[0].type === "meta") {
+    out.set(elements.length, blockIndex);
+  }
   return out;
 }
 

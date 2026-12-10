@@ -14,6 +14,7 @@ import type {
 import { hasUnbalancedBlock, validateHandlebars } from "./validateHandlebars";
 import { isParseableJs } from "./jsExpression";
 import { isLoopPath, loopRootAllowed } from "./loopPath";
+import { applyLocaleToContent } from "@/lib/utils/applyLocaleToContent";
 
 /**
  * Whether an issue stops the send, or merely looks wrong.
@@ -85,6 +86,10 @@ const SEVERITY_BY_CODE: Record<HandlebarsIssueCode, TemplateIssueSeverity> = {
   "outlook-conditional-stripped": "warning",
   // The send leaves the button out of the card and delivers the rest.
   "msteams-button-no-link": "warning",
+  // OneSignal rejects a push with no body; FCM and APNs deliver the title alone.
+  "push-empty-body": "warning",
+  // Display only: the send delivers the whole title and the phone cuts it off.
+  "push-long-title": "warning",
 };
 
 export function severityForCode(code: HandlebarsIssueCode): TemplateIssueSeverity {
@@ -477,6 +482,196 @@ function linklessCardButtonIssues(children: unknown[], channel: string): Templat
   });
 }
 
+const PUSH_EMPTY_BODY_MESSAGE =
+  "Add body text. Without it, the push shows only the title, and some providers, like OneSignal, reject it.";
+
+/**
+ * The longest push title the editor accepts without a warning: the top of the
+ * "typically 40-60 characters" the Elemental `meta` docs give for push titles.
+ */
+export const PUSH_TITLE_MAX_LENGTH = 60;
+
+/**
+ * The longest text a title can render, without its variables.
+ *
+ * A variable's value is unknown until the send, so it counts as nothing. A
+ * conditional renders one branch, so the longest branch counts, not their sum.
+ */
+function longestWrittenTitle(title: string): string {
+  const root = [""];
+  const stack: string[][] = [root];
+  const append = (text: string) => {
+    const branches = stack[stack.length - 1];
+    branches[branches.length - 1] += text;
+  };
+  // Only the longest branch of a closed block can render as its widest.
+  const closeBlock = () => {
+    const branches = stack.pop() as string[];
+    append(branches.reduce((a, b) => (Array.from(b).length > Array.from(a).length ? b : a), ""));
+  };
+
+  let cursor = 0;
+  for (const span of scanHandlebars(title)) {
+    append(title.slice(cursor, span.start));
+    cursor = span.end;
+    const inner = span.inner.replace(/^~|~$/g, "").trim();
+    if (inner.startsWith("#") || (inner.startsWith("^") && inner.length > 1)) {
+      stack.push([""]);
+    } else if (inner === "else" || inner.startsWith("else ") || inner === "^") {
+      if (stack.length > 1) stack[stack.length - 1].push("");
+    } else if (inner.startsWith("/") && stack.length > 1) {
+      closeBlock();
+    }
+  }
+  append(title.slice(cursor));
+  while (stack.length > 1) closeBlock();
+  return root[0];
+}
+
+function writtenTitleLength(title: string): number {
+  return Array.from(longestWrittenTitle(title).trim()).length;
+}
+
+/** A push title, base or translated, that phones would cut off. */
+function longPushTitleIssues(record: Record<string, unknown>, channel: string): TemplateIssue[] {
+  if (!Array.isArray(record.elements)) return [];
+  const children = record.elements as unknown[];
+  const metaIndex = children.findIndex(
+    (child) => (child as { type?: string } | null)?.type === "meta"
+  );
+  if (metaIndex === -1) return [];
+  const meta = children[metaIndex] as Record<string, unknown>;
+
+  const out: TemplateIssue[] = [];
+  const check = (title: unknown, locale?: string) => {
+    if (typeof title !== "string") return;
+    const length = writtenTitleLength(title);
+    if (length <= PUSH_TITLE_MAX_LENGTH) return;
+    out.push({
+      severity: severityForCode("push-long-title"),
+      code: "push-long-title",
+      message: `Shorten the title to ${PUSH_TITLE_MAX_LENGTH} characters or fewer (it has ${length}). Phones show it on one line and may cut off the rest.`,
+      channel,
+      field: "title",
+      elementIndex: metaIndex,
+      raw: "",
+      occurrence: 0,
+      ...(locale ? { locale } : {}),
+    });
+  };
+
+  check(meta.title);
+  if (meta.locales && typeof meta.locales === "object") {
+    for (const [locale, entry] of Object.entries(meta.locales as Record<string, unknown>)) {
+      check((entry as { title?: unknown } | null)?.title, locale);
+    }
+  }
+  return out;
+}
+
+/** Whether a node, or anything nested in it, holds text other than whitespace. */
+function hasText(node: unknown): boolean {
+  if (typeof node === "string") return node.trim().length > 0;
+  if (!node || typeof node !== "object") return false;
+  if (Array.isArray(node)) return node.some(hasText);
+  const record = node as Record<string, unknown>;
+  return hasText(record.content) || hasText(record.elements);
+}
+
+/**
+ * Whether a push element puts anything in the body the send builds.
+ *
+ * Matches the plain push body the send builds: the title comes from `meta`, `html` is dropped outside email, a button renders as
+ * "label: url", an image as its URL and a divider as "---". Only text-bearing
+ * elements can render empty.
+ */
+function rendersInPushBody(node: unknown): boolean {
+  if (!node || typeof node !== "object" || Array.isArray(node)) return false;
+  const record = node as Record<string, unknown>;
+  switch (record.type) {
+    case "meta":
+    case "html":
+    case "comment":
+      return false;
+    case "text":
+    case "quote":
+    case "list-item":
+      return hasText(record);
+    case "list":
+    case "group":
+    case "columns":
+    case "column":
+      return Array.isArray(record.elements) && record.elements.some(rendersInPushBody);
+    default:
+      return true;
+  }
+}
+
+function pushBodyHasText(children: unknown[]): boolean {
+  return children.some(rendersInPushBody);
+}
+
+/** Every locale any node under the channel carries a translation for. */
+function localesUnder(node: unknown, found = new Set<string>()): Set<string> {
+  if (!node || typeof node !== "object") return found;
+  if (Array.isArray(node)) {
+    node.forEach((child) => localesUnder(child, found));
+    return found;
+  }
+  const record = node as Record<string, unknown>;
+  if (record.locales && typeof record.locales === "object") {
+    Object.keys(record.locales as Record<string, unknown>).forEach((locale) => found.add(locale));
+  }
+  localesUnder(record.elements, found);
+  return found;
+}
+
+/**
+ * A push with no body text, in the base content or in any locale.
+ *
+ * The designer shows the body as a placeholder under the title, and a long
+ * title can push it out of view, so a title-only push otherwise publishes
+ * without anyone noticing.
+ */
+function emptyPushBodyIssues(record: Record<string, unknown>, channel: string): TemplateIssue[] {
+  // A push written as `raw` is not edited here; leave it alone.
+  if (!Array.isArray(record.elements)) return [];
+  const children = record.elements as unknown[];
+  const bodyIndex = children.findIndex(
+    (child) => (child as { type?: string } | null)?.type !== "meta"
+  );
+  const issue = (locale?: string): TemplateIssue => ({
+    severity: severityForCode("push-empty-body"),
+    code: "push-empty-body",
+    message: PUSH_EMPTY_BODY_MESSAGE,
+    channel,
+    field: "content",
+    // A title-only push has no body element; past the end is the body block the
+    // editor adds under the title (see `canvasBlockIndexByElement`).
+    elementIndex: bodyIndex === -1 ? children.length : bodyIndex,
+    raw: "",
+    occurrence: 0,
+    ...(locale ? { locale } : {}),
+  });
+
+  // One issue is enough when the base body is empty: every locale falls back to it.
+  if (!pushBodyHasText(children)) return [issue()];
+
+  const out: TemplateIssue[] = [];
+  for (const locale of localesUnder(children)) {
+    const localized = applyLocaleToContent(
+      { version: "2022-01-01", elements: [record as never] },
+      locale
+    );
+    const localizedChannel = localized?.elements?.[0] as unknown as Record<string, unknown>;
+    const localizedChildren = Array.isArray(localizedChannel?.elements)
+      ? (localizedChannel.elements as unknown[])
+      : [];
+    if (!pushBodyHasText(localizedChildren)) out.push(issue(locale));
+  }
+  return out;
+}
+
 /**
  * Every handlebars issue in a whole template, across every channel.
  *
@@ -511,6 +706,10 @@ export function collectTemplateIssues(
       );
       if (channel === "msteams" && record.message_format === "adaptive_card") {
         out.push(...linklessCardButtonIssues(children, channel));
+      }
+      if (channel === "push") {
+        out.push(...emptyPushBodyIssues(record, channel));
+        out.push(...longPushTitleIssues(record, channel));
       }
       continue;
     }

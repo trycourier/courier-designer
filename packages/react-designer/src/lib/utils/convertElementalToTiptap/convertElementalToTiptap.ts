@@ -758,6 +758,20 @@ export function convertElementalToTiptap(
         }
         return element;
       });
+
+      // A title-only push has no body block, so the editor showed no body field to fill (C-23536).
+      const [first] = targetChannelElements;
+      if (
+        targetChannelElements.length === 1 &&
+        first.type === "text" &&
+        "text_style" in first &&
+        first.text_style === "h2"
+      ) {
+        targetChannelElements = [
+          ...targetChannelElements,
+          { type: "text" as const, content: "\n" },
+        ];
+      }
     }
   } else {
     // No elements - use default empty content
