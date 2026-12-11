@@ -30,7 +30,8 @@ import { setTestEditor } from "@/lib/testHelpers";
 import type { ElementalNode, TiptapDoc } from "@/types";
 import type { AnyExtension, Editor } from "@tiptap/core";
 import { Extension } from "@tiptap/core";
-import { TextSelection, type Transaction } from "@tiptap/pm/state";
+import { NodeSelection, TextSelection, type Transaction } from "@tiptap/pm/state";
+import { isWholeBlock } from "@/components/ui/SortableItemWrapper/blockActions";
 import { EditorProvider, useCurrentEditor } from "@tiptap/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef } from "react";
@@ -621,6 +622,13 @@ const EmailEditor = ({
         setPendingLink({ mark: linkMark });
       } else {
         setPendingLink(null);
+      }
+
+      // A block selected as a whole (arrowed onto, clicked, or taking a deleted
+      // block's place) is the selected block, as a click on it makes it.
+      if (selection instanceof NodeSelection && isWholeBlock(selection.node)) {
+        setSelectedNode(selection.node);
+        return;
       }
 
       // Update selectedNode when cursor moves between text blocks

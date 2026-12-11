@@ -1,4 +1,12 @@
 import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
+import { deepActiveElement } from "@/components/utils/editorFocus";
+import {
+  findBlockPanel,
+  findBlockPos,
+  getPanelButtons,
+  holdsWholeBlock,
+  selectWholeBlock,
+} from "@/components/ui/SortableItemWrapper/blockActions";
 import { BrandEditorContentAtom, BrandEditorFormAtom } from "@/components/BrandEditor/store";
 import { MainLayout } from "@/components/ui/MainLayout";
 import { selectedNodeAtom, setNodeConfigAtom } from "@/components/ui/TextMenu/store";
@@ -372,6 +380,10 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
 
         // Handle Tab navigation between blocks
         if (event.key === "Tab" && templateEditor) {
+          // Tab past the last button of a block's actions panel goes on to the
+          // next block (the panel moves between its own buttons).
+          const leavingPanel = !!deepActiveElement()?.closest(".courier-actions-panel");
+
           // Exception: If focus is in a sidebar form field, allow normal form navigation
           const activeElement = document.activeElement;
           const isFormElement =
@@ -383,6 +395,29 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
           if (isFormElement) {
             // Don't prevent default - let normal form tab navigation work
             return;
+          }
+
+          // Tab from a block selected as a whole moves into its actions panel:
+          // an image or divider the editor holds as a node selection, or any
+          // selected block while focus is off the editor (a quote, list, column
+          // or custom code reached with Tab). A caret in text keeps Tab for
+          // moving between blocks; its actions are on the text toolbar.
+          const selectedId = selectedNode?.attrs?.id as string | undefined;
+          const selectedPos = selectedId ? findBlockPos(templateEditor, selectedId) : null;
+          if (
+            !event.shiftKey &&
+            !leavingPanel &&
+            selectedPos !== null &&
+            (templateEditor.isFocused
+              ? holdsWholeBlock(templateEditor, selectedPos)
+              : !activeElement || activeElement === document.body)
+          ) {
+            const [firstAction] = getPanelButtons(findBlockPanel(templateEditor, selectedId));
+            if (firstAction) {
+              event.preventDefault();
+              firstAction.focus();
+              return;
+            }
           }
 
           // Exception: If cursor is inside a list, let the List extension handle Tab for nesting
@@ -401,7 +436,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
             }
           }
 
-          if (inList) {
+          if (inList && !leavingPanel) {
             // Don't prevent default - let the List extension's Tab handler run
             return;
           }
@@ -443,16 +478,18 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
             // Update the selected node state
             setSelectedNode(targetNode);
 
+            let nodePos = 0;
+            for (let i = 0; i < targetIndex; i++) {
+              nodePos += doc.child(i).nodeSize;
+            }
             const isTextBlock = ["paragraph", "heading"].includes(targetNode.type.name);
             if (isTextBlock) {
-              let nodePos = 0;
-              for (let i = 0; i < targetIndex; i++) {
-                nodePos += doc.child(i).nodeSize;
-              }
               const endOfContent = nodePos + targetNode.nodeSize - 1;
               templateEditor.chain().setTextSelection(endOfContent).focus().run();
             } else {
-              templateEditor.commands.blur();
+              // An image or divider gets the editor's node selection, as a click
+              // does, so the keys work on it; any other block blurs the editor.
+              selectWholeBlock(templateEditor, nodePos, { scrollIntoView: true });
             }
           }
         }

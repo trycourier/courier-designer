@@ -88,6 +88,7 @@ interface MockEditor {
     doc: {
       childCount: number;
       child: (index: number) => MockNode;
+      nodeAt?: (pos: number) => MockNode;
       content: {
         size: number;
         forEach: (callback: (node: MockNode, offset: number, index: number) => void) => void;
@@ -1542,6 +1543,7 @@ describe("Email Component", () => {
             ...mockEditorInstance.state.doc,
             childCount: 2,
             child: vi.fn((index: number) => (index === 0 ? paragraphNode : imageNode)),
+            nodeAt: vi.fn((pos: number) => (pos === 10 ? imageNode : paragraphNode)),
             content: {
               size: 15,
               forEach: vi.fn((cb: (node: MockNode, offset: number, index: number) => void) => {

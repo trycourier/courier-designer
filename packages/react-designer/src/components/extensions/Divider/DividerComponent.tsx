@@ -5,7 +5,8 @@ import React, { useCallback } from "react";
 import { SortableItemWrapper } from "../../ui/SortableItemWrapper";
 import { setSelectedNodeAtom } from "../../ui/TextMenu/store";
 import type { DividerProps } from "./Divider.types";
-import { safeGetNodeAtPos } from "../../utils";
+import { safeGetNodeAtPos, safeGetPos } from "../../utils";
+import { selectWholeBlock } from "../../ui/SortableItemWrapper/blockActions";
 import { useBrandColorResolver } from "@/lib/utils/brandColors";
 
 export const DividerComponent: React.FC<
@@ -44,7 +45,9 @@ export const DividerComponentNode = (props: NodeViewProps) => {
 
     const node = safeGetNodeAtPos(props);
     if (node) {
-      props.editor.commands.blur();
+      // Held as the editor's node selection, with focus, so Backspace, Delete
+      // and undo work on it from the keyboard.
+      selectWholeBlock(props.editor, safeGetPos(props.getPos));
       setSelectedNode(node);
     }
   }, [props, setSelectedNode]);

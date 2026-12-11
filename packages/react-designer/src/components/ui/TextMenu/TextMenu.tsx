@@ -27,6 +27,13 @@ import { getNodeConfigAtom, lastActiveInputRefAtom, selectedNodeAtom } from "./s
 import { registerTextMenuElement } from "@/components/utils/editorFocus";
 import type { TextMenuConfig } from "./config";
 import { VariableIcon } from "../../ui-kit/Icon/VariableIcon";
+import { BinIcon, DuplicateIcon, RemoveFormattingIcon } from "../../ui-kit/Icon";
+import {
+  BLOCK_ACTION_LABELS,
+  type BlockActionKey,
+  runBlockAction,
+} from "../SortableItemWrapper/blockActions";
+import { useShownBlockActions } from "./hooks/useShownBlockActions";
 
 // We memorize the button so each button is not rerendered
 // on every editor state change
@@ -89,6 +96,8 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
   );
 
   const commands = useTextmenuCommands(editor, menuConfig, states);
+  const selectedBlockId = selectedNode?.attrs?.id as string | undefined;
+  const shownBlockActions = useShownBlockActions(editor, selectedBlockId);
   const toolbarKeyboard = useToolbarKeyboard(editor, toolbarRef);
 
   const handleColorChange = useCallback(
@@ -441,6 +450,51 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
     "insert-group"
   );
 
+  // The selected block's actions (remove formatting, duplicate, delete), so a
+  // keyboard user reaches them from the text: Alt+F10, then End. Each runs the
+  // block panel's own action, and appears only where the panel shows it.
+  const blockActionIcons: Record<BlockActionKey, JSX.Element> = {
+    removeFormatting: <RemoveFormattingIcon color="currentColor" />,
+    duplicate: <DuplicateIcon color="currentColor" />,
+    delete: <BinIcon color="currentColor" />,
+  };
+  const blockActionsGroup =
+    shownBlockActions.length > 0 ? (
+      <div
+        key="block-actions-group"
+        role="group"
+        aria-label="Block actions"
+        className="courier-flex courier-items-center courier-gap-0.5"
+      >
+        {shownBlockActions.map((action) => (
+          <MemoButton
+            key={action}
+            tooltip={BLOCK_ACTION_LABELS[action]}
+            aria-label={BLOCK_ACTION_LABELS[action]}
+            data-block-action={action}
+            className={
+              action === "delete" ? "courier-text-[#DC2626] dark:courier-text-red-500" : undefined
+            }
+            onClick={(event) =>
+              // A click from Enter or Space has no pointer behind it (detail 0).
+              runBlockAction(editor, selectedBlockId, action, { keyboard: event.detail === 0 })
+            }
+          >
+            {blockActionIcons[action]}
+          </MemoButton>
+        ))}
+      </div>
+    ) : null;
+
+  const groups = [
+    contentTypeGroup,
+    textStyleGroup,
+    alignmentGroup,
+    blockStyleGroup,
+    insertGroup,
+    blockActionsGroup,
+  ].filter(Boolean);
+
   return (
     <Toolbar.Wrapper
       ref={toolbarRef}
@@ -453,22 +507,12 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
       onFocus={toolbarKeyboard.onFocus}
       onPointerDownCapture={toolbarKeyboard.onPointerDownCapture}
     >
-      {[contentTypeGroup, textStyleGroup, alignmentGroup, blockStyleGroup, insertGroup]
-        .filter(Boolean)
-        .map((item, index) => (
-          <Fragment key={`item-${index}`}>
-            {item}
-            {index <
-              [
-                contentTypeGroup,
-                textStyleGroup,
-                alignmentGroup,
-                blockStyleGroup,
-                insertGroup,
-              ].filter(Boolean).length -
-                1 && <Toolbar.Divider />}
-          </Fragment>
-        ))}
+      {groups.map((item, index) => (
+        <Fragment key={`item-${index}`}>
+          {item}
+          {index < groups.length - 1 && <Toolbar.Divider />}
+        </Fragment>
+      ))}
     </Toolbar.Wrapper>
   );
 };

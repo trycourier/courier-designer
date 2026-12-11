@@ -9,6 +9,7 @@ import { SortableItemWrapper } from "../../../ui/SortableItemWrapper";
 import { setSelectedNodeAtom } from "../../../ui/TextMenu/store";
 import type { ImageBlockProps } from "../ImageBlock.types";
 import { safeGetPos, safeGetNodeAtPos } from "../../../utils";
+import { selectWholeBlock } from "../../../ui/SortableItemWrapper/blockActions";
 import { isBlankImageSrc } from "@/lib/utils/image";
 import { hasHandlebars } from "@/lib/utils/handlebars/segmentText";
 import { useBrandColorResolver } from "@/lib/utils/brandColors";
@@ -316,7 +317,9 @@ export const ImageBlockView = (props: NodeViewProps) => {
 
     const node = safeGetNodeAtPos(props);
     if (node) {
-      props.editor.commands.blur();
+      // Held as the editor's node selection, with focus, so Backspace, Delete
+      // and undo work on it from the keyboard.
+      selectWholeBlock(props.editor, safeGetPos(props.getPos));
       setSelectedNode(node);
     }
   }, [props, setSelectedNode]);
