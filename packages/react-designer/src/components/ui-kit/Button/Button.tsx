@@ -16,13 +16,14 @@ export type ButtonVariant =
 export type ButtonSize = "medium" | "small" | "xs" | "icon" | "iconSmall";
 
 export const buttonVariants = cva(
-  "courier-flex courier-group courier-items-center courier-justify-center courier-border courier-border-transparent courier-gap-2 courier-text-sm courier-font-semibold courier-rounded-md disabled:courier-opacity-50 courier-whitespace-nowrap courier-outline-none",
+  "courier-flex courier-group courier-items-center courier-justify-center courier-border courier-border-transparent courier-gap-2 courier-text-sm courier-font-medium courier-tracking-[-0.2px] courier-rounded-lg disabled:courier-opacity-50 courier-whitespace-nowrap courier-outline-none",
   {
     variants: {
       variant: {
-        primary: "courier-text-white courier-bg-[#3B82F6] courier-border-[#3B82F6]",
+        primary:
+          "courier-text-background courier-bg-foreground courier-border-foreground courier-font-semibold courier-shadow-sm",
         secondary:
-          "courier-text-foreground courier-bg-[#F5F5F5] dark:courier-bg-neutral-700 dark:courier-text-white",
+          "courier-text-foreground courier-bg-secondary dark:courier-text-secondary-foreground",
         tertiary:
           "courier-bg-neutral-50 courier-text-foreground dark:courier-bg-foreground dark:courier-text-white dark:courier-border-foreground",
         quaternary:
@@ -30,12 +31,12 @@ export const buttonVariants = cva(
         ghost: "hover:courier-bg-accent hover:courier-text-accent-foreground",
         link: "courier-text-foreground !courier-font-normal hover:courier-text-accent-foreground !courier-p-0 courier-border-none",
         outline:
-          "!courier-border-border courier-text-foreground dark:courier-text-white dark:courier-border-foreground hover:courier-bg-neutral-100 dark:hover:courier-bg-neutral-800",
+          "!courier-border-border courier-bg-background courier-text-foreground courier-shadow-sm hover:courier-bg-secondary",
       },
       size: {
         medium: "courier-py-2 courier-px-3",
         small: "courier-py-1 courier-px-2",
-        xs: "courier-py-0.5 courier-px-1.5 courier-text-xs courier-font-light",
+        xs: "courier-py-1 courier-px-2 courier-gap-1 courier-text-xs courier-leading-4 courier-rounded-md",
         icon: "courier-w-8 courier-h-8",
         iconSmall: "courier-w-6 courier-h-6",
       },
@@ -53,24 +54,23 @@ export const buttonVariants = cva(
         variant: "primary",
         disabled: false,
         active: false,
-        class: "hover:courier-bg-blue-600 active:courier-bg-blue-700",
+        class: "hover:courier-opacity-90 active:courier-opacity-80",
       },
       {
         variant: "primary",
         active: true,
-        class: "courier-bg-blue-700",
+        class: "courier-opacity-80",
       },
       {
         variant: "secondary",
         disabled: false,
         active: false,
-        class:
-          "hover:courier-bg-neutral-100 active:courier-bg-neutral-200 dark:hover:courier-bg-neutral-600 dark:active:courier-bg-neutral-800",
+        class: "hover:courier-bg-muted active:courier-bg-muted",
       },
       {
         variant: "secondary",
         active: true,
-        class: "courier-bg-neutral-200 dark:courier-bg-neutral-800",
+        class: "courier-bg-muted",
       },
       {
         variant: "tertiary",
@@ -95,7 +95,7 @@ export const buttonVariants = cva(
         variant: "ghost",
         active: true,
         class:
-          "courier-bg-accent courier-text-accent-foreground [&_svg]:courier-text-accent-foreground dark:courier-bg-[#3B82F6] dark:courier-text-white [&_svg]:dark:courier-text-white",
+          "courier-bg-accent courier-text-accent-foreground [&_svg]:courier-text-accent-foreground",
       },
     ],
   }

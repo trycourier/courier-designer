@@ -14,6 +14,7 @@ import type { Editor } from "@tiptap/react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "../../hooks";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
 // import {
 //   ButtonSizeDefaultIcon,
@@ -63,31 +64,33 @@ export const DividerForm = ({ element, editor, hideCloseButton = false }: Divide
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Frame</h4>
+        <SettingsSectionTitle>Frame</SettingsSectionTitle>
         {/* <div className="grid grid-cols-2 gap-6"> */}
-        <FormField
-          control={form.control}
-          name="padding"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <Input
-                  startAdornment={<PaddingVerticalIcon />}
-                  type="number"
-                  {...field}
-                  onChange={(e) => {
-                    field.onChange(e);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      margin: e.target.value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+        <SettingsRow label="Padding" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="padding"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <Input
+                    startAdornment={<PaddingVerticalIcon />}
+                    type="number"
+                    {...field}
+                    onChange={(e) => {
+                      field.onChange(e);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        margin: e.target.value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
         {/* <FormField
             control={form.control}
             name="size"
@@ -123,33 +126,35 @@ export const DividerForm = ({ element, editor, hideCloseButton = false }: Divide
 
         {variant === "divider" && (
           <>
-            <Divider className="courier-mt-6 courier-mb-4" />
-            <h4 className="courier-text-sm courier-font-medium courier-mb-3">Line</h4>
+            <Divider className="courier-mt-2 courier-mb-4" />
+            <SettingsSectionTitle>Line</SettingsSectionTitle>
             {/* <div className="grid grid-cols-2 gap-3"> */}
-            <FormField
-              control={form.control}
-              name="size"
-              render={({ field }) => (
-                <FormItem className="courier-mb-4">
-                  <FormControl>
-                    <Input
-                      startAdornment={<BorderWidthIcon />}
-                      type="number"
-                      min={0}
-                      {...field}
-                      onChange={(e) => {
-                        field.onChange(e);
-                        updateNodeAttributes({
-                          ...form.getValues(),
-                          width: e.target.value,
-                        });
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <SettingsRow label="Thickness" className="courier-mb-2">
+              <FormField
+                control={form.control}
+                name="size"
+                render={({ field }) => (
+                  <FormItem className="courier-flex-1 courier-min-w-0">
+                    <FormControl>
+                      <Input
+                        startAdornment={<BorderWidthIcon />}
+                        type="number"
+                        min={0}
+                        {...field}
+                        onChange={(e) => {
+                          field.onChange(e);
+                          updateNodeAttributes({
+                            ...form.getValues(),
+                            width: e.target.value,
+                          });
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsRow>
             {/* <FormField
                 control={form.control}
                 name="radius"
@@ -169,28 +174,30 @@ export const DividerForm = ({ element, editor, hideCloseButton = false }: Divide
                 )}
               /> */}
             {/* </div> */}
-            <FormField
-              control={form.control}
-              name="color"
-              render={({ field }) => (
-                <FormItem className="courier-mb-4">
-                  <FormControl>
-                    <InputColor
-                      {...field}
-                      defaultValue={defaultDividerProps.color}
-                      onChange={(value) => {
-                        field.onChange(value);
-                        updateNodeAttributes({
-                          ...form.getValues(),
-                          [field.name]: value,
-                        });
-                      }}
-                    />
-                  </FormControl>
-                  <FormMessage />
-                </FormItem>
-              )}
-            />
+            <SettingsRow label="Color" className="courier-mb-2">
+              <FormField
+                control={form.control}
+                name="color"
+                render={({ field }) => (
+                  <FormItem className="courier-flex-1 courier-min-w-0">
+                    <FormControl>
+                      <InputColor
+                        {...field}
+                        defaultValue={defaultDividerProps.color}
+                        onChange={(value) => {
+                          field.onChange(value);
+                          updateNodeAttributes({
+                            ...form.getValues(),
+                            [field.name]: value,
+                          });
+                        }}
+                      />
+                    </FormControl>
+                    <FormMessage />
+                  </FormItem>
+                )}
+              />
+            </SettingsRow>
           </>
         )}
         <ConditionsSection

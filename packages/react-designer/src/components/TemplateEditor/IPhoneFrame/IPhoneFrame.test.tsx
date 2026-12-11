@@ -28,4 +28,11 @@ describe("IPhoneFrame", () => {
     expect(colours.length).toBeGreaterThan(0);
     expect(new Set(colours)).toEqual(new Set(["currentColor"]));
   });
+
+  it("renders the design-size phone when large", () => {
+    const { container } = render(<IPhoneFrame size="large">Content</IPhoneFrame>);
+
+    expect(container.querySelector(".courier-iphone-large")).toHaveClass("courier-w-[640px]");
+    expect(screenOf()).toHaveClass("courier-bg-background");
+  });
 });

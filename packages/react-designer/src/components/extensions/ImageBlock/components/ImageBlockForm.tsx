@@ -29,6 +29,7 @@ import type { z } from "zod";
 import { useNodeAttributes } from "../../../hooks";
 import { templateErrorAtom } from "../../../Providers/store";
 import { useImageUpload } from "../../../Providers/useImageUpload";
+import { SettingsRow, SettingsSectionTitle } from "../../../ui/SettingsRow";
 import { FormHeader } from "../../../ui/FormHeader";
 import { TextInput } from "../../../ui/TextInput";
 import { VariableTextarea } from "../../../ui/VariableEditor";
@@ -248,7 +249,7 @@ export const ImageBlockForm = ({
           updateNodeAttributes(values);
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Image</h4>
+        <SettingsSectionTitle>Image</SettingsSectionTitle>
         <Tabs
           defaultValue={initialImageTab(sourcePath ?? "")}
           className="courier-mb-3 courier-w-full"
@@ -396,60 +397,64 @@ export const ImageBlockForm = ({
             />
           </TabsContent>
         </Tabs>
-        <FormField
-          control={form.control}
-          name="link"
-          render={({ field }) => (
-            <FormItem className="courier-mb-3">
-              <FormControl>
-                <VariableTextarea
-                  placeholder="Link"
-                  value={field.value}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      link: value,
-                    });
-                  }}
-                  showToolbar
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="alt"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <TextInput
-                  as="Textarea"
-                  autoResize
-                  className="courier-max-h-[88px]"
-                  placeholder="Alt text..."
-                  value={field.value ?? ""}
-                  // Plain text, no chips: the send delivers alt text exactly as
-                  // written — verified against real sends — so a chip here
-                  // promised a substitution that never happens.
-                  onChange={(e) => {
-                    const value = e.target.value;
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      alt: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Width</h4>
+        <SettingsRow label="Link to" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="link"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <VariableTextarea
+                    placeholder="Link"
+                    value={field.value}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        link: value,
+                      });
+                    }}
+                    showToolbar
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <SettingsRow label="Alt text" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="alt"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <TextInput
+                    as="Textarea"
+                    autoResize
+                    className="courier-max-h-[88px]"
+                    placeholder="Alt text..."
+                    value={field.value ?? ""}
+                    // Plain text, no chips: the send delivers alt text exactly as
+                    // written — verified against real sends — so a chip here
+                    // promised a substitution that never happens.
+                    onChange={(e) => {
+                      const value = e.target.value;
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        alt: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Width</SettingsSectionTitle>
         {(() => {
           const currentWidth = form.getValues().width;
           const formImageNaturalWidth = form.getValues().imageNaturalWidth;
@@ -494,168 +499,178 @@ export const ImageBlockForm = ({
             </ToggleGroup>
           );
         })()}
-        <FormField
-          control={form.control}
-          name="width"
-          render={({ field }) => (
-            <FormItem className="courier-flex-1 courier-mb-3">
-              <FormControl>
-                <Input
-                  type="text"
-                  inputMode="numeric"
-                  pattern="[0-9]*"
-                  min={1}
-                  max={100}
-                  {...field}
-                  value={
-                    !form.getValues().sourcePath
-                      ? "0%"
-                      : isEditing
-                        ? rawWidthInput
-                        : `${field.value}%`
-                  }
-                  className="courier-text-2xl courier-font-normal"
-                  disabled={!form.getValues().sourcePath}
-                  onFocus={(e) => {
-                    setIsEditing(true);
-                    setRawWidthInput(e.target.value);
-                  }}
-                  onChange={(e) => {
-                    setRawWidthInput(e.target.value);
-                  }}
-                  onKeyDown={(e) => {
-                    if (e.key === "Enter") {
-                      e.preventDefault();
-                      e.currentTarget.blur();
+        <SettingsRow label="Width" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="width"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <Input
+                    type="text"
+                    inputMode="numeric"
+                    pattern="[0-9]*"
+                    min={1}
+                    max={100}
+                    {...field}
+                    value={
+                      !form.getValues().sourcePath
+                        ? "0%"
+                        : isEditing
+                          ? rawWidthInput
+                          : `${field.value}%`
                     }
-                  }}
-                  onBlur={(e) => {
-                    setIsEditing(false);
-                    const value = parseFloat(e.target.value.replace("%", ""));
-                    if (!isNaN(value)) {
-                      const clampedValue = Math.min(100, Math.max(1, value));
-                      field.onChange(clampedValue);
+                    className="courier-text-2xl courier-font-normal"
+                    disabled={!form.getValues().sourcePath}
+                    onFocus={(e) => {
+                      setIsEditing(true);
+                      setRawWidthInput(e.target.value);
+                    }}
+                    onChange={(e) => {
+                      setRawWidthInput(e.target.value);
+                    }}
+                    onKeyDown={(e) => {
+                      if (e.key === "Enter") {
+                        e.preventDefault();
+                        e.currentTarget.blur();
+                      }
+                    }}
+                    onBlur={(e) => {
+                      setIsEditing(false);
+                      const value = parseFloat(e.target.value.replace("%", ""));
+                      if (!isNaN(value)) {
+                        const clampedValue = Math.min(100, Math.max(1, value));
+                        field.onChange(clampedValue);
+                        updateNodeAttributes({
+                          ...form.getValues(),
+                          width: Math.round(clampedValue),
+                        });
+                      }
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <SettingsRow label="Width" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="width"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <Slider
+                    min={0}
+                    max={100}
+                    value={[sourcePath ? field.value : 0]}
+                    disabled={!sourcePath}
+                    onValueChange={(value) => {
+                      field.onChange(value[0]);
                       updateNodeAttributes({
                         ...form.getValues(),
-                        width: Math.round(clampedValue),
+                        width: value[0],
                       });
-                    }
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="width"
-          render={({ field }) => (
-            <FormItem className="courier-flex-1 courier-mb-3">
-              <FormControl>
-                <Slider
-                  min={0}
-                  max={100}
-                  value={[sourcePath ? field.value : 0]}
-                  disabled={!sourcePath}
-                  onValueChange={(value) => {
-                    field.onChange(value[0]);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      width: value[0],
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="alignment"
-          render={({ field }) => (
-            <FormItem>
-              <FormControl>
-                <ToggleGroup
-                  disabled={!sourcePath}
-                  type="single"
-                  value={field.value}
-                  onValueChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      alignment: value,
-                    });
-                  }}
-                  className="courier-w-full courier-border courier-rounded-md courier-border-border courier-p-0.5"
-                >
-                  <ToggleGroupItem size="sm" value="left" className="courier-w-full">
-                    <ButtonAlignLeftIcon className="courier-h-4 courier-w-4" />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem size="sm" value="center" className="courier-w-full">
-                    <ButtonAlignCenterIcon className="courier-h-4 courier-w-4" />
-                  </ToggleGroupItem>
-                  <ToggleGroupItem size="sm" value="right" className="courier-w-full">
-                    <ButtonAlignRightIcon className="courier-h-4 courier-w-4" />
-                  </ToggleGroupItem>
-                </ToggleGroup>
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Border</h4>
-        <FormField
-          control={form.control}
-          name="borderWidth"
-          render={({ field }) => (
-            <FormItem className="courier-mb-3">
-              <FormControl>
-                <Input
-                  startAdornment={<BorderWidthIcon />}
-                  type="number"
-                  disabled={!sourcePath}
-                  min={0}
-                  {...field}
-                  onChange={(e) => {
-                    const value = parseInt(e.target.value) || 0;
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      borderWidth: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
-        <FormField
-          control={form.control}
-          name="borderColor"
-          render={({ field }) => (
-            <FormItem className="courier-mb-4">
-              <FormControl>
-                <InputColor
-                  {...field}
-                  disabled={!sourcePath}
-                  defaultValue={defaultImageProps.borderColor}
-                  onChange={(value) => {
-                    field.onChange(value);
-                    updateNodeAttributes({
-                      ...form.getValues(),
-                      [field.name]: value,
-                    });
-                  }}
-                />
-              </FormControl>
-              <FormMessage />
-            </FormItem>
-          )}
-        />
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <SettingsRow label="Align" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="alignment"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <ToggleGroup
+                    disabled={!sourcePath}
+                    type="single"
+                    value={field.value}
+                    onValueChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        alignment: value,
+                      });
+                    }}
+                    className="courier-w-full courier-border courier-rounded-md courier-border-border courier-p-0.5"
+                  >
+                    <ToggleGroupItem size="sm" value="left" className="courier-w-full">
+                      <ButtonAlignLeftIcon className="courier-h-4 courier-w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem size="sm" value="center" className="courier-w-full">
+                      <ButtonAlignCenterIcon className="courier-h-4 courier-w-4" />
+                    </ToggleGroupItem>
+                    <ToggleGroupItem size="sm" value="right" className="courier-w-full">
+                      <ButtonAlignRightIcon className="courier-h-4 courier-w-4" />
+                    </ToggleGroupItem>
+                  </ToggleGroup>
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Border</SettingsSectionTitle>
+        <SettingsRow label="Thickness" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="borderWidth"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <Input
+                    startAdornment={<BorderWidthIcon />}
+                    type="number"
+                    disabled={!sourcePath}
+                    min={0}
+                    {...field}
+                    onChange={(e) => {
+                      const value = parseInt(e.target.value) || 0;
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        borderWidth: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
+        <SettingsRow label="Color" className="courier-mb-2">
+          <FormField
+            control={form.control}
+            name="borderColor"
+            render={({ field }) => (
+              <FormItem className="courier-flex-1 courier-min-w-0">
+                <FormControl>
+                  <InputColor
+                    {...field}
+                    disabled={!sourcePath}
+                    defaultValue={defaultImageProps.borderColor}
+                    onChange={(value) => {
+                      field.onChange(value);
+                      updateNodeAttributes({
+                        ...form.getValues(),
+                        [field.name]: value,
+                      });
+                    }}
+                  />
+                </FormControl>
+                <FormMessage />
+              </FormItem>
+            )}
+          />
+        </SettingsRow>
         <ConditionsSection
           value={element?.attrs?.if as ElementalIfCondition | undefined}
           onChange={(ifValue) => {

@@ -4,7 +4,7 @@ import { EditorProvider } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import type { HTMLAttributes } from "react";
 import { useCallback } from "react";
-import { IPhoneFrame } from "../../IPhoneFrame";
+import { IPhoneFrame, type IPhoneFrameSize } from "../../IPhoneFrame";
 import { ReadOnlyEditorContent } from "../../ReadOnlyEditorContent";
 import type { SMSRenderProps } from "./SMS";
 import { SMSConfig, SMSEditorContent, defaultSMSContent } from "./SMS";
@@ -17,6 +17,8 @@ export interface SMSEditorProps
     Omit<HTMLAttributes<HTMLDivElement>, "content"> {
   readOnly?: boolean;
   variableViewMode?: VariableViewMode;
+  /** Phone size; `large` is the design-size phone. */
+  size?: IPhoneFrameSize;
 }
 
 export const SMSEditor = ({
@@ -28,6 +30,7 @@ export const SMSEditor = ({
   className,
   readOnly = false,
   variableViewMode = "show-variables",
+  size = "default",
 }: SMSEditorProps) => {
   const defaultContent = content || { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -47,7 +50,7 @@ export const SMSEditor = ({
   );
 
   return (
-    <IPhoneFrame>
+    <IPhoneFrame size={size}>
       <div className={cn("courier-sms-editor", className)}>
         <EditorProvider
           content={defaultContent}

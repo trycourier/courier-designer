@@ -23,7 +23,7 @@ export const ConditionGroupRow = ({
   onAddCondition,
 }: ConditionGroupRowProps) => {
   return (
-    <div className="courier-rounded-md courier-border courier-border-border courier-bg-muted/30 courier-p-2">
+    <div className="courier-rounded-xl courier-border courier-border-border courier-bg-popover courier-text-popover-foreground courier-shadow-md courier-p-3">
       {group.conditions.map((condition, conditionIndex) => (
         <div key={conditionIndex}>
           {conditionIndex > 0 && (

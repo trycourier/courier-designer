@@ -56,12 +56,12 @@ export const ContentTypePicker = ({ options, containerRef }: ContentTypePickerPr
         <Button
           variant="ghost"
           className={cn(
-            "courier-flex courier-items-center courier-justify-center courier-font-normal !courier-py-[5px]",
+            "courier-flex courier-items-center courier-justify-center courier-gap-2 courier-font-medium courier-bg-secondary courier-rounded-lg !courier-px-3 !courier-py-[5px]",
             TOOLBAR_FOCUS_RING
           )}
         >
           {activeItem?.label || "Normal text"}
-          <ChevronDown className="courier-w-3 courier-h-3" />
+          <ChevronDown className="courier-w-3.5 courier-h-3.5 courier-text-muted-foreground" />
         </Button>
       </DropdownMenuTrigger>
       <DropdownMenuContent portalProps={{ container: containerRef?.current || undefined }}>

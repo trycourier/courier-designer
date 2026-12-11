@@ -35,12 +35,12 @@ export const FormHeader = ({ type, hideCloseButton = false }: FormHeaderProps) =
   const setSelectedNode = useSetAtom(setSelectedNodeAtom);
 
   return (
-    <div className="courier-flex courier-gap-4 courier-flex-col">
+    <div className="courier-flex courier-gap-3 courier-flex-col">
       {!hideCloseButton && (
         <Button
           className="courier-w-fit"
           variant="secondary"
-          buttonSize="small"
+          buttonSize="xs"
           onClick={() => {
             setSelectedNode(null);
           }}

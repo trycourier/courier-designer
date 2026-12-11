@@ -204,7 +204,7 @@ describe("InboxEditor Component", () => {
         "courier-border",
         "courier-w-[360px]",
         "courier-h-[500px]",
-        "courier-rounded-3xl",
+        "courier-rounded-[40px]",
         "courier-bg-background"
       );
 
@@ -363,7 +363,7 @@ describe("InboxEditor Component", () => {
       expect(mainContainer).toHaveClass(
         "courier-py-2",
         "courier-border",
-        "courier-rounded-3xl",
+        "courier-rounded-[40px]",
         "courier-bg-background"
       );
     });
@@ -391,7 +391,7 @@ describe("InboxEditor Component", () => {
       const headerContainer = mainContainer.children[0] as HTMLElement;
       expect(headerContainer).toHaveClass(
         "courier-my-3",
-        "courier-mx-4",
+        "courier-mx-5",
         "courier-flex",
         "courier-items-center",
         "courier-gap-2",
@@ -571,6 +571,16 @@ describe("InboxEditor Component", () => {
       expect(screen.getByTestId("inbox-editor-content")).toBeInTheDocument();
       expect(screen.getByTestId("bubble-text-menu")).toBeInTheDocument();
       expect(screen.queryByTestId("readonly-editor-content")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Large size", () => {
+    it("draws the design-size Inbox with its own header", () => {
+      const { container } = render(<InboxEditor {...defaultProps} size="large" />);
+
+      expect(container.querySelector(".courier-inbox-large")).toHaveClass("courier-w-[600px]");
+      expect(screen.getByText("Inbox")).toBeInTheDocument();
+      expect(screen.queryByText("In-app")).not.toBeInTheDocument();
     });
   });
 });

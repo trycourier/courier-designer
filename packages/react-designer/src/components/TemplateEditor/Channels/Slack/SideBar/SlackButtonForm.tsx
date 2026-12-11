@@ -18,6 +18,7 @@ import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "@/components/hooks";
 import { FormHeader } from "@/components/ui/FormHeader";
+import { SettingsSectionTitle } from "@/components/ui/SettingsRow";
 import { VariableTextarea } from "@/components/ui/VariableEditor";
 import { defaultButtonProps } from "@/components/extensions/Button/Button";
 import { buttonSchema } from "@/components/extensions/Button/Button.types";
@@ -135,7 +136,7 @@ export const SlackButtonForm = ({
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Label</h4>
+        <SettingsSectionTitle>Label</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="label"
@@ -156,8 +157,8 @@ export const SlackButtonForm = ({
             </FormItem>
           )}
         />
-        <Divider className="courier-mt-6 courier-mb-4" />
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Link</h4>
+        <Divider className="courier-mt-2 courier-mb-4" />
+        <SettingsSectionTitle>Link</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="link"

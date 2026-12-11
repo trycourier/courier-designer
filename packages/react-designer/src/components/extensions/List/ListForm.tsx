@@ -23,6 +23,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "../../hooks";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
 import { emailFormattingEnabledAtom } from "../../TemplateEditor/store";
 import { defaultListProps } from "./List";
@@ -110,7 +111,7 @@ export const ListForm = ({
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Type</h4>
+        <SettingsSectionTitle>Type</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="listType"
@@ -164,13 +165,13 @@ export const ListForm = ({
               </>
             )}
             <Divider className="courier-mb-4" />
-            <h4 className="courier-text-sm courier-font-medium courier-mb-3">Padding</h4>
-            <div className="courier-flex courier-flex-row courier-gap-3 courier-mb-4">
+            <SettingsSectionTitle>Padding</SettingsSectionTitle>
+            <SettingsRow label="Padding" className="courier-mb-2">
               <FormField
                 control={form.control}
                 name="paddingHorizontal"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="courier-flex-1 courier-min-w-0">
                     <FormControl>
                       <Input
                         startAdornment={<PaddingHorizontalIcon />}
@@ -187,7 +188,7 @@ export const ListForm = ({
                 control={form.control}
                 name="paddingVertical"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="courier-flex-1 courier-min-w-0">
                     <FormControl>
                       <Input
                         startAdornment={<PaddingVerticalIcon />}
@@ -200,7 +201,7 @@ export const ListForm = ({
                   </FormItem>
                 )}
               />
-            </div>
+            </SettingsRow>
             <div data-courier-feature="list-loops">
               <Divider className="courier-mb-4" />
               <div className="courier-pb-4">

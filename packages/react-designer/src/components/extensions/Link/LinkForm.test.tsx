@@ -287,8 +287,8 @@ describe("LinkForm", () => {
       // Check if buttons have the expected class names for their variants
       // Outline variant has border-border class
       expect(openLinkButton.className).toContain("!courier-border-border");
-      // Primary variant has bg-[#3B82F6] class
-      expect(saveButton.className).toContain("courier-bg-[#3B82F6]");
+      // Primary variant fills with the foreground token
+      expect(saveButton.className).toContain("courier-bg-foreground");
     });
   });
 

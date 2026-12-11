@@ -835,6 +835,36 @@ describe("Email Component", () => {
       );
     });
 
+    it("draws a loaded template's content on the first render (channel switch)", () => {
+      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+
+      render(
+        <Email
+          routing={{ method: "all", channels: [] }}
+          render={mockRender}
+          value={mockTemplateEditorContent}
+        />
+      );
+
+      expect(mockRender.mock.calls[0]?.[0]).toEqual(
+        expect.objectContaining({ content: expect.objectContaining({ type: "doc" }) })
+      );
+    });
+
+    it("still waits before drawing default content while the value may be in flight", () => {
+      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+
+      render(
+        <Email
+          routing={{ method: "all", channels: [] }}
+          render={mockRender}
+          value={{ version: "2022-01-01", elements: [] }}
+        />
+      );
+
+      expect(mockRender.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ content: null }));
+    });
+
     it("should use default content when no template content exists", async () => {
       setMockState({ templateContent: null });
       const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);

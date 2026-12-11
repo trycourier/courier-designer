@@ -41,7 +41,7 @@ export const SlackFrame = ({ children, className }: SlackFrameProps) => {
       // gutter measures from here so a pill never lands on the frame.
       data-issue-gutter-edge=""
       className={cn(
-        "courier-w-full courier-max-w-[800px] courier-bg-white dark:courier-bg-[#171717] courier-rounded-lg courier-shadow-md courier-p-4 courier-mx-auto",
+        "courier-w-full courier-max-w-[800px] courier-bg-white dark:courier-bg-[#171717] courier-rounded-2xl courier-border courier-border-zinc-200 dark:courier-border-zinc-800 courier-shadow-sm courier-p-6 courier-mx-auto",
         className
       )}
     >
