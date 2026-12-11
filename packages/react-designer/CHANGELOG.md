@@ -1,5 +1,11 @@
 # @trycourier/react-designer
 
+## 0.14.2
+
+### Patch Changes
+
+- fef50ca: Show list-item translations in the localized preview. Studio saves an unformatted list-item translation as `content` on the locale, and the preview kept the item's English `elements`, so a French preview showed English bullets while the send was correct. The preview now swaps the translation into the item's text the same way the send does, keeping nested sub-lists, and a locale with `elements` still takes precedence.
+
 ## 0.14.1
 
 ### Patch Changes
