@@ -36,6 +36,7 @@ const MessageSkeleton = () => (
   </div>
 );
 
+/** Slack's channel chrome (earlier posts, app avatar, name and time) around a message body. */
 export const SlackFrame = ({ children, className }: SlackFrameProps) => {
   return (
     <div

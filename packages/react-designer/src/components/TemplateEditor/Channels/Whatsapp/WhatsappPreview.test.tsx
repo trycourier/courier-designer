@@ -54,11 +54,23 @@ describe("WhatsappPreview", () => {
     expect(lastProps().header).toEqual({ type: "image", src: "https://x.com/p.png" });
   });
 
+  it("draws the phone at the size the host asks for, the default one otherwise", () => {
+    render(<WhatsappPreview elements={[{ type: "text", content: "Hi" }]} />);
+    expect(lastProps().size).toBe("default");
+
+    render(<WhatsappPreview elements={[{ type: "text", content: "Hi" }]} size="large" />);
+    expect(lastProps().size).toBe("large");
+  });
+
   it("takes the host's colour scheme, as the editor does", () => {
     const { container } = render(
-      <WhatsappPreview elements={[{ type: "text", content: "Hi" }]} colorScheme="dark" />
+      <WhatsappPreview
+        elements={[{ type: "text", content: "Hi" }]}
+        colorScheme="dark"
+        className="host"
+      />
     );
 
-    expect(container.querySelector(".theme-container")).toHaveClass("dark");
+    expect(container.querySelector(".theme-container")).toHaveClass("dark", "host");
   });
 });

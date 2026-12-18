@@ -52,6 +52,7 @@ const LargeIPhoneFrame = ({ children, screenClassName }: IPhoneFrameProps) => (
   </div>
 );
 
+/** The phone the SMS, Push and WhatsApp channels draw their messages in. */
 export const IPhoneFrame = ({ children, screenClassName, size = "default" }: IPhoneFrameProps) =>
   size === "large" ? (
     <LargeIPhoneFrame screenClassName={screenClassName}>{children}</LargeIPhoneFrame>

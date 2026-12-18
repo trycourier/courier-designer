@@ -3111,7 +3111,7 @@
 
 /* Blocks keep their 40px handle strip; pull it back so text starts under the name, and
    full width, as Slack runs a message to the pane's edge. */
-.courier-slack-message-body > div {
+.courier-slack-message-body > div:has(.ProseMirror) {
   margin-left: -32px;
 }
 
@@ -3536,7 +3536,7 @@
 
 /* Teams channel post. Blocks keep a 24px handle inset; pull it back so text lines up
  * under the app icon, as in Teams. */
-.courier-msteams-post-body > div {
+.courier-msteams-post-body > div:has(.ProseMirror) {
   margin-left: -24px;
 }
 

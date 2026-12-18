@@ -83,5 +83,23 @@ export {
   type WhatsappAuthenticationSettings,
 } from "./Channels";
 
+// Read-only channel previews for hosts that only have a message's final content:
+// the editor's own canvas, with no TemplateProvider or template needed.
+export {
+  SMSPreview,
+  type SMSPreviewProps,
+  PushPreview,
+  type PushPreviewProps,
+  SlackPreview,
+  type SlackPreviewProps,
+  SlackFrame,
+  type SlackFrameProps,
+  MSTeamsPreview,
+  type MSTeamsPreviewProps,
+  MSTeamsFrame,
+  type MSTeamsFrameProps,
+} from "./Channels";
+export { IPhoneFrame, type IPhoneFrameSize } from "./IPhoneFrame";
+
 export { useDebouncedFlush } from "./hooks/useDebouncedFlush";
 export { useFlushPendingEdits } from "./hooks/useFlushPendingEdits";
