@@ -21,14 +21,25 @@ vi.mock("@/components/ui/FormHeader", () => ({
   FormHeader: () => <div data-testid="form-header" />,
 }));
 
-vi.mock("@/components/ui/VariableEditor", () => ({
-  VariableInput: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-    <input aria-label="Label" value={value} onChange={(e) => onChange(e.target.value)} />
-  ),
-  VariableTextarea: ({ value, onChange }: { value: string; onChange: (v: string) => void }) => (
-    <textarea aria-label="Link" value={value} onChange={(e) => onChange(e.target.value)} />
-  ),
-}));
+// Label is single-line text, the link a URL: name each by its placeholder.
+vi.mock("@/components/ui/VariableEditor", () => {
+  const Field = ({
+    value,
+    onChange,
+    placeholder,
+  }: {
+    value: string;
+    onChange: (v: string) => void;
+    placeholder?: string;
+  }) => (
+    <input
+      aria-label={placeholder?.startsWith("https://") ? "Link" : "Label"}
+      value={value}
+      onChange={(e) => onChange(e.target.value)}
+    />
+  );
+  return { VariableInput: Field, VariableTextarea: Field };
+});
 
 const IMAGE = "https://cdn.example.com/order.jpg";
 const body: ElementalNode = { type: "text", content: "Body" };

@@ -1,6 +1,8 @@
 import { PREVIEW_TITLE_KEY } from "@/lib/utils/handlebars/renderElementalPreview";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
+import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
 import type { MessageRouting } from "@/components/Providers/store";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
 import {
@@ -21,10 +23,12 @@ import {
   updateElemental,
   createTitleUpdate,
   extractPlainTextFromNode,
+  isSameContent,
 } from "@/lib/utils";
 import { setTestEditor } from "@/lib/testHelpers";
 import type { ChannelType } from "@/store";
 import type { ElementalNode } from "@/types/elemental.types";
+import type { Transaction } from "@tiptap/pm/state";
 import type { AnyExtension, Editor } from "@tiptap/react";
 import { useCurrentEditor } from "@tiptap/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
@@ -244,6 +248,11 @@ const PushComponent = forwardRef<HTMLDivElement, PushProps>(
     const [templateEditorContent, setTemplateEditorContent] = useAtom(templateEditorContentAtom);
     const setPendingAutoSave = useSetAtom(pendingAutoSaveAtom);
     const isTemplateTransitioning = useAtomValue(isTemplateTransitioningAtom);
+    useCanvasTabNavigation(
+      useAtomValue(templateEditorAtom),
+      useAtomValue(selectedNodeAtom),
+      setSelectedNode
+    );
 
     // Track component mount status
     useEffect(() => {
@@ -266,12 +275,15 @@ const PushComponent = forwardRef<HTMLDivElement, PushProps>(
       [setSelectedNode, variables, disableVariablesAutocomplete]
     );
 
+    const shouldHandleUpdate = useContentUpdateFilter(useAtomValue(templateEditorAtom));
     const onUpdateHandler = useCallback(
-      ({ editor }: { editor: Editor }) => {
+      ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
         // The placeholder doc mounted while loading would auto-save as an empty body (C-21461).
         if (isTemplateLoading !== false || isTemplateTransitioning) {
           return;
         }
+        // A click marks the selected block; re-converting then saves a reshaped copy.
+        if (!shouldHandleUpdate(transaction)) return;
 
         // Handle new templates by creating initial structure
         if (!templateEditorContent) {
@@ -345,7 +357,7 @@ const PushComponent = forwardRef<HTMLDivElement, PushProps>(
           elements: titleUpdate.elements,
         });
 
-        if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+        if (!isSameContent(templateEditorContent, newContent)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }
@@ -356,6 +368,7 @@ const PushComponent = forwardRef<HTMLDivElement, PushProps>(
         setPendingAutoSave,
         isTemplateLoading,
         isTemplateTransitioning,
+        shouldHandleUpdate,
       ]
     );
 

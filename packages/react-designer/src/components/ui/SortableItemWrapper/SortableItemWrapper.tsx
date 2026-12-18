@@ -1,4 +1,3 @@
-import { Divider } from "@/components/ui-kit";
 import {
   acceptsSidebarBlock,
   getDropRules,
@@ -10,7 +9,8 @@ import {
   setLastTrailingTarget,
   subscribeLastTrailingTarget,
 } from "@/components/extensions/DropRules";
-import { BinIcon, DuplicateIcon, RemoveFormattingIcon } from "@/components/ui-kit/Icon";
+import { BinIcon, RemoveFormattingIcon } from "@/components/ui-kit/Icon";
+import { CopyPlus } from "lucide-react";
 import { cn } from "@/lib";
 import type { Node } from "@tiptap/pm/model";
 import type { EditorState } from "@tiptap/pm/state";
@@ -27,6 +27,11 @@ import React, {
 } from "react";
 import { v4 as uuidv4 } from "uuid";
 import { combine } from "@atlaskit/pragmatic-drag-and-drop/combine";
+import type { Input } from "@atlaskit/pragmatic-drag-and-drop/types";
+import { pointerOutsideOfPreview } from "@atlaskit/pragmatic-drag-and-drop/element/pointer-outside-of-preview";
+import { setCustomNativeDragPreview } from "@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview";
+import { flushSync } from "react-dom";
+import { createRoot } from "react-dom/client";
 import {
   draggable,
   dropTargetForElements,
@@ -40,9 +45,13 @@ import {
 import { createOrDuplicateNode } from "../../utils";
 import { readOnlyAtom } from "../../TemplateEditor/store";
 import { Handle } from "../Handle";
+import { Tooltip } from "../Tooltip";
 import { selectedNodeAtom } from "../TextMenu/store";
 import { DropIndicatorPlaceholder } from "../DropIndicatorPlaceholder";
+import { useLeavingSlot } from "../DropIndicatorPlaceholder/dropMotion";
+import { DragPreviewCard } from "../DragPreviewCard";
 import { resolveColumnDropZone } from "./resolveColumnDropZone";
+import { stableEdge } from "./stableEdge";
 
 export interface SortableItemWrapperProps extends NodeViewWrapperProps {
   children: React.ReactNode;
@@ -186,8 +195,17 @@ export const SortableItemWrapper = ({
 
     const info = findNodeInfo();
     if (!info || !info.parent) return false;
+    if (info.index === info.parent.childCount - 1) return true;
 
-    return info.index === info.parent.childCount - 1;
+    // Trailing-row blocks (Teams card buttons) sit apart, after the body: the last body
+    // block takes drops below it, as the end of the body.
+    if (info.parent !== editor.state.doc || isTrailingType(editor, info.node.type.name)) {
+      return false;
+    }
+    for (let i = info.index + 1; i < info.parent.childCount; i++) {
+      if (!isTrailingType(editor, info.parent.child(i).type.name)) return false;
+    }
+    return true;
   }, [editor, findNodeInfo]);
 
   // An editor whose DropRules fix its first block keeps it first, such as a header line
@@ -208,6 +226,29 @@ export const SortableItemWrapper = ({
     // Detect if we're inside a Shadow DOM - drag handles don't work in Shadow DOM
     // due to pragmatic-drag-and-drop's internal handle validation
     const isInShadowDom = element.getRootNode() instanceof ShadowRoot;
+
+    // The edge the drop uses is the one shown: a flip waits until the pointer is clearly
+    // past the block's middle (stableEdge), so the slot doesn't flicker there.
+    const withStableEdge = (
+      data: Record<string | symbol, unknown>,
+      input: Input,
+      targetElement: Element
+    ) => {
+      const next = extractClosestEdge(data);
+      const edge = stableEdge({
+        shown: lastEdgeRef.current,
+        next,
+        pointer: { x: input.clientX, y: input.clientY },
+        rect: targetElement.getBoundingClientRect(),
+      });
+      return edge === next || !edge
+        ? data
+        : attachClosestEdge(data, {
+            input,
+            element: targetElement,
+            allowedEdges: [edge],
+          });
+    };
 
     // A trailing-row drag (Teams buttons) shows its indicator beside this block, or not at
     // all; the top/bottom stability rules below are for vertical drops only.
@@ -293,7 +334,25 @@ export const SortableItemWrapper = ({
             cellIndex: parentIsColumnCell ? info?.parent?.attrs.index : undefined,
           };
         },
-        onGenerateDragPreview: () => {
+        onGenerateDragPreview: ({ nativeSetDragImage, source }) => {
+          // The pointer carries the block's sidebar card, as a drag from the sidebar does.
+          // A whole-drag block (Teams button) is its own preview.
+          if (!isWholeDragType(editor, findNodeInfo()?.node.type.name)) {
+            setCustomNativeDragPreview({
+              nativeSetDragImage,
+              getOffset: pointerOutsideOfPreview({ x: "16px", y: "8px" }),
+              render: ({ container }) => {
+                // Mounted on the body, outside the theme root: scoped styles need the marker.
+                container.setAttribute("data-courier-portal", "");
+                const root = createRoot(container);
+                flushSync(() =>
+                  root.render(<DragPreviewCard type={String(source.data.dragType ?? "text")} />)
+                );
+                return () => root.unmount();
+              },
+            });
+            return;
+          }
           // Hide elements that shouldn't appear in drag preview
           const noDragPreviewElements = element.querySelectorAll("[data-no-drag-preview]");
           const originalDisplayValues: string[] = [];
@@ -441,11 +500,15 @@ export const SortableItemWrapper = ({
           ) {
             // Left or right half of the hovered button, measured on the row as shown: a
             // moved button leaves its slot while dragged, so the halves match the result.
-            return attachClosestEdge(data, {
+            return withStableEdge(
+              attachClosestEdge(data, {
+                input,
+                element: targetElement,
+                allowedEdges: ["left", "right"],
+              }),
               input,
-              element: targetElement,
-              allowedEdges: ["left", "right"],
-            });
+              targetElement
+            );
           }
 
           // Check if this element is INSIDE a column cell
@@ -469,10 +532,11 @@ export const SortableItemWrapper = ({
             if (mouseY >= elementMidpoint) {
               // If mouse is significantly below the element, definitely use bottom edge
               if (mouseY > rect.bottom) {
-                return {
-                  ...data,
-                  [Symbol.for("closestEdge")]: "bottom",
-                };
+                return attachClosestEdge(data, {
+                  input,
+                  element: targetElement,
+                  allowedEdges: ["bottom"],
+                });
               }
               // If mouse is in the lower half of the element, prefer bottom edge
               // but still use attachClosestEdge for proper calculation
@@ -487,11 +551,15 @@ export const SortableItemWrapper = ({
               ? ["top", "bottom"]
               : ["top"];
 
-          return attachClosestEdge(data, {
+          return withStableEdge(
+            attachClosestEdge(data, {
+              input,
+              element: targetElement,
+              allowedEdges: edges,
+            }),
             input,
-            element: targetElement,
-            allowedEdges: edges,
-          });
+            targetElement
+          );
         },
         canDrop: ({ source }) => {
           // If drop target is disabled, reject all drops
@@ -511,11 +579,11 @@ export const SortableItemWrapper = ({
             return false;
           }
 
-          // A trailing-row block only lands beside its own kind; elsewhere the editor
-          // drop zone takes it to the end of the row.
+          // A trailing-row block only lands beside its own kind (elsewhere the editor drop
+          // zone takes it to the end of the row), and a body block never lands in that row.
           if (
-            isTrailingType(editor, sourceDragType) &&
-            !isTrailingType(editor, findNodeInfo()?.node.type.name)
+            isTrailingType(editor, sourceDragType) !==
+            isTrailingType(editor, findNodeInfo()?.node.type.name)
           ) {
             return false;
           }
@@ -606,52 +674,10 @@ export const SortableItemWrapper = ({
             newEdge = null;
           }
 
-          // For the last element, prioritize stability - check this BEFORE other edge logic
-          // Only apply stability when dragging within the editor (not from sidebar)
-          const isEditorDrag =
-            source.data.type === "editor" || source.data.type === "column-cell-item";
-          if (isLast && isEditorDrag) {
-            // If we detect "top" edge, check mouse position to determine if we should trust it
-            if (edge === "top") {
-              const element = elementRef.current;
-              if (element) {
-                const rect = element.getBoundingClientRect();
-                // Use real-time mouse position, fallback to tracked position, then element midpoint
-                const mouseY = currentMouseY ?? lastMouseYRef.current ?? rect.top + rect.height / 2;
-                const elementMidpoint = rect.top + rect.height / 2;
-                const elementHeight = rect.height;
-                // Use relative threshold: 30% of element height, minimum 10px, maximum 30px
-                // This works better for narrow elements like dividers
-                const TOP_THRESHOLD = Math.max(10, Math.min(30, elementHeight * 0.3));
-
-                // If mouse is clearly above the element, allow top edge and clear stability
-                if (mouseY < elementMidpoint - TOP_THRESHOLD) {
-                  bottomEdgeStableRef.current = false;
-                  newEdge = "top";
-                } else if (bottomEdgeStableRef.current) {
-                  // If we have stability and mouse is not clearly above, maintain bottom
-                  newEdge = "bottom";
-                } else {
-                  // No stability set yet, and mouse is near midpoint - allow top if detected
-                  newEdge = "top";
-                }
-              } else {
-                // No element ref, allow top edge if detected
-                bottomEdgeStableRef.current = false;
-                newEdge = "top";
-              }
-            } else if (bottomEdgeStableRef.current) {
-              // We have stability set, maintain bottom edge unless we get clear top signal
-              newEdge = "bottom";
-            } else if (edge === "bottom") {
-              // First time detecting bottom edge - lock it in
-              bottomEdgeStableRef.current = true;
-              newEdge = "bottom";
-            }
-            // If edge is null and we're not stable, let it be null (but don't set stable state)
-          } else if (isLast && !isEditorDrag) {
-            // When dragging from sidebar, reset stability and allow normal edge detection
-            bottomEdgeStableRef.current = false;
+          // The last block takes drops above and below it; getData already holds the shown
+          // edge near its middle (stableEdge). Remember a bottom edge for onDragLeave.
+          if (isLast) {
+            bottomEdgeStableRef.current = newEdge === "bottom";
           }
 
           // Block "top" edge of element immediately after dragging element
@@ -751,52 +777,10 @@ export const SortableItemWrapper = ({
             newEdge = null;
           }
 
-          // For the last element, prioritize stability - check this BEFORE other edge logic
-          // Only apply stability when dragging within the editor (not from sidebar)
-          const isEditorDrag =
-            source.data.type === "editor" || source.data.type === "column-cell-item";
-          if (isLast && isEditorDrag) {
-            // If we detect "top" edge, check mouse position to determine if we should trust it
-            if (edge === "top") {
-              const element = elementRef.current;
-              if (element) {
-                const rect = element.getBoundingClientRect();
-                // Use real-time mouse position, fallback to tracked position, then element midpoint
-                const mouseY = currentMouseY ?? lastMouseYRef.current ?? rect.top + rect.height / 2;
-                const elementMidpoint = rect.top + rect.height / 2;
-                const elementHeight = rect.height;
-                // Use relative threshold: 30% of element height, minimum 10px, maximum 30px
-                // This works better for narrow elements like dividers
-                const TOP_THRESHOLD = Math.max(10, Math.min(30, elementHeight * 0.3));
-
-                // If mouse is clearly above the element, allow top edge and clear stability
-                if (mouseY < elementMidpoint - TOP_THRESHOLD) {
-                  bottomEdgeStableRef.current = false;
-                  newEdge = "top";
-                } else if (bottomEdgeStableRef.current) {
-                  // If we have stability and mouse is not clearly above, maintain bottom
-                  newEdge = "bottom";
-                } else {
-                  // No stability set yet, and mouse is near midpoint - allow top if detected
-                  newEdge = "top";
-                }
-              } else {
-                // No element ref, allow top edge if detected
-                bottomEdgeStableRef.current = false;
-                newEdge = "top";
-              }
-            } else if (bottomEdgeStableRef.current) {
-              // We have stability set, maintain bottom edge unless we get clear top signal
-              newEdge = "bottom";
-            } else if (edge === "bottom") {
-              // First time detecting bottom edge - lock it in
-              bottomEdgeStableRef.current = true;
-              newEdge = "bottom";
-            }
-            // If edge is null and we're not stable, let it be null (but don't set stable state)
-          } else if (isLast && !isEditorDrag) {
-            // When dragging from sidebar, reset stability and allow normal edge detection
-            bottomEdgeStableRef.current = false;
+          // The last block takes drops above and below it; getData already holds the shown
+          // edge near its middle (stableEdge). Remember a bottom edge for onDragLeave.
+          if (isLast) {
+            bottomEdgeStableRef.current = newEdge === "bottom";
           }
 
           // Block "top" edge of element immediately after dragging element
@@ -977,6 +961,18 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
     }, [dragOverlay]);
 
     const setSelectedNode = useSetAtom(selectedNodeAtom);
+    // A slot the drag just left collapses before it goes, so the blocks around it slide.
+    const leavingEdge = useLeavingSlot(closestEdge ?? null);
+    const slotEdge = closestEdge ?? leavingEdge;
+    const slot = (edge: Edge, inline?: "before" | "after") =>
+      (closestEdge === edge || leavingEdge === edge) && (
+        <DropIndicatorPlaceholder
+          type={dragType}
+          label={inline ? dragLabel : undefined}
+          inline={inline}
+          closing={closestEdge !== edge}
+        />
+      );
 
     // Helper function to find node position by ID
     const findNodePositionById = (state: EditorState, targetId: string): number | null => {
@@ -1198,26 +1194,25 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
         data-cypress="draggable-item"
         data-node-view-wrapper
         data-id={id}
+        data-drag-source={dragging || undefined}
         className={cn(
           "courier-flex courier-relative draggable-item",
-          closestEdge === "left" || closestEdge === "right"
-            ? "courier-flex-row"
-            : "courier-flex-col",
-          // A dragged whole-drag block stays in its slot, dimmed, until another block is the
-          // target; then it leaves the slot and the ghost shows where it lands.
+          slotEdge === "left" || slotEdge === "right" ? "courier-flex-row" : "courier-flex-col",
+          // A dragged block stays in its slot as a dimmed ghost, so it doesn't read as a copy
+          // of the one under the pointer. A whole-drag block (Teams button) leaves the slot once
+          // another block is the target; a vertical block stays, so the blocks under the
+          // pointer don't shift and the drop lands where its indicator shows.
           dragging &&
-            isWholeDragType(editor, node?.type.name) &&
-            (movedAway ? "courier-hidden" : "courier-opacity-40"),
-          //  dragging && "is-dragging courier-opacity-50",
+            (isWholeDragType(editor, node?.type.name) && movedAway
+              ? "courier-hidden"
+              : "courier-opacity-40"),
           className
         )}
         {...props}
       >
         {/* Top edge drag indicator */}
-        {closestEdge === "top" && <DropIndicatorPlaceholder type={dragType} />}
-        {closestEdge === "left" && (
-          <DropIndicatorPlaceholder type={dragType} label={dragLabel} inline="before" />
-        )}
+        {slot("top")}
+        {slot("left", "before")}
 
         {/* `courier-pl-10` reserves the in-row strip the absolutely-positioned
             handle below sits on. Every channel needs it, and removing it here
@@ -1229,7 +1224,7 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
         <div className="courier-flex courier-items-center courier-justify-center courier-gap-2 courier-pl-10">
           <Handle
             ref={handleRef}
-            className="courier-absolute courier-left-[-8px]"
+            className="courier-absolute courier-left-1"
             tabIndex={-1}
             data-no-drag-preview
           />
@@ -1239,7 +1234,7 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
           <div
             data-no-drag-preview
             className={cn(
-              "courier-actions-panel courier-absolute courier-right-[-50px] courier-rounded-lg courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000]",
+              "courier-actions-panel courier-absolute courier-right-[-44px] courier-p-1 courier-rounded-xl courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000] [&>span]:courier-block",
               dragging && "!courier-hidden"
             )}
           >
@@ -1251,60 +1246,67 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
               node?.type.name !== "customCode" &&
               node?.type.name !== "jsonnet" && (
                 <>
-                  <button
-                    className="courier-w-8 courier-h-8 courier-flex courier-items-center courier-justify-center courier-text-[#171717] dark:courier-text-white dark:hover:courier-bg-secondary"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeFormatting();
-                    }}
-                    tabIndex={-1}
-                  >
-                    <RemoveFormattingIcon color="currentColor" />
-                  </button>
-                  <Divider className="!courier-my-0" />
+                  <Tooltip title="Clear formatting" tippyOptions={{ placement: "right" }}>
+                    <button
+                      className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFormatting();
+                      }}
+                      aria-label="Clear formatting"
+                      tabIndex={-1}
+                    >
+                      <RemoveFormattingIcon color="currentColor" />
+                    </button>
+                  </Tooltip>
+                  <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
                 </>
               )}
-            <button
-              className="courier-w-8 courier-h-8 courier-flex courier-items-center courier-justify-center courier-text-[#171717] dark:courier-text-white dark:hover:courier-bg-secondary"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                duplicateNode();
-              }}
-              tabIndex={-1}
-            >
-              <DuplicateIcon color="currentColor" />
-            </button>
-            <Divider className="!courier-my-0" />
-            <button
-              className="courier-w-8 courier-h-8 courier-flex courier-items-center courier-justify-center courier-text-[#DC2626] dark:courier-text-red-500 dark:hover:courier-bg-secondary"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                deleteNode();
-              }}
-              tabIndex={-1}
-            >
-              <BinIcon color="currentColor" />
-            </button>
+            <Tooltip title="Duplicate" tippyOptions={{ placement: "right" }}>
+              <button
+                className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  duplicateNode();
+                }}
+                aria-label="Duplicate"
+                tabIndex={-1}
+              >
+                <CopyPlus strokeWidth={2} />
+              </button>
+            </Tooltip>
+            <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
+            <Tooltip title="Delete" tippyOptions={{ placement: "right" }}>
+              <button
+                className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-red-50 courier-text-red-500 hover:courier-bg-red-100 dark:courier-bg-red-500/15 dark:courier-text-red-400 dark:hover:courier-bg-red-500/25 [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteNode();
+                }}
+                aria-label="Delete"
+                tabIndex={-1}
+              >
+                <BinIcon color="currentColor" />
+              </button>
+            </Tooltip>
           </div>
         </div>
 
         {/* Bottom edge drag indicator */}
-        {closestEdge === "bottom" && <DropIndicatorPlaceholder type={dragType} />}
-        {closestEdge === "right" && (
-          <DropIndicatorPlaceholder type={dragType} label={dragLabel} inline="after" />
-        )}
+        {slot("bottom")}
+        {slot("right", "after")}
       </NodeViewWrapper>
     );
   }

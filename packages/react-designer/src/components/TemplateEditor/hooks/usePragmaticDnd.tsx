@@ -1,5 +1,8 @@
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
+import { setDropping } from "@/components/ui/DropIndicatorPlaceholder/dropMotion";
+import { cancelDropSettle, prepareDropSettle } from "./dropSettle";
+import { startDragAutoScroll, stopDragAutoScroll, updateDragAutoScroll } from "./dragAutoScroll";
 import { defaultBlockquoteProps } from "@/components/extensions/Blockquote/Blockquote";
 import { defaultButtonProps } from "@/components/extensions/Button/Button";
 import { defaultColumnProps } from "@/components/extensions/Column/Column";
@@ -94,6 +97,26 @@ interface DropData {
   columnId?: string;
   cellIndex?: number;
 }
+
+type DropArgs = Parameters<NonNullable<Parameters<typeof monitorForElements>[0]["onDrop"]>>[0];
+
+/**
+ * Where typing starts in a just-dropped block: the end of the first text it holds (a
+ * paragraph's own text, a list's first item, a button's label). Null for blocks with none.
+ */
+const caretPosInDroppedNode = (node: Node, pos: number): number | null => {
+  if (node.isTextblock) return pos + 1 + node.content.size;
+  let caret: number | null = null;
+  node.descendants((child, offset) => {
+    if (caret !== null) return false;
+    if (child.isTextblock) {
+      caret = pos + 1 + offset + 1 + child.content.size;
+      return false;
+    }
+    return true;
+  });
+  return caret;
+};
 
 interface ColumnDropData {
   type: "column-cell";
@@ -448,9 +471,11 @@ export const usePragmaticDnd = ({
         const insertedId = contentToInsert.attrs.id as string;
 
         let foundNode: Node | null = null;
-        activeEditor.state.doc.descendants((node) => {
+        let foundPos = -1;
+        activeEditor.state.doc.descendants((node, pos) => {
           if (node.attrs.id === insertedId) {
             foundNode = node;
+            foundPos = pos;
             return false; // Stop traversal
           }
           return true;
@@ -459,6 +484,11 @@ export const usePragmaticDnd = ({
         const insertedNode = foundNode as Node | null;
         if (insertedNode) {
           setSelectedNode(insertedNode);
+          const caret = caretPosInDroppedNode(insertedNode, foundPos);
+          if (caret !== null) {
+            activeEditor.commands.setTextSelection(caret);
+            activeEditor.view.focus();
+          }
         }
       }
 
@@ -572,10 +602,10 @@ export const usePragmaticDnd = ({
             if (nodeAtPos && nodeAtPos.type.name === insertedNodeType) {
               setSelectedNode(nodeAtPos);
 
-              // For text-type nodes, place the caret inside the node and focus the editor
-              // This matches the behavior in createOrDuplicateNode for programmatic insertion
-              if (insertedNodeType === "paragraph" || insertedNodeType === "heading") {
-                editorRef.commands.setTextSelection(insertPosition + 1);
+              // Ready to type in any block that holds text, not just paragraphs and headings.
+              const caret = caretPosInDroppedNode(nodeAtPos, insertPosition);
+              if (caret !== null) {
+                editorRef.commands.setTextSelection(caret);
                 editorRef.view.focus();
               }
             }
@@ -742,11 +772,225 @@ export const usePragmaticDnd = ({
     ]
   );
 
+  // A drop never reaches a monitor unmounted mid-drag; re-runs keep the drag's scroll going.
+  useEffect(() => stopDragAutoScroll, []);
+
   // Setup global monitor for drag events
   useEffect(() => {
+    const dropBlock = ({ source, location }: DropArgs) => {
+      const sourceData = source.data as unknown as DragData;
+      const dropTargets = location.current.dropTargets;
+      const dropTarget = dropTargets[0];
+      const keptTarget = getLastTrailingTarget();
+      setLastTrailingTarget(null);
+
+      // A trailing-row block lands where its ghost is: kept across a gap of the row, or, in
+      // an editor that sets these drops from its layout (MS Teams), wherever the pointer is.
+      // A target that sets its own position (the Teams "…" chip) keeps it.
+      const isTrailingDrag = !!activeEditor && isTrailingType(activeEditor, sourceData.dragType);
+      const fromLayout = isTrailingDrag && !!getDropRules(activeEditor)?.layoutTrailingDrop;
+      const targetSetsPosition =
+        (dropTarget?.data as { insertPos?: unknown } | undefined)?.insertPos !== undefined;
+      if (
+        keptTarget &&
+        dropTarget &&
+        activeEditor &&
+        isTrailingDrag &&
+        !targetSetsPosition &&
+        (fromLayout || dropTarget.data.id === "editor-drop-zone")
+      ) {
+        let insertPos: number | undefined;
+        activeEditor.state.doc.forEach((node, pos) => {
+          if (node.attrs.id === keptTarget.id) {
+            insertPos = keptTarget.edge === "left" ? pos : pos + node.nodeSize;
+          }
+        });
+        if (insertPos !== undefined) {
+          handleDrop(sourceData, { ...(dropTarget.data as unknown as DropData), insertPos });
+          setIsDragging(false);
+          setActiveId(null);
+          setActiveDragType(null);
+          cleanupPlaceholder();
+          return;
+        }
+      }
+      // Off the rows, a moved one stays where it was.
+      if (fromLayout && !keptTarget && !targetSetsPosition && sourceData.type !== "sidebar") {
+        cleanupPlaceholder();
+        setIsDragging(false);
+        setActiveId(null);
+        setActiveDragType(null);
+        return;
+      }
+
+      // Dropped back on itself (a whole-drag block's own slot): it stays where it was.
+      if (dropTarget && (dropTarget.data as { id?: unknown }).id === sourceData.id) {
+        cleanupPlaceholder();
+        setIsDragging(false);
+        setActiveId(null);
+        setActiveDragType(null);
+        return;
+      }
+
+      if (!dropTarget) {
+        cleanupPlaceholder();
+        setIsDragging(false);
+        setActiveId(null);
+        setActiveDragType(null);
+        return;
+      }
+
+      // A sidebar block the editor's DropRules don't take is refused on every target
+      if (
+        sourceData.type === "sidebar" &&
+        !acceptsSidebarBlock(activeEditor, sourceData.dragType)
+      ) {
+        cleanupPlaceholder();
+        setIsDragging(false);
+        setActiveId(null);
+        setActiveDragType(null);
+        return;
+      }
+
+      const rawTargetData = dropTarget.data as unknown as DropData | ColumnDropData;
+
+      // Handle column cell drop. The foremost target is a cell only when the
+      // cursor is geometrically over that cell (the column wrapper attaches an
+      // edge — and becomes foremost — only in its padding strips, outside the
+      // cells). So when a cell is foremost we always drop into it, keeping the
+      // drop consistent with the cell's highlight.
+      if (rawTargetData.type === "column-cell") {
+        handleColumnDrop(sourceData, rawTargetData as ColumnDropData);
+
+        setIsDragging(false);
+        setActiveId(null);
+        setActiveDragType(null);
+        cleanupPlaceholder();
+        return;
+      }
+
+      let targetData = rawTargetData as DropData;
+
+      // Extract the closest edge from the drop target data
+      const closestEdge = extractClosestEdge(dropTarget.data);
+
+      // Calculate insertPos based on pos and closestEdge if available
+      if (targetData.pos !== undefined && closestEdge && activeEditor) {
+        const targetNode = activeEditor.state.doc.nodeAt(targetData.pos);
+        if (targetNode) {
+          if (closestEdge === "top" || closestEdge === "left") {
+            targetData.insertPos = targetData.pos;
+          } else if (closestEdge === "bottom" || closestEdge === "right") {
+            targetData.insertPos = targetData.pos + targetNode.nodeSize;
+          }
+        }
+      }
+
+      // A trailing-row block (Teams buttons) dropped anywhere else: a new one from the
+      // sidebar ends the row; one being moved stays put (it moves only onto the others).
+      if (
+        targetData.insertPos === undefined &&
+        targetData.id === "editor-drop-zone" &&
+        activeEditor &&
+        isTrailingType(activeEditor, sourceData.dragType)
+      ) {
+        if (sourceData.type !== "sidebar") {
+          cleanupPlaceholder();
+          setIsDragging(false);
+          setActiveId(null);
+          setActiveDragType(null);
+          return;
+        }
+        targetData = { ...targetData, insertPos: activeEditor.state.doc.content.size };
+      }
+
+      // Check if we are dropping into a nested context (inside a column cell)
+      // If so, we shouldn't rely on index-based logic that assumes top-level structure
+      // We should rely on insertPos which is more accurate for nested structures
+      // Note: targetData.type === "nested-drag" indicates nested context
+
+      // If we have edge information but no insertPos yet (fallback to index), use it to determine insert position
+      if (targetData.insertPos === undefined && closestEdge && targetData.index !== undefined) {
+        // Skip index adjustment for nested drops if we rely on position
+        // But if we do have index, standard logic applies
+
+        // Note: handleDrop will add +1 to insert AFTER the target (except for -1)
+        // - "top" edge: we want to insert BEFORE this element, so use previous element's index
+        //   (can be -1 which handleDrop handles as position 0)
+        // - "bottom" edge: we want to insert AFTER this element, so use this element's index
+        const adjustedIndex = closestEdge === "top" ? targetData.index - 1 : targetData.index;
+
+        targetData = {
+          ...targetData,
+          index: adjustedIndex,
+        };
+      }
+
+      // If dropping on the general editor area (no specific index)
+      else if (targetData.index === undefined && targetData.insertPos === undefined) {
+        // Use cached element bounds and mouse coordinates to find closest element
+        const input = location.current.input;
+        const mouseY = input.clientY;
+
+        if (cachedElementBounds.current.length > 0) {
+          // Find the element whose midpoint is closest to the mouse position
+          let closestIndex = 0;
+          let closestDistance = Infinity;
+
+          cachedElementBounds.current.forEach((bounds, index) => {
+            const midpoint = bounds.top + bounds.height / 2;
+            const distance = Math.abs(mouseY - midpoint);
+
+            if (distance < closestDistance) {
+              closestDistance = distance;
+              closestIndex = index;
+            }
+          });
+
+          // Check if mouse is above or below the closest element
+          const closestBounds = cachedElementBounds.current[closestIndex];
+          const closestMidpoint = closestBounds.top + closestBounds.height / 2;
+          const isBelow = mouseY >= closestMidpoint;
+
+          // Calculate "element to drop ON" (handleDrop will add +1 to insert after)
+          // - If below midpoint: drop ON this element (handleDrop adds +1 to insert after)
+          // - If above midpoint: drop ON previous element (handleDrop adds +1 to insert at current position)
+          //   Special case: if closestIndex is 0 and above, we want position 0, so use -1
+          //   (but -1 is invalid, so we'll use 0 and adjust handleDrop logic)
+          const dropOnIndex = isBelow ? closestIndex : closestIndex - 1;
+
+          targetData = {
+            ...targetData,
+            index: dropOnIndex,
+            // Add a flag to indicate this came from coordinate calculation
+            fromCoordinates: true,
+          } as unknown as DropData;
+        } else {
+          // Fallback: insert at end
+          targetData = {
+            ...targetData,
+            index: activeEditor?.state.doc.childCount || 0,
+          };
+        }
+      }
+
+      handleDrop(sourceData, targetData);
+
+      setIsDragging(false);
+      setActiveId(null);
+      setActiveDragType(null);
+      cleanupPlaceholder();
+    };
+
     return monitorForElements({
-      onDragStart: ({ source }) => {
+      onDragStart: ({ source, location }) => {
         const data = source.data as unknown as DragData;
+        setDropping(false);
+        cancelDropSettle();
+        startDragAutoScroll(
+          activeEditor && !activeEditor.isDestroyed ? activeEditor.view.dom : null,
+          location.current.input
+        );
         setIsDragging(true);
         setActiveId(data.id);
         if (data.dragType) {
@@ -788,209 +1032,21 @@ export const usePragmaticDnd = ({
         }
       },
 
-      onDrop: ({ source, location }) => {
-        const sourceData = source.data as unknown as DragData;
-        const dropTargets = location.current.dropTargets;
-        const dropTarget = dropTargets[0];
-        const keptTarget = getLastTrailingTarget();
-        setLastTrailingTarget(null);
+      onDrag: ({ location }) => updateDragAutoScroll(location.current.input),
 
-        // A trailing-row block lands where its ghost is: kept across a gap of the row, or, in
-        // an editor that sets these drops from its layout (MS Teams), wherever the pointer is.
-        // A target that sets its own position (the Teams "…" chip) keeps it.
-        const isTrailingDrag = !!activeEditor && isTrailingType(activeEditor, sourceData.dragType);
-        const fromLayout = isTrailingDrag && !!getDropRules(activeEditor)?.layoutTrailingDrop;
-        const targetSetsPosition =
-          (dropTarget?.data as { insertPos?: unknown } | undefined)?.insertPos !== undefined;
-        if (
-          keptTarget &&
-          dropTarget &&
-          activeEditor &&
-          isTrailingDrag &&
-          !targetSetsPosition &&
-          (fromLayout || dropTarget.data.id === "editor-drop-zone")
-        ) {
-          let insertPos: number | undefined;
-          activeEditor.state.doc.forEach((node, pos) => {
-            if (node.attrs.id === keptTarget.id) {
-              insertPos = keptTarget.edge === "left" ? pos : pos + node.nodeSize;
-            }
-          });
-          if (insertPos !== undefined) {
-            handleDrop(sourceData, { ...(dropTarget.data as unknown as DropData), insertPos });
-            setIsDragging(false);
-            setActiveId(null);
-            setActiveDragType(null);
-            cleanupPlaceholder();
-            return;
-          }
-        }
-        // Off the rows, a moved one stays where it was.
-        if (fromLayout && !keptTarget && !targetSetsPosition && sourceData.type !== "sidebar") {
-          cleanupPlaceholder();
-          setIsDragging(false);
-          setActiveId(null);
-          setActiveDragType(null);
-          return;
-        }
-
-        // Dropped back on itself (a whole-drag block's own slot): it stays where it was.
-        if (dropTarget && (dropTarget.data as { id?: unknown }).id === sourceData.id) {
-          cleanupPlaceholder();
-          setIsDragging(false);
-          setActiveId(null);
-          setActiveDragType(null);
-          return;
-        }
-
-        if (!dropTarget) {
-          cleanupPlaceholder();
-          setIsDragging(false);
-          setActiveId(null);
-          setActiveDragType(null);
-          return;
-        }
-
-        // A sidebar block the editor's DropRules don't take is refused on every target
-        if (
-          sourceData.type === "sidebar" &&
-          !acceptsSidebarBlock(activeEditor, sourceData.dragType)
-        ) {
-          cleanupPlaceholder();
-          setIsDragging(false);
-          setActiveId(null);
-          setActiveDragType(null);
-          return;
-        }
-
-        const rawTargetData = dropTarget.data as unknown as DropData | ColumnDropData;
-
-        // Handle column cell drop. The foremost target is a cell only when the
-        // cursor is geometrically over that cell (the column wrapper attaches an
-        // edge — and becomes foremost — only in its padding strips, outside the
-        // cells). So when a cell is foremost we always drop into it, keeping the
-        // drop consistent with the cell's highlight.
-        if (rawTargetData.type === "column-cell") {
-          handleColumnDrop(sourceData, rawTargetData as ColumnDropData);
-
-          setIsDragging(false);
-          setActiveId(null);
-          setActiveDragType(null);
-          cleanupPlaceholder();
-          return;
-        }
-
-        let targetData = rawTargetData as DropData;
-
-        // Extract the closest edge from the drop target data
-        const closestEdge = extractClosestEdge(dropTarget.data);
-
-        // Calculate insertPos based on pos and closestEdge if available
-        if (targetData.pos !== undefined && closestEdge && activeEditor) {
-          const targetNode = activeEditor.state.doc.nodeAt(targetData.pos);
-          if (targetNode) {
-            if (closestEdge === "top" || closestEdge === "left") {
-              targetData.insertPos = targetData.pos;
-            } else if (closestEdge === "bottom" || closestEdge === "right") {
-              targetData.insertPos = targetData.pos + targetNode.nodeSize;
-            }
-          }
-        }
-
-        // A trailing-row block (Teams buttons) dropped anywhere else: a new one from the
-        // sidebar ends the row; one being moved stays put (it moves only onto the others).
-        if (
-          targetData.insertPos === undefined &&
-          targetData.id === "editor-drop-zone" &&
-          activeEditor &&
-          isTrailingType(activeEditor, sourceData.dragType)
-        ) {
-          if (sourceData.type !== "sidebar") {
-            cleanupPlaceholder();
-            setIsDragging(false);
-            setActiveId(null);
-            setActiveDragType(null);
-            return;
-          }
-          targetData = { ...targetData, insertPos: activeEditor.state.doc.content.size };
-        }
-
-        // Check if we are dropping into a nested context (inside a column cell)
-        // If so, we shouldn't rely on index-based logic that assumes top-level structure
-        // We should rely on insertPos which is more accurate for nested structures
-        // Note: targetData.type === "nested-drag" indicates nested context
-
-        // If we have edge information but no insertPos yet (fallback to index), use it to determine insert position
-        if (targetData.insertPos === undefined && closestEdge && targetData.index !== undefined) {
-          // Skip index adjustment for nested drops if we rely on position
-          // But if we do have index, standard logic applies
-
-          // Note: handleDrop will add +1 to insert AFTER the target (except for -1)
-          // - "top" edge: we want to insert BEFORE this element, so use previous element's index
-          //   (can be -1 which handleDrop handles as position 0)
-          // - "bottom" edge: we want to insert AFTER this element, so use this element's index
-          const adjustedIndex = closestEdge === "top" ? targetData.index - 1 : targetData.index;
-
-          targetData = {
-            ...targetData,
-            index: adjustedIndex,
-          };
-        }
-
-        // If dropping on the general editor area (no specific index)
-        else if (targetData.index === undefined && targetData.insertPos === undefined) {
-          // Use cached element bounds and mouse coordinates to find closest element
-          const input = location.current.input;
-          const mouseY = input.clientY;
-
-          if (cachedElementBounds.current.length > 0) {
-            // Find the element whose midpoint is closest to the mouse position
-            let closestIndex = 0;
-            let closestDistance = Infinity;
-
-            cachedElementBounds.current.forEach((bounds, index) => {
-              const midpoint = bounds.top + bounds.height / 2;
-              const distance = Math.abs(mouseY - midpoint);
-
-              if (distance < closestDistance) {
-                closestDistance = distance;
-                closestIndex = index;
-              }
-            });
-
-            // Check if mouse is above or below the closest element
-            const closestBounds = cachedElementBounds.current[closestIndex];
-            const closestMidpoint = closestBounds.top + closestBounds.height / 2;
-            const isBelow = mouseY >= closestMidpoint;
-
-            // Calculate "element to drop ON" (handleDrop will add +1 to insert after)
-            // - If below midpoint: drop ON this element (handleDrop adds +1 to insert after)
-            // - If above midpoint: drop ON previous element (handleDrop adds +1 to insert at current position)
-            //   Special case: if closestIndex is 0 and above, we want position 0, so use -1
-            //   (but -1 is invalid, so we'll use 0 and adjust handleDrop logic)
-            const dropOnIndex = isBelow ? closestIndex : closestIndex - 1;
-
-            targetData = {
-              ...targetData,
-              index: dropOnIndex,
-              // Add a flag to indicate this came from coordinate calculation
-              fromCoordinates: true,
-            } as unknown as DropData;
-          } else {
-            // Fallback: insert at end
-            targetData = {
-              ...targetData,
-              index: activeEditor?.state.doc.childCount || 0,
-            };
-          }
-        }
-
-        handleDrop(sourceData, targetData);
-
+      onDrop: (args) => {
+        setDropping(true);
+        stopDragAutoScroll();
+        // Cleared up front: the block frames key off it, and no drop path may leave them on.
         setIsDragging(false);
-        setActiveId(null);
-        setActiveDragType(null);
-        cleanupPlaceholder();
+        const editor = activeEditor && !activeEditor.isDestroyed ? activeEditor : null;
+        const docBefore = editor?.state.doc;
+        // Measured while the slot still shows, before the drop changes the document
+        const settle = editor ? prepareDropSettle(editor.view.dom as HTMLElement) : null;
+        dropBlock(args);
+        if (settle && editor && !editor.isDestroyed && editor.state.doc !== docBefore) {
+          settle(String((args.source.data as unknown as DragData).id ?? ""));
+        }
       },
     });
   }, [

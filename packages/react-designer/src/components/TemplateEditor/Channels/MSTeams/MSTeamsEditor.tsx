@@ -13,6 +13,7 @@ import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element
 import {
   currentSourceId,
   draggedBlockLabel,
+  getLastTrailingTarget,
   setLastTrailingTarget,
 } from "@/components/extensions/DropRules";
 import { useRef, useEffect, useCallback, useState } from "react";
@@ -171,7 +172,7 @@ export const MSTeamsEditor = ({
       const name = draggedBlockLabel(editor, source.data);
       const resolved = overMenu
         ? null
-        : resolveTeamsButtonDrop(editor, { x: clientX, y: clientY }, id);
+        : resolveTeamsButtonDrop(editor, { x: clientX, y: clientY }, id, getLastTrailingTarget());
       setLastTrailingTarget(
         resolved ? { ...resolved, dragType: dragType ?? null, label: name } : null
       );

@@ -1,9 +1,11 @@
 import { describe, it, expect, beforeEach } from "vitest";
-import { render, screen } from "@testing-library/react";
+import { act, render, screen } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import type { ReactNode } from "react";
 import { MainLayout } from "./MainLayout";
+import { LoadingRendererContext, type RenderLoading, useLayoutCovered } from "./LoadingRenderer";
 import { renderToasterAtom } from "@/components/Providers/store";
+import { isDraggingAtom } from "@/components/TemplateEditor/store";
 
 describe("MainLayout", () => {
   let store: ReturnType<typeof createStore>;
@@ -72,5 +74,138 @@ describe("MainLayout", () => {
     );
 
     expect(loadingOverlay()?.className).not.toContain("courier-editor-loading-below-header");
+  });
+
+  it("marks the layout while a block is dragged, so the canvas frames every block", () => {
+    render(<MainLayout>content</MainLayout>, { wrapper });
+    const layout = () => document.querySelector(".courier-main-layout");
+
+    expect(layout()).not.toHaveAttribute("data-dragging");
+
+    act(() => store.set(isDraggingAtom, true));
+    expect(layout()).toHaveAttribute("data-dragging", "true");
+
+    act(() => store.set(isDraggingAtom, false));
+    expect(layout()).not.toHaveAttribute("data-dragging");
+  });
+  describe("covering the whole editor", () => {
+    const inert = () =>
+      Array.from(document.querySelectorAll("[inert]")).map((el) => el.textContent);
+
+    it("keeps the toolbar and canvas out of keyboard reach until it lifts", () => {
+      const { rerender } = render(
+        <MainLayout isLoading Header={<button>Publish</button>}>
+          <div>canvas</div>
+        </MainLayout>,
+        { wrapper }
+      );
+
+      expect(inert()).toEqual(["Publish", "canvas"]);
+      expect(loadingOverlay()).not.toHaveAttribute("inert");
+      expect(document.querySelector(".courier-main-layout")).toHaveAttribute("aria-busy", "true");
+
+      rerender(
+        <MainLayout Header={<button>Publish</button>}>
+          <div>canvas</div>
+        </MainLayout>
+      );
+      expect(inert()).toEqual([]);
+      expect(document.querySelector(".courier-main-layout")).not.toHaveAttribute("aria-busy");
+    });
+
+    it("leaves the toolbar live under a below-toolbar hold", () => {
+      render(
+        <MainLayout isLoading preserveHeaderWhileLoading Header={<button>Publish</button>}>
+          <div>canvas</div>
+        </MainLayout>,
+        { wrapper }
+      );
+
+      expect(inert()).toEqual([]);
+    });
+
+    it("tells the editors inside whether they are covered", () => {
+      const seen: boolean[] = [];
+      const Probe = () => {
+        seen.push(useLayoutCovered());
+        return null;
+      };
+      const { rerender } = render(
+        <MainLayout isLoading>
+          <Probe />
+        </MainLayout>,
+        { wrapper }
+      );
+      expect(seen.at(-1)).toBe(true);
+
+      rerender(
+        <MainLayout>
+          <Probe />
+        </MainLayout>
+      );
+      expect(seen.at(-1)).toBe(false);
+    });
+  });
+
+  describe("with a loading renderer", () => {
+    const withRenderer =
+      (renderLoading: RenderLoading) =>
+      ({ children }: { children: ReactNode }) => (
+        <Provider store={store}>
+          <LoadingRendererContext.Provider value={renderLoading}>
+            {children}
+          </LoadingRendererContext.Provider>
+        </Provider>
+      );
+
+    it("renders it in place of the spinner, in the same overlay", () => {
+      render(<MainLayout isLoading>content</MainLayout>, {
+        wrapper: withRenderer(() => <div>skeleton</div>),
+      });
+
+      expect(loadingOverlay()).toContainElement(screen.getByText("skeleton"));
+      expect(screen.getByText("content")).toBeInTheDocument();
+    });
+
+    it("tells it whether the overlay covers the toolbar", () => {
+      const seen: boolean[] = [];
+      const renderLoading: RenderLoading = ({ coversHeader }) => {
+        seen.push(coversHeader);
+        return null;
+      };
+      const header = <button>Publish</button>;
+
+      const { rerender } = render(
+        <MainLayout isLoading Header={header}>
+          content
+        </MainLayout>,
+        { wrapper: withRenderer(renderLoading) }
+      );
+      expect(seen.at(-1)).toBe(true);
+
+      rerender(
+        <MainLayout isLoading preserveHeaderWhileLoading Header={header}>
+          content
+        </MainLayout>
+      );
+      expect(seen.at(-1)).toBe(false);
+
+      // No toolbar at all: nothing to cover.
+      rerender(<MainLayout isLoading>content</MainLayout>);
+      expect(seen.at(-1)).toBe(false);
+    });
+
+    it("is not called when not loading", () => {
+      let calls = 0;
+      render(<MainLayout>content</MainLayout>, {
+        wrapper: withRenderer(() => {
+          calls += 1;
+          return null;
+        }),
+      });
+
+      expect(calls).toBe(0);
+      expect(loadingOverlay()).toBeNull();
+    });
   });
 });

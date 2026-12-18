@@ -7,32 +7,34 @@ export interface SlackFrameProps {
   className?: string;
 }
 
-const TextSkeleton = () => {
-  return (
-    <div className="courier-flex courier-gap-2 courier-flex-col courier-w-full">
-      <div className="courier-w-3/12 courier-h-[16px] courier-bg-[#F5F5F5] dark:courier-bg-[#2E333F] courier-rounded-md" />
-      <div className="courier-w-full courier-h-[16px] courier-bg-[#F5F5F5] dark:courier-bg-[#2E333F] courier-rounded-md" />
-      <div className="courier-w-6/12 courier-h-[16px] courier-bg-[#F5F5F5] dark:courier-bg-[#2E333F] courier-rounded-md" />
-    </div>
-  );
-};
+// Slack's own message colours and sizes, light and dark (`courier-slack-frame` in styles.css).
+const BAR = "courier-h-3 courier-rounded-full courier-bg-[var(--courier-slack-skeleton)]";
 
-const AvatarSkeleton = () => {
-  return (
-    <div className="courier-w-9 courier-h-9 courier-flex courier-bg-[#E5E5E5] dark:courier-bg-[#48465B] courier-rounded-lg">
-      <UserIcon className="courier-mx-auto courier-h-full dark:courier-text-[#8786A9]" />
-    </div>
-  );
-};
+/** Slack's 36px rounded-square avatar. */
+const Avatar = ({ children, className }: { children: ReactNode; className?: string }) => (
+  <div
+    className={cn(
+      "courier-w-9 courier-h-9 courier-flex-shrink-0 courier-rounded-lg courier-flex courier-items-center courier-justify-center courier-overflow-hidden",
+      className
+    )}
+  >
+    {children}
+  </div>
+);
 
-const InteractionSkeleton = () => {
-  return (
-    <div className="courier-flex courier-gap-2 courier-flex-row">
-      <AvatarSkeleton />
-      <TextSkeleton />
+/** An earlier message in the channel, drawn as bars. */
+const MessageSkeleton = () => (
+  <div className="courier-flex courier-gap-2 courier-px-5 courier-py-2">
+    <Avatar className="courier-bg-[var(--courier-slack-avatar)]">
+      <UserIcon className="courier-h-full courier-text-[var(--courier-slack-muted)]" />
+    </Avatar>
+    <div className="courier-flex courier-flex-1 courier-flex-col courier-gap-2 courier-pt-1">
+      <div className={cn(BAR, "courier-w-28")} />
+      <div className={cn(BAR, "courier-w-full")} />
+      <div className={cn(BAR, "courier-w-6/12")} />
     </div>
-  );
-};
+  </div>
+);
 
 export const SlackFrame = ({ children, className }: SlackFrameProps) => {
   return (
@@ -41,37 +43,35 @@ export const SlackFrame = ({ children, className }: SlackFrameProps) => {
       // gutter measures from here so a pill never lands on the frame.
       data-issue-gutter-edge=""
       className={cn(
-        "courier-w-full courier-max-w-[800px] courier-bg-white dark:courier-bg-[#171717] courier-rounded-lg courier-shadow-md courier-p-4 courier-mx-auto",
+        "courier-slack-frame courier-w-full courier-rounded-2xl courier-border courier-border-border courier-shadow-sm courier-py-3",
         className
       )}
     >
-      <InteractionSkeleton />
-      <div className="courier-flex courier-gap-3 courier-my-8">
-        <div className="courier-flex-shrink-0">
-          <div className="courier-w-9 courier-h-9 courier-rounded-md courier-bg-gradient-to-br courier-bg-[#9C4085] courier-flex courier-items-center courier-justify-center">
-            <UnionIcon color="#FFFFFF" />
-          </div>
-        </div>
+      <MessageSkeleton />
+      <div className="courier-flex courier-gap-2 courier-px-5 courier-py-2 courier-my-2">
+        <Avatar className="courier-bg-[#9C4085]">
+          <UnionIcon color="#FFFFFF" />
+        </Avatar>
 
         <div className="courier-flex-1 courier-min-w-0">
-          <div className="courier-flex courier-items-center courier-gap-2 courier-mb-1">
-            <span className="courier-font-semibold courier-text-sm courier-text-gray-900 dark:courier-text-[#C9C8E1]">
+          <div className="courier-flex courier-items-baseline courier-gap-1">
+            <span className="courier-text-[15px] courier-leading-[22px] courier-font-black">
               Circle
             </span>
-            <span className="courier-inline-flex courier-items-center courier-px-1.5 courier-py-0.5 courier-rounded courier-text-xs courier-font-medium courier-bg-gray-200 dark:courier-bg-[#2E333F] courier-text-gray-700 dark:courier-text-[#C9C8E1]">
+            <span className="courier-self-center courier-rounded-[2px] courier-px-[3px] courier-py-px courier-text-[10px] courier-leading-[1.25] courier-font-bold courier-bg-[var(--courier-slack-badge)] courier-text-[var(--courier-slack-muted)]">
               APP
             </span>
-            <span className="courier-text-xs courier-text-gray-500 dark:courier-text-[#8786A9]">
+            <span className="courier-text-xs courier-leading-[22px] courier-text-[var(--courier-slack-muted)]">
               Now
             </span>
           </div>
 
-          <div className="courier-text-sm courier-text-gray-900 dark:courier-text-[#C9C8E1] courier-leading-relaxed courier-pr-4">
+          <div className="courier-slack-message-body courier-text-[15px] courier-leading-[22px]">
             {children}
           </div>
         </div>
       </div>
-      <InteractionSkeleton />
+      <MessageSkeleton />
     </div>
   );
 };

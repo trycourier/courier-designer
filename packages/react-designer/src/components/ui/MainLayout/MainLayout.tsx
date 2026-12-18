@@ -1,12 +1,14 @@
 import { ThemeProvider } from "@/components/ui-kit";
 import type { Theme } from "@/components/ui-kit/ThemeProvider/ThemeProvider.types";
 import { cn } from "@/lib/utils";
-import { forwardRef, type HTMLAttributes } from "react";
+import { forwardRef, useLayoutEffect, useRef, type HTMLAttributes, type Ref } from "react";
 import { useAtomValue } from "jotai";
 import { Toaster } from "sonner";
 import { Loader } from "../Loader";
+import { LayoutCoveredContext, useLoadingRenderer } from "./LoadingRenderer";
 import { brandColorsAtom, renderToasterAtom } from "@/components/Providers/store";
 import { brandColorsToCSSVars } from "@/lib/utils/brandColors";
+import { isDraggingAtom } from "@/components/TemplateEditor/store";
 
 export interface MainLayoutProps extends HTMLAttributes<HTMLDivElement> {
   theme?: Theme | string;
@@ -35,21 +37,27 @@ const BrandColorVarsWrapper = ({
   children,
   className: _className,
   readOnly,
+  layoutRef,
   ...rest
 }: {
   children: React.ReactNode;
   className?: string;
   readOnly?: boolean;
+  layoutRef?: Ref<HTMLDivElement>;
 } & Record<string, unknown>) => {
   const brandColors = useAtomValue(brandColorsAtom);
   const cssVars = brandColorsToCSSVars(brandColors);
+  // While a block is dragged the canvas frames every block (styles.css).
+  const isDragging = useAtomValue(isDraggingAtom);
 
   return (
     <div
       {...Object.fromEntries(
         Object.entries(rest).filter(([key]) => key !== "variables" && key !== "brandEditor")
       )}
+      ref={layoutRef}
       className={cn("courier-main-layout", readOnly && "courier-editor-readonly")}
+      data-dragging={isDragging || undefined}
       style={cssVars as React.CSSProperties}
     >
       {children}
@@ -73,12 +81,42 @@ export const MainLayout = forwardRef<HTMLDivElement, MainLayoutProps>(
     ref
   ) => {
     const showToaster = useAtomValue(renderToasterAtom);
+    const renderLoading = useLoadingRenderer();
+    const coversHeader = !(Header && preserveHeaderWhileLoading);
+    const covered = Boolean(isLoading) && coversHeader;
+    const layoutRef = useRef<HTMLDivElement>(null);
+
+    // Nothing behind a full cover is real yet: keep it out of reach of the
+    // keyboard too (Tab, a focused editor), not just the pointer. Toasts stay live.
+    useLayoutEffect(() => {
+      const root = layoutRef.current;
+      if (!covered || !root) return undefined;
+      const apply = () => {
+        for (const child of Array.from(root.children)) {
+          if (!child.matches(".courier-editor-loading, section[aria-live]")) {
+            child.setAttribute("inert", "");
+          }
+        }
+      };
+      apply();
+      const observer = new MutationObserver(apply);
+      observer.observe(root, { childList: true });
+      return () => {
+        observer.disconnect();
+        for (const child of Array.from(root.children)) child.removeAttribute("inert");
+      };
+    }, [covered]);
 
     return (
       <ThemeProvider theme={theme} ref={ref} colorScheme={colorScheme} className={className}>
-        <BrandColorVarsWrapper readOnly={readOnly} {...rest}>
+        <BrandColorVarsWrapper
+          readOnly={readOnly}
+          layoutRef={layoutRef}
+          aria-busy={covered || undefined}
+          {...rest}
+        >
           {Header && (
-            <div className="courier-main-header courier-flex courier-flex-row courier-h-12 courier-flex-shrink-0 courier-w-full courier-bg-primary courier-border-b courier-px-4 courier-items-center courier-gap-4 courier-self-stretch dark:courier-bg-background">
+            <div className="courier-main-header courier-flex courier-flex-row courier-h-12 courier-flex-shrink-0 courier-w-full courier-bg-primary courier-border-b courier-px-3 courier-items-center courier-gap-4 courier-self-stretch dark:courier-bg-background">
               {Header}
             </div>
           )}
@@ -86,10 +124,14 @@ export const MainLayout = forwardRef<HTMLDivElement, MainLayoutProps>(
             <div
               className={cn(
                 "courier-editor-loading",
-                Header && preserveHeaderWhileLoading && "courier-editor-loading-below-header"
+                !coversHeader && "courier-editor-loading-below-header"
               )}
             >
-              <Loader />
+              {renderLoading ? (
+                renderLoading({ coversHeader: Boolean(Header) && coversHeader })
+              ) : (
+                <Loader />
+              )}
             </div>
           )}
           {showToaster && (
@@ -105,7 +147,7 @@ export const MainLayout = forwardRef<HTMLDivElement, MainLayoutProps>(
               }}
             />
           )}
-          {children}
+          <LayoutCoveredContext.Provider value={covered}>{children}</LayoutCoveredContext.Provider>
         </BrandColorVarsWrapper>
       </ThemeProvider>
     );

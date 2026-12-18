@@ -1,4 +1,4 @@
-import { act, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { describe, expect, it, vi } from "vitest";
 
@@ -92,5 +92,14 @@ describe("HTMLForm validation errors (SUP-779)", () => {
 
       expect(screen.queryByTestId("html-outlook-conditionals-warning")).toBeNull();
     });
+  });
+
+  it("labels the editor toggle Expand, then Minimize once expanded", () => {
+    render(<HTMLForm element={element} editor={null} />);
+
+    fireEvent.click(screen.getByRole("button", { name: "Expand" }));
+
+    expect(screen.getByRole("button", { name: "Minimize" })).toBeInTheDocument();
+    fireEvent.click(screen.getByRole("button", { name: "Minimize" }));
   });
 });

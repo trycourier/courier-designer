@@ -16,10 +16,9 @@ import type { ReactNode } from "react";
 import { MSTEAMS_UNSUPPORTED_BLOCKS, useMSTeamsFormat } from "../msteamsFormat";
 
 const DISABLED_REASON: Record<string, string> = {
-  button:
-    "Buttons need the Adaptive card message format. Switch it in the MS Teams channel settings.",
+  button: "Buttons need the Adaptive card message format. Switch it in the Teams channel settings.",
   divider:
-    "An Adaptive card can't show dividers. Switch to the Text message format in the MS Teams channel settings.",
+    "An Adaptive card can't show dividers. Switch to the Text message format in the Teams channel settings.",
 };
 
 export interface MSTeamsSideBarProps {
@@ -35,11 +34,13 @@ export const MSTeamsSideBar = ({ items, label, editor }: MSTeamsSideBarProps) =>
       <div className="courier-flex-1">
         {label && (
           <>
-            <p className="courier-text-sm courier-font-medium courier-text-foreground">{label}</p>
-            <Divider className="courier-my-4" />
+            <p className="courier-text-[13px] courier-leading-5 courier-tracking-[-0.2px] courier-font-medium courier-text-foreground">
+              {label}
+            </p>
+            <Divider className="courier-my-3" />
           </>
         )}
-        <div className="courier-flex courier-flex-col courier-gap-4 courier-w-full">
+        <div className="courier-flex courier-flex-col courier-gap-2 courier-w-full">
           {items.map((item) => {
             // Get a string key for the item
             const itemKey = isPresetReference(item) ? `${item.type}:${item.preset}` : item;
@@ -65,7 +66,7 @@ export const MSTeamsSideBar = ({ items, label, editor }: MSTeamsSideBarProps) =>
             return wrap(
               <div
                 className={cn(
-                  "courier-rounded-md courier-border courier-border-border courier-flex courier-flex-row courier-items-center courier-gap-1 courier-bg-background courier-px-3 courier-py-2 courier-select-none",
+                  "courier-rounded-xl courier-border courier-border-border courier-flex courier-flex-row courier-items-center courier-gap-2 courier-bg-background courier-p-2 courier-select-none",
                   disabled
                     ? "courier-opacity-50 courier-cursor-not-allowed"
                     : "courier-opacity-[0.999] courier-cursor-grab"
@@ -73,7 +74,7 @@ export const MSTeamsSideBar = ({ items, label, editor }: MSTeamsSideBarProps) =>
               >
                 <GripVertical
                   strokeWidth={1}
-                  className="courier-w-4 courier-stroke-neutral-400 courier-fill-neutral-400"
+                  className="courier-w-3.5 courier-h-3.5 courier-shrink-0 courier-stroke-muted-foreground courier-fill-muted-foreground"
                 />
                 {blockType === "text" && <TextBlock draggable />}
                 {blockType === "divider" && <DividerBlock draggable />}

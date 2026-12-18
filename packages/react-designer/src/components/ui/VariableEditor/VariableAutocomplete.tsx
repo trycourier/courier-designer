@@ -1,5 +1,8 @@
 import { cn } from "@/lib";
-import React, { useEffect, useRef } from "react";
+import Tippy from "@tippyjs/react";
+import React, { useEffect, useRef, useState } from "react";
+import { HandlebarsExpressionIcon } from "@/components/extensions/HandlebarsExpression/HandlebarsExpressionIcon";
+import { VariableIcon } from "@/components/extensions/Variable/VariableIcon";
 
 export interface VariableAutocompleteProps {
   /** List of suggestions to show */
@@ -18,6 +21,25 @@ export interface VariableAutocompleteProps {
   selectedIndex: number;
   /** Reference element to position the dropdown near */
   anchorRef: React.RefObject<HTMLElement>;
+  /** The text being typed; its first match in each row is highlighted. */
+  highlight?: string;
+}
+
+/** The row text with the typed part marked, as the filter matched it (case-insensitive). */
+export function highlightMatch(text: string, query?: string): React.ReactNode {
+  if (!query) return text;
+  const start = text.toLowerCase().indexOf(query.toLowerCase());
+  if (start === -1) return text;
+  const end = start + query.length;
+  return (
+    <>
+      {text.slice(0, start)}
+      <mark className="courier-bg-purple-500/[0.48] courier-text-inherit">
+        {text.slice(start, end)}
+      </mark>
+      {text.slice(end)}
+    </>
+  );
 }
 
 /**
@@ -31,9 +53,12 @@ export const VariableAutocomplete: React.FC<VariableAutocompleteProps> = ({
   anchorRef,
   isHelper,
   hintFor,
+  highlight,
 }) => {
   const dropdownRef = useRef<HTMLDivElement>(null);
   const selectedItemRef = useRef<HTMLButtonElement>(null);
+  // The full text of a row cut short by the width cap; rows that fit get no tooltip.
+  const [clipped, setClipped] = useState<{ row: HTMLElement; text: string } | null>(null);
 
   // Scroll selected item into view
   useEffect(() => {
@@ -61,11 +86,18 @@ export const VariableAutocomplete: React.FC<VariableAutocompleteProps> = ({
     return null;
   }
 
+  // Group headings only earn their place when both groups are listed.
+  const hasHelpers = items.some((item) => isHelper?.(item));
+  const hasVariables = items.some((item) => !isHelper?.(item));
+  const showHeadings = hasHelpers && hasVariables;
+
   return (
     <div
       ref={dropdownRef}
-      className="courier-bg-white dark:courier-bg-gray-800 courier-rounded-md courier-shadow-lg courier-border courier-border-border courier-max-h-60 courier-overflow-y-auto courier-z-[9999]"
-      style={{ position: "fixed", width: "max-content", minWidth: "160px", maxWidth: "280px" }}
+      className="courier-flex courier-flex-col courier-gap-0.5 courier-bg-popover courier-text-popover-foreground courier-rounded-[14px] courier-shadow-lg courier-border courier-border-border courier-p-1 courier-max-h-60 courier-overflow-y-auto courier-z-[9999]"
+      style={{ position: "fixed", width: "240px" }}
+      data-testid="variable-autocomplete"
+      onMouseLeave={() => setClipped(null)}
     >
       {items.map((item, index) => {
         const helper = isHelper?.(item) ?? false;
@@ -73,15 +105,17 @@ export const VariableAutocomplete: React.FC<VariableAutocompleteProps> = ({
         const hint = hintFor?.(item);
         return (
           <React.Fragment key={item}>
-            {index === 0 && !helper && (
+            {showHeadings && index === 0 && !helper && (
               <div className="courier-autocomplete-heading">Variables</div>
             )}
-            {startsHelpers && <div className="courier-autocomplete-heading">Helpers</div>}
+            {showHeadings && startsHelpers && (
+              <div className="courier-autocomplete-heading">Helpers</div>
+            )}
             <button
               ref={index === selectedIndex ? selectedItemRef : undefined}
               className={cn(
-                "courier-w-full courier-px-3 courier-py-1.5 courier-text-left courier-text-sm hover:courier-bg-gray-100 dark:hover:courier-bg-gray-700 focus:courier-bg-gray-100 dark:focus:courier-bg-gray-700 focus:courier-outline-none courier-truncate",
-                index === selectedIndex ? "courier-bg-gray-100 dark:courier-bg-gray-700" : ""
+                "courier-flex courier-w-full courier-shrink-0 courier-items-center courier-gap-2 courier-rounded-[10px] courier-py-1.5 courier-pl-1.5 courier-pr-2.5 courier-text-left courier-text-sm courier-font-medium courier-leading-5 courier-text-popover-foreground hover:courier-bg-secondary focus:courier-bg-secondary focus:courier-outline-none",
+                index === selectedIndex && "courier-bg-secondary"
               )}
               onClick={(e) => {
                 e.preventDefault();
@@ -92,18 +126,49 @@ export const VariableAutocomplete: React.FC<VariableAutocompleteProps> = ({
                 // Prevent blur on the editable span
                 e.preventDefault();
               }}
-              title={hint || item}
+              onMouseEnter={(e) => {
+                const row = e.currentTarget;
+                const cut = Array.from(row.querySelectorAll("[data-row-text]")).some(
+                  (line) => line.scrollWidth > line.clientWidth
+                );
+                setClipped(cut ? { row, text: hint ? `${item} ${hint}` : item } : null);
+              }}
             >
-              <span className="courier-block courier-truncate">{item}</span>
-              {hint && (
-                <span className="courier-block courier-truncate courier-text-xs courier-text-muted-foreground">
-                  {hint}
+              <span className="courier-flex courier-size-5 courier-shrink-0 courier-items-center courier-justify-center courier-text-muted-foreground [&_svg]:courier-size-4">
+                {helper ? <HandlebarsExpressionIcon /> : <VariableIcon />}
+              </span>
+              <span className="courier-flex courier-min-w-0 courier-flex-1 courier-flex-col">
+                <span data-row-text className="courier-block courier-truncate">
+                  {highlightMatch(item, highlight)}
                 </span>
-              )}
+                {hint && (
+                  <span
+                    data-row-text
+                    className="courier-block courier-truncate courier-text-xs courier-font-normal courier-text-muted-foreground"
+                  >
+                    {hint}
+                  </span>
+                )}
+              </span>
             </button>
           </React.Fragment>
         );
       })}
+      {clipped && (
+        <Tippy
+          visible
+          reference={clipped.row}
+          placement="right"
+          offset={[0, 8]}
+          zIndex={10000}
+          appendTo={() => dropdownRef.current?.parentElement ?? document.body}
+          render={() => (
+            <span className="courier-block courier-max-w-80 courier-break-all courier-px-2.5 courier-py-1 courier-bg-popover courier-text-popover-foreground courier-text-xs courier-font-medium courier-border courier-border-border courier-rounded-lg courier-shadow-sm">
+              {clipped.text}
+            </span>
+          )}
+        />
+      )}
     </div>
   );
 };

@@ -168,6 +168,7 @@ const mockTiptapData = {
 };
 
 vi.mock("@/lib/utils", () => ({
+  isSameContent: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
   convertTiptapToElemental: vi.fn(() => mockElementalData),
   convertElementalToTiptap: vi.fn(() => mockTiptapData),
   updateElemental: vi.fn((content, update) => ({
@@ -364,7 +365,7 @@ describe("MSTeams Component", () => {
     it("should disable quote and headings in an Adaptive card, which can't show them", () => {
       const card = getTextMenuConfigForMSTeamsNode("paragraph", false, "adaptive_card");
       expect(card.quote?.state).toBe("disabled");
-      expect(card.quote?.reason).toMatch(/MS Teams channel settings/);
+      expect(card.quote?.reason).toMatch(/in the Teams channel settings/);
       expect(card.contentType?.state).toBe("disabled");
 
       const text = getTextMenuConfigForMSTeamsNode("paragraph", false, "text");

@@ -40,6 +40,7 @@ export {
   EmailEditorMain,
   type EmailEditorProps,
   type InboxEditorProps,
+  type InboxPreviewMessage,
   type MSTeamsEditorProps,
   type PushEditorProps,
   type SlackEditorProps,
@@ -83,3 +84,4 @@ export {
 } from "./Channels";
 
 export { useDebouncedFlush } from "./hooks/useDebouncedFlush";
+export { useFlushPendingEdits } from "./hooks/useFlushPendingEdits";

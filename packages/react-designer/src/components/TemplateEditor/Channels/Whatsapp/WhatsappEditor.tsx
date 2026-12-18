@@ -8,7 +8,8 @@ import { useSetAtom } from "jotai";
 import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { setSelectedNodeAtom } from "@/components/ui/TextMenu/store";
 import { getFormUpdating } from "../../store";
-import { IPhoneFrame } from "../../IPhoneFrame";
+import type { IPhoneFrameSize } from "../../IPhoneFrame";
+import { WhatsappMessageTime, WhatsappPhone } from "./WhatsappPhone";
 import { WhatsappButtonRows } from "./WhatsappButtonRows";
 import { WhatsappHeaderImage } from "./WhatsappHeaderImage";
 import { selectedWhatsappButtonAtom } from "./store";
@@ -24,6 +25,8 @@ export interface WhatsappEditorProps
     Omit<HTMLAttributes<HTMLDivElement>, "content"> {
   readOnly?: boolean;
   variableViewMode?: VariableViewMode;
+  /** `large` is the design-size phone with WhatsApp's chat around the message. */
+  size?: IPhoneFrameSize;
 }
 
 export const WhatsappEditor = ({
@@ -38,6 +41,7 @@ export const WhatsappEditor = ({
   className,
   readOnly = false,
   variableViewMode = "show-variables",
+  size = "default",
 }: WhatsappEditorProps) => {
   const defaultContent = content || { type: "doc", content: [{ type: "paragraph" }] };
   const editorContainerRef = useRef<HTMLDivElement>(null);
@@ -98,7 +102,7 @@ export const WhatsappEditor = ({
   );
 
   return (
-    <IPhoneFrame screenClassName="courier-whatsapp-screen">
+    <WhatsappPhone size={size}>
       <div className="courier-whatsapp-message">
         <div
           ref={editorContainerRef}
@@ -132,9 +136,10 @@ export const WhatsappEditor = ({
               </>
             )}
           </EditorProvider>
+          {size === "large" && <WhatsappMessageTime />}
         </div>
         <WhatsappButtonRows actions={actions} editable={!readOnly && editable} />
       </div>
-    </IPhoneFrame>
+    </WhatsappPhone>
   );
 };

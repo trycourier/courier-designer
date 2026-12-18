@@ -18,11 +18,24 @@ export type { FontEntry, FontProvider } from "./types/font.types";
 
 // Error handling utilities
 export * from "./lib/utils/errors";
+export { USER_EDIT_EVENT } from "./lib/utils/userEdit";
 export * from "./components/ui-kit/ErrorBoundary";
 
 export { CHANNELS } from "@/channels";
 export type { ChannelType } from "@/store";
 export type { ElementalContent } from "@/types";
+export type {
+  ElementalCondition,
+  ElementalConditionGroup,
+  ElementalConditionExpression,
+  ElementalConditionOperator,
+  ElementalIfCondition,
+} from "@/types/conditions.types";
+export type {
+  BlockConditionsRenderProps,
+  RenderBlockConditions,
+} from "@/components/ui/Conditions/BlockConditionsSlot";
+export type { LoadingRenderProps, RenderLoading } from "@/components/ui/MainLayout/LoadingRenderer";
 
 export { PreviewPanel } from "@/components/ui/PreviewPanel";
 export { Tooltip } from "@/components/ui/Tooltip";
@@ -170,6 +183,24 @@ export {
   CanvasIssueGutter,
   type CanvasIssueGutterProps,
 } from "@/components/TemplateEditor/CanvasIssues";
+/**
+ * Issue click-through: `useRevealTemplateIssue()(issue)` switches to the
+ * issue's channel, selects its block and focuses the input it is fixed in.
+ * `issueTarget` says where that is; a host tags its own inputs (the email
+ * subject, CC, …) with `data-issue-field` set to an `ISSUE_FIELD` value.
+ */
+export {
+  issueRevealRequestAtom,
+  REVEAL_ISSUE_FIELD_EVENT,
+  revealTemplateIssueAtom,
+  useRevealTemplateIssue,
+} from "@/components/TemplateEditor/CanvasIssues/issueReveal";
+export { ISSUE_FIELD, issueTarget } from "@/lib/utils/handlebars/issueTarget";
+export type { IssueFieldKey, IssueTarget } from "@/lib/utils/handlebars/issueTarget";
+export {
+  clearCanvasSelection,
+  selectCanvasBlock,
+} from "@/components/TemplateEditor/hooks/canvasSelection";
 
 /**
  * The segmentation layer, for a host rendering handlebars on a surface of its

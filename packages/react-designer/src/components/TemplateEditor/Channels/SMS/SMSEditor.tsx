@@ -1,10 +1,10 @@
 import { BubbleTextMenu } from "@/components/ui/TextMenu/BubbleTextMenu";
 import { cn } from "@/lib/utils";
-import { EditorProvider } from "@tiptap/react";
+import { EditorProvider, useCurrentEditor } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import type { HTMLAttributes } from "react";
-import { useCallback } from "react";
-import { IPhoneFrame } from "../../IPhoneFrame";
+import { useCallback, useEffect, useState } from "react";
+import { IPhoneFrame, type IPhoneFrameSize } from "../../IPhoneFrame";
 import { ReadOnlyEditorContent } from "../../ReadOnlyEditorContent";
 import type { SMSRenderProps } from "./SMS";
 import { SMSConfig, SMSEditorContent, defaultSMSContent } from "./SMS";
@@ -17,7 +17,31 @@ export interface SMSEditorProps
     Omit<HTMLAttributes<HTMLDivElement>, "content"> {
   readOnly?: boolean;
   variableViewMode?: VariableViewMode;
+  /** Phone size; `large` is the design-size phone. */
+  size?: IPhoneFrameSize;
 }
+
+/** Characters in the message as written (variables count as `{{name}}`). */
+const SMSCharacterCount = () => {
+  const { editor } = useCurrentEditor();
+  const [count, setCount] = useState(0);
+  useEffect(() => {
+    if (!editor) return undefined;
+    // "transaction", not "update": read-only content arrives via setContent,
+    // which doesn't emit an update.
+    const measure = () => setCount(editor.getText({ blockSeparator: "\n" }).length);
+    measure();
+    editor.on("transaction", measure);
+    return () => {
+      editor.off("transaction", measure);
+    };
+  }, [editor]);
+  return (
+    <p className="courier-sms-character-count">
+      {count} {count === 1 ? "character" : "characters"}
+    </p>
+  );
+};
 
 export const SMSEditor = ({
   content,
@@ -28,6 +52,7 @@ export const SMSEditor = ({
   className,
   readOnly = false,
   variableViewMode = "show-variables",
+  size = "default",
 }: SMSEditorProps) => {
   const defaultContent = content || { type: "doc", content: [{ type: "paragraph" }] };
 
@@ -47,27 +72,28 @@ export const SMSEditor = ({
   );
 
   return (
-    <IPhoneFrame>
-      <div className={cn("courier-sms-editor", className)}>
-        <EditorProvider
-          content={defaultContent}
-          extensions={extensions}
-          {...editModeProps}
-          onCreate={handleCreate}
-          data-testid="editor-provider"
-          immediatelyRender={false}
-        >
-          <VariableViewModeSync variableViewMode={variableViewMode} />
-          {readOnly ? (
-            <ReadOnlyEditorContent value={defaultContent} defaultValue={defaultSMSContent} />
-          ) : (
-            <>
-              <SMSEditorContent value={defaultContent} />
-              <BubbleTextMenu config={SMSConfig} />
-            </>
-          )}
-        </EditorProvider>
-      </div>
+    <IPhoneFrame size={size}>
+      <EditorProvider
+        content={defaultContent}
+        extensions={extensions}
+        {...editModeProps}
+        onCreate={handleCreate}
+        // The editor itself is the bubble, so the count sits below it.
+        editorContainerProps={{ className: cn("courier-sms-editor", className) }}
+        data-testid="editor-provider"
+        immediatelyRender={false}
+      >
+        <VariableViewModeSync variableViewMode={variableViewMode} />
+        {readOnly ? (
+          <ReadOnlyEditorContent value={defaultContent} defaultValue={defaultSMSContent} />
+        ) : (
+          <>
+            <SMSEditorContent value={defaultContent} />
+            <BubbleTextMenu config={SMSConfig} />
+          </>
+        )}
+        <SMSCharacterCount />
+      </EditorProvider>
     </IPhoneFrame>
   );
 };

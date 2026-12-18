@@ -84,6 +84,7 @@ describe("WhatsappHeaderImage", () => {
     mount("");
 
     expect(lastProps.allowedTypes).toEqual(["image/jpeg", "image/png"]);
+    expect(lastProps.uploadHint).toBe("JPG or PNG up to 5MB");
   });
 
   it.each(["image/gif", "image/webp", ""])(
