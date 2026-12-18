@@ -118,6 +118,7 @@ vi.mock("../../../ui-kit/Icon", async () => {
   return {
     ...actual,
     InboxIcon: vi.fn(() => <div data-testid="inbox-icon">InboxIcon</div>),
+    InboxTrayIcon: vi.fn(() => <div data-testid="inbox-tray-icon">InboxTrayIcon</div>),
     HamburgerMenuIcon: vi.fn(() => <div data-testid="hamburger-menu-icon">HamburgerMenuIcon</div>),
     ExpandIcon: vi.fn(() => <div data-testid="expand-icon">ExpandIcon</div>),
     MoreMenuIcon: vi.fn(() => <div data-testid="more-menu-icon">MoreMenuIcon</div>),
@@ -585,7 +586,8 @@ describe("InboxEditor Component", () => {
       expect(screen.getByText("In-App")).toBeInTheDocument();
       expect(screen.queryByText("Inbox")).not.toBeInTheDocument();
       expect(screen.getByText("1")).toHaveClass("courier-inbox-panel-badge");
-      expect(screen.getByTestId("inbox-icon")).toBeInTheDocument();
+      // The live Inbox's tray icon, not the browser-window one.
+      expect(screen.getByTestId("inbox-tray-icon")).toBeInTheDocument();
     });
 
     it("keeps only the overflow menu in its header", () => {

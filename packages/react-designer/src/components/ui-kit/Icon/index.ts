@@ -24,6 +24,7 @@ export { HamburgerMenuIcon } from "./HamburgerMenuIcon";
 export { Icon, Path, type IconProps } from "./Icon";
 export { InAppIcon } from "./InAppIcon";
 export { InboxIcon } from "./InboxIcon";
+export { InboxTrayIcon } from "./InboxTrayIcon";
 export { InstagramIcon } from "./InstagramIcon";
 export { ItalicIcon } from "./ItalicIcon";
 export { LeftAlignIcon } from "./LeftAlignIcon";

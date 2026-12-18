@@ -3,7 +3,7 @@ import { cn, convertTiptapToElemental, type TiptapDoc } from "@/lib/utils";
 import { EditorProvider } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { useCallback } from "react";
-import { InboxIcon, MoreMenuIcon } from "../../../ui-kit/Icon";
+import { InboxIcon, InboxTrayIcon, MoreMenuIcon } from "../../../ui-kit/Icon";
 // From the module rather than the barrel, as Inbox.tsx does: the helper is pure.
 import { extractPlainTextFromNode } from "@/lib/utils/getTitle/preserveStorageFormat";
 import type { ElementalNode } from "@/types/elemental.types";
@@ -119,7 +119,7 @@ export const InboxEditor = ({
         // The Inbox's own header, as the host's preview titles it: one feed, so no feed chevron.
         <div className="courier-inbox-panel-header courier-flex courier-h-14 courier-shrink-0 courier-items-center courier-px-3">
           <div className="courier-flex courier-items-center courier-gap-2 courier-p-1">
-            <InboxIcon color="currentColor" />
+            <InboxTrayIcon color="currentColor" />
             <span className="courier-text-base courier-leading-6 courier-font-medium">In-App</span>
             <span className="courier-inbox-panel-badge">1</span>
           </div>
