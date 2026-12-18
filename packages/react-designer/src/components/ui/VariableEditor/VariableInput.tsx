@@ -71,6 +71,8 @@ export interface VariableInputProps extends VariableEditorBaseProps {
    * the send delivers verbatim, such as a channel's `raw.subject`.
    */
   literal?: boolean;
+  /** Draws the filled field box the ui-kit Input has; off for hosts that frame it themselves. */
+  field?: boolean;
 }
 
 /**
@@ -88,6 +90,7 @@ export const VariableInput = React.forwardRef<HTMLDivElement, VariableInputProps
       readOnly = false,
       showToolbar = false,
       literal = false,
+      field = false,
       onFocus,
       onBlur,
     },
@@ -224,6 +227,8 @@ export const VariableInput = React.forwardRef<HTMLDivElement, VariableInputProps
           (disabled || readOnly) && "courier-cursor-default [&_*]:courier-cursor-default",
           disabled && "courier-opacity-50",
           "[&_.tiptap]:courier-outline-none [&_.tiptap]:courier-border-none",
+          field &&
+            "courier-min-h-8 !courier-rounded-lg !courier-bg-secondary !courier-text-secondary-foreground !courier-p-1.5 courier-text-base md:courier-text-sm",
           className
         )}
         style={{

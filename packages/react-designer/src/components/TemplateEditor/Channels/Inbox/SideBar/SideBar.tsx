@@ -593,6 +593,7 @@ const SideBarComponent = () => {
                   <FormLabel>Action URL</FormLabel>
                   <FormControl>
                     <VariableInput
+                      field
                       placeholder="https://example.com"
                       value={field.value}
                       onChange={(value) => {
@@ -674,6 +675,7 @@ const SideBarComponent = () => {
                   <FormLabel>Action URL</FormLabel>
                   <FormControl>
                     <VariableInput
+                      field
                       placeholder="https://example.com"
                       value={field.value}
                       onChange={(value) => {

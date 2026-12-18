@@ -23,3 +23,4 @@ Template designer fixes:
 - Link fields (button, image, In-App action, Slack and Teams button, WhatsApp button) are single-line inputs, so a long URL scrolls sideways instead of wrapping.
 - The In-App canvas header uses the Inbox tray icon the Inbox component draws beside its feed title.
 - `useChannels` takes `rendersTabs`: only the instance that draws the channel tabs sets which channels an issue can reveal, so another `useChannels` with a longer list (a settings panel) no longer lets a reveal switch to a channel without a tab.
+- `VariableInput` takes `field` to draw the filled box the ui-kit Input has; the In-App action URLs, the Slack and Teams button link and the WhatsApp button link use it, so those single-line link fields show as fields again.

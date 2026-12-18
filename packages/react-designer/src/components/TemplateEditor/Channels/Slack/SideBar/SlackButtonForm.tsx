@@ -167,6 +167,7 @@ export const SlackButtonForm = ({
             <FormItem data-issue-field={ISSUE_FIELD.href}>
               <FormControl>
                 <VariableInput
+                  field
                   value={field.value}
                   onChange={(value) => {
                     setFormUpdating(true);

@@ -83,6 +83,7 @@ const WhatsappButtonForm = ({ index }: { index: number }) => {
         <h4 className="courier-text-sm courier-font-medium courier-mb-3">Link</h4>
         <div data-issue-field={ISSUE_FIELD.href}>
           <VariableInput
+            field
             value={action.href}
             placeholder="https://example.com"
             onChange={(value) => update({ href: value })}
