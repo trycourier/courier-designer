@@ -6,7 +6,10 @@
 #   - ESM: import works from a pnpm install with hoisting off, so only
 #     declared dependencies are visible
 #   - Types: a strict app with skipLibCheck: false reports no errors in
-#     react-designer's own declarations, and exported types are not `any`
+#     react-designer's own declarations, and exported types are not `any`,
+#     under each module resolution a consumer may use: bundler, node16 and
+#     node (node10). The last one ignores `exports` maps, so it catches
+#     declarations that reach a dependency's types only through one.
 set -euo pipefail
 
 package_dir="$(cd "$(dirname "${BASH_SOURCE[0]}")/.." && pwd)"
@@ -49,15 +52,18 @@ mkdir "$scratch/types" && cd "$scratch/types"
 printf '{"private":true,"type":"module"}\n' > package.json
 npm install --ignore-scripts --no-audit --no-fund --loglevel=error \
   "$tarball" react@18 react-dom@18 @types/react@18 @types/react-dom@18 typescript@5
-cat > tsconfig.json <<'EOF'
+# tsconfig.<resolution>.json for each module resolution: module and moduleResolution
+write_tsconfig() { # name module moduleResolution
+  cat > "tsconfig.$1.json" <<EOF
 {
   "compilerOptions": {
     "target": "ES2020",
     "lib": ["DOM", "DOM.Iterable", "ES2020"],
-    "module": "ESNext",
-    "moduleResolution": "bundler",
+    "module": "$2",
+    "moduleResolution": "$3",
     "jsx": "react-jsx",
     "strict": true,
+    "esModuleInterop": true,
     "skipLibCheck": false,
     "noEmit": true,
     "types": []
@@ -65,6 +71,10 @@ cat > tsconfig.json <<'EOF'
   "files": ["app.tsx"]
 }
 EOF
+}
+write_tsconfig bundler ESNext bundler
+write_tsconfig node16 Node16 Node16
+write_tsconfig node ESNext node
 cat > app.tsx <<'EOF'
 import { TemplateEditor, TemplateProvider, CHANNELS, type ElementalContent } from "@trycourier/react-designer";
 // These lines fail (as unused directives) if the types collapse to `any`.
@@ -80,9 +90,14 @@ export const App = () => (
 EOF
 # Third-party declarations can have their own errors (monaco-editor does), so
 # only errors in the app or in react-designer's declarations fail the check.
-npx tsc -p tsconfig.json > tsc.log 2>&1 || true
-if grep -E "^(app\.tsx|node_modules/@trycourier/react-designer/)" tsc.log; then
-  echo "FAIL: type errors in the app or in react-designer's declarations"
-  exit 1
-fi
-echo "PASS: react-designer declarations type-check with skipLibCheck: false"
+failed=0
+for resolution in bundler node16 node; do
+  npx tsc -p "tsconfig.$resolution.json" > "tsc.$resolution.log" 2>&1 || true
+  if grep -E "^(app\.tsx|node_modules/@trycourier/react-designer/)" "tsc.$resolution.log"; then
+    echo "FAIL ($resolution): type errors in the app or in react-designer's declarations"
+    failed=1
+  else
+    echo "PASS ($resolution): react-designer declarations type-check with skipLibCheck: false"
+  fi
+done
+exit "$failed"
