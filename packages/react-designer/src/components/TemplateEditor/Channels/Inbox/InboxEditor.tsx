@@ -85,7 +85,11 @@ export const InboxEditor = ({
   // The host draws the real Inbox and its own frame; a bezel around it would double up.
   if (hostPreview) {
     return (
-      <div data-issue-gutter-edge="" className="courier-inbox-host">
+      <div
+        data-issue-gutter-edge=""
+        // Full width so a host frame can size itself to the pane; narrower content stays centred.
+        className="courier-inbox-host courier-flex courier-w-full courier-justify-center"
+      >
         {renderPreview(toInboxPreviewMessage(content))}
       </div>
     );

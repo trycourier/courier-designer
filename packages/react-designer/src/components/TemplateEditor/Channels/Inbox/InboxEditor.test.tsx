@@ -633,7 +633,7 @@ describe("InboxEditor Component", () => {
       );
 
       const host = container.firstChild as HTMLElement;
-      expect(host).toHaveClass("courier-inbox-host");
+      expect(host).toHaveClass("courier-inbox-host", "courier-w-full", "courier-justify-center");
       expect(host).toHaveAttribute("data-issue-gutter-edge");
       expect(container.querySelector(".courier-inbox-panel")).toBeNull();
       expect(host.firstChild).toBe(screen.getByTestId("host-inbox"));
