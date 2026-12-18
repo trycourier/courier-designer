@@ -91,3 +91,23 @@ export const fixDeclarations = (distDir, { skip = [] } = {}) => {
   }
   return { files: files.length, rewritten };
 };
+
+/**
+ * Copies every .d.ts under distDir into destDir, keeping the tree. Used for dist/cjs, whose
+ * package.json scopes the copies as CommonJS declarations for `require` consumers.
+ * @param {string} distDir
+ * @param {string} destDir directory under distDir to copy into
+ * @param {{ skip?: string[] }} [options] directories under distDir not to copy
+ * @returns {number} files copied
+ */
+export const copyDeclarations = (distDir, destDir, { skip = [] } = {}) => {
+  const root = path.resolve(distDir);
+  const dest = path.resolve(root, destDir);
+  const files = listDeclarations(root, [dest, ...skip.map((dir) => path.resolve(root, dir))]);
+  for (const file of files) {
+    const target = path.join(dest, path.relative(root, file));
+    fs.mkdirSync(path.dirname(target), { recursive: true });
+    fs.copyFileSync(file, target);
+  }
+  return files.length;
+};

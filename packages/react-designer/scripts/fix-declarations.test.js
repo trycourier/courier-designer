@@ -2,7 +2,7 @@ import { afterEach, beforeEach, describe, expect, it } from "vitest";
 import fs from "fs";
 import os from "os";
 import path from "path";
-import { fixDeclarations } from "./fix-declarations.js";
+import { copyDeclarations, fixDeclarations } from "./fix-declarations.js";
 
 let dist;
 const write = (file, contents) => {
@@ -83,5 +83,21 @@ describe("fixDeclarations", () => {
     write("index.d.ts", 'export * from "@/missing";\n');
 
     expect(() => fixDeclarations(dist)).toThrow(/index\.d\.ts: @\/missing/);
+  });
+});
+
+describe("copyDeclarations", () => {
+  it("mirrors the declaration tree into the target, skipping it and the given directories", () => {
+    write("esm/index.d.ts", "export {};\n");
+    write("cjs/stale.txt", "");
+
+    const copied = copyDeclarations(dist, "cjs", { skip: ["esm"] });
+
+    expect(copied).toBe(4);
+    expect(read("cjs/store.d.ts")).toBe(read("store.d.ts"));
+    expect(read("cjs/components/ui/Tooltip/Tooltip.d.ts")).toBe(
+      read("components/ui/Tooltip/Tooltip.d.ts")
+    );
+    expect(fs.existsSync(path.join(dist, "cjs/esm/index.d.ts"))).toBe(false);
   });
 });

@@ -4,7 +4,7 @@ import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { getCjsBuildOptions, getEsmBuildOptions } from './config/build-config.js';
 import { processCss } from './scripts/css-processor.js';
-import { fixDeclarations } from './scripts/fix-declarations.js';
+import { copyDeclarations, fixDeclarations } from './scripts/fix-declarations.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -147,6 +147,19 @@ const build = async () => {
         skip: ['esm', 'cjs'],
       });
       console.log(`✅ Declarations made portable (${rewritten} imports in ${files} files)`);
+
+      // The package is "type": "module", so without this Node parses the CommonJS
+      // build in dist/cjs as ESM and `require()` throws "module is not defined in
+      // ES module scope". The nested package.json scopes dist/cjs back to CommonJS,
+      // and a copy of the declarations there gives `require` consumers CommonJS
+      // types (exports["."].require.types) instead of ESM ones (TS1479).
+      const distDir = path.resolve(__dirname, 'dist');
+      fs.writeFileSync(
+        path.join(distDir, 'cjs', 'package.json'),
+        `${JSON.stringify({ type: 'commonjs' }, null, 2)}\n`
+      );
+      const copied = copyDeclarations(distDir, 'cjs', { skip: ['esm'] });
+      console.log(`✅ CommonJS scope written (dist/cjs/package.json, ${copied} declarations)`);
 
       if (isAnalyze) {
         const text = await esbuild.analyzeMetafile(esmResult.metafile);
