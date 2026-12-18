@@ -1227,67 +1227,76 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
           <div ref={contentRef} className="courier-flex-1 courier-grow draggable-content-wrapper">
             {children}
           </div>
-          <div
-            data-no-drag-preview
-            className={cn(
-              "courier-actions-panel courier-absolute courier-right-[-44px] courier-p-1 courier-rounded-xl courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000]",
-              dragging && "!courier-hidden"
-            )}
-          >
-            {node?.type.name !== "imageBlock" &&
-              node?.type.name !== "divider" &&
-              node?.type.name !== "spacer" &&
-              node?.type.name !== "button" &&
-              node?.type.name !== "column" &&
-              node?.type.name !== "customCode" &&
-              node?.type.name !== "jsonnet" && (
-                <>
-                  <button
-                    className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
-                    onMouseDown={(e) => {
-                      e.preventDefault();
-                      e.stopPropagation();
-                    }}
-                    onClick={(e) => {
-                      e.stopPropagation();
-                      removeFormatting();
-                    }}
-                    tabIndex={-1}
-                  >
-                    <RemoveFormattingIcon color="currentColor" />
-                  </button>
-                  <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
-                </>
+          {/* No box of its own unless a channel's CSS makes it a full-height rail the panel sticks in. */}
+          <div className="courier-actions-rail">
+            <div
+              data-no-drag-preview
+              className={cn(
+                "courier-actions-panel courier-absolute courier-right-[-44px] courier-p-1 courier-rounded-xl courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000]",
+                dragging && "!courier-hidden"
               )}
-            <button
-              className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                duplicateNode();
-              }}
-              tabIndex={-1}
             >
-              <DuplicateIcon color="currentColor" />
-            </button>
-            <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
-            <button
-              className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-red-50 courier-text-red-500 hover:courier-bg-red-100 dark:courier-bg-red-500/15 dark:courier-text-red-400 dark:hover:courier-bg-red-500/25 [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
-              onMouseDown={(e) => {
-                e.preventDefault();
-                e.stopPropagation();
-              }}
-              onClick={(e) => {
-                e.stopPropagation();
-                deleteNode();
-              }}
-              tabIndex={-1}
-            >
-              <BinIcon color="currentColor" />
-            </button>
+              {node?.type.name !== "imageBlock" &&
+                node?.type.name !== "divider" &&
+                node?.type.name !== "spacer" &&
+                node?.type.name !== "button" &&
+                node?.type.name !== "column" &&
+                node?.type.name !== "customCode" &&
+                node?.type.name !== "jsonnet" && (
+                  <>
+                    <button
+                      aria-label="Clear formatting"
+                      title="Clear formatting"
+                      className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                      onMouseDown={(e) => {
+                        e.preventDefault();
+                        e.stopPropagation();
+                      }}
+                      onClick={(e) => {
+                        e.stopPropagation();
+                        removeFormatting();
+                      }}
+                      tabIndex={-1}
+                    >
+                      <RemoveFormattingIcon color="currentColor" />
+                    </button>
+                    <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
+                  </>
+                )}
+              <button
+                aria-label="Duplicate"
+                title="Duplicate"
+                className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  duplicateNode();
+                }}
+                tabIndex={-1}
+              >
+                <DuplicateIcon color="currentColor" />
+              </button>
+              <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
+              <button
+                aria-label="Delete"
+                title="Delete"
+                className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-red-50 courier-text-red-500 hover:courier-bg-red-100 dark:courier-bg-red-500/15 dark:courier-text-red-400 dark:hover:courier-bg-red-500/25 [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                onMouseDown={(e) => {
+                  e.preventDefault();
+                  e.stopPropagation();
+                }}
+                onClick={(e) => {
+                  e.stopPropagation();
+                  deleteNode();
+                }}
+                tabIndex={-1}
+              >
+                <BinIcon color="currentColor" />
+              </button>
+            </div>
           </div>
         </div>
 
