@@ -19,7 +19,7 @@ import type { z } from "zod";
 import { useNodeAttributes } from "@/components/hooks";
 import { FormHeader } from "@/components/ui/FormHeader";
 import { SettingsSectionTitle } from "@/components/ui/SettingsRow";
-import { VariableTextarea } from "@/components/ui/VariableEditor";
+import { VariableTextarea, VariableInput } from "@/components/ui/VariableEditor";
 import { defaultButtonProps } from "@/components/extensions/Button/Button";
 import { buttonSchema } from "@/components/extensions/Button/Button.types";
 import {
@@ -166,7 +166,7 @@ export const SlackButtonForm = ({
           render={({ field }) => (
             <FormItem data-issue-field={ISSUE_FIELD.href}>
               <FormControl>
-                <VariableTextarea
+                <VariableInput
                   value={field.value}
                   onChange={(value) => {
                     setFormUpdating(true);

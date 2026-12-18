@@ -29,7 +29,7 @@ import { Tooltip } from "@/components/ui/Tooltip";
 import { useNodeAttributes } from "../../hooks";
 import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
-import { VariableTextarea } from "../../ui/VariableEditor";
+import { VariableTextarea, VariableInput } from "../../ui/VariableEditor";
 import { defaultButtonProps } from "./Button";
 import { buttonSchema } from "./Button.types";
 import { ButtonAlignCenterIcon, ButtonAlignLeftIcon, ButtonAlignRightIcon } from "./ButtonIcon";
@@ -212,7 +212,7 @@ export const ButtonForm = ({ element, editor, hideCloseButton = false }: ButtonF
                   defaultPrefix="https://"
                 >
                   {(inputProps) => (
-                    <VariableTextarea
+                    <VariableInput
                       value={inputProps.value}
                       onChange={inputProps.onChange}
                       placeholder="example.com"

@@ -17,7 +17,7 @@ import {
   type SelectOption,
   Switch,
 } from "@/components/ui-kit";
-import { VariableTextarea } from "@/components/ui/VariableEditor";
+import { VariableTextarea, VariableInput } from "@/components/ui/VariableEditor";
 import { useDebouncedFlush } from "@/components/TemplateEditor/hooks/useDebouncedFlush";
 import {
   INBOX_BUTTON_STYLES,
@@ -592,7 +592,7 @@ const SideBarComponent = () => {
                 <FormItem className="courier-mb-6" data-issue-field={ISSUE_FIELD.href}>
                   <FormLabel>Action URL</FormLabel>
                   <FormControl>
-                    <VariableTextarea
+                    <VariableInput
                       placeholder="https://example.com"
                       value={field.value}
                       onChange={(value) => {
@@ -673,7 +673,7 @@ const SideBarComponent = () => {
                 <FormItem className="courier-mb-4" data-issue-field={ISSUE_FIELD.secondHref}>
                   <FormLabel>Action URL</FormLabel>
                   <FormControl>
-                    <VariableTextarea
+                    <VariableInput
                       placeholder="https://example.com"
                       value={field.value}
                       onChange={(value) => {

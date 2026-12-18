@@ -31,7 +31,7 @@ import { useImageUpload } from "../../../Providers/useImageUpload";
 import { SettingsRow, SettingsSectionTitle } from "../../../ui/SettingsRow";
 import { FormHeader } from "../../../ui/FormHeader";
 import { TextInput } from "../../../ui/TextInput";
-import { VariableTextarea } from "../../../ui/VariableEditor";
+import { VariableInput } from "../../../ui/VariableEditor";
 import {
   ButtonAlignCenterIcon,
   ButtonAlignLeftIcon,
@@ -413,7 +413,7 @@ export const ImageBlockForm = ({
                 data-issue-field={ISSUE_FIELD.href}
               >
                 <FormControl>
-                  <VariableTextarea
+                  <VariableInput
                     placeholder="Link"
                     value={field.value}
                     onChange={(value) => {

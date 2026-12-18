@@ -1,6 +1,6 @@
 import { Button, Divider, Label, Tabs, TabsList, TabsTrigger } from "@/components/ui-kit";
 import { FormHeader } from "@/components/ui/FormHeader";
-import { VariableInput, VariableTextarea } from "@/components/ui/VariableEditor";
+import { VariableInput } from "@/components/ui/VariableEditor";
 import {
   pendingAutoSaveAtom,
   templateEditorAtom,
@@ -82,7 +82,7 @@ const WhatsappButtonForm = ({ index }: { index: number }) => {
         <Divider className="courier-mt-6 courier-mb-4" />
         <h4 className="courier-text-sm courier-font-medium courier-mb-3">Link</h4>
         <div data-issue-field={ISSUE_FIELD.href}>
-          <VariableTextarea
+          <VariableInput
             value={action.href}
             placeholder="https://example.com"
             onChange={(value) => update({ href: value })}
