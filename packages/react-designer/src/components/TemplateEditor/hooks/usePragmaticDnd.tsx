@@ -100,6 +100,24 @@ interface DropData {
 
 type DropArgs = Parameters<NonNullable<Parameters<typeof monitorForElements>[0]["onDrop"]>>[0];
 
+/**
+ * Where typing starts in a just-dropped block: the end of the first text it holds (a
+ * paragraph's own text, a list's first item, a button's label). Null for blocks with none.
+ */
+const caretPosInDroppedNode = (node: Node, pos: number): number | null => {
+  if (node.isTextblock) return pos + 1 + node.content.size;
+  let caret: number | null = null;
+  node.descendants((child, offset) => {
+    if (caret !== null) return false;
+    if (child.isTextblock) {
+      caret = pos + 1 + offset + 1 + child.content.size;
+      return false;
+    }
+    return true;
+  });
+  return caret;
+};
+
 interface ColumnDropData {
   type: "column-cell";
   columnId: string;
@@ -453,9 +471,11 @@ export const usePragmaticDnd = ({
         const insertedId = contentToInsert.attrs.id as string;
 
         let foundNode: Node | null = null;
-        activeEditor.state.doc.descendants((node) => {
+        let foundPos = -1;
+        activeEditor.state.doc.descendants((node, pos) => {
           if (node.attrs.id === insertedId) {
             foundNode = node;
+            foundPos = pos;
             return false; // Stop traversal
           }
           return true;
@@ -464,6 +484,11 @@ export const usePragmaticDnd = ({
         const insertedNode = foundNode as Node | null;
         if (insertedNode) {
           setSelectedNode(insertedNode);
+          const caret = caretPosInDroppedNode(insertedNode, foundPos);
+          if (caret !== null) {
+            activeEditor.commands.setTextSelection(caret);
+            activeEditor.view.focus();
+          }
         }
       }
 
@@ -577,10 +602,10 @@ export const usePragmaticDnd = ({
             if (nodeAtPos && nodeAtPos.type.name === insertedNodeType) {
               setSelectedNode(nodeAtPos);
 
-              // For text-type nodes, place the caret inside the node and focus the editor
-              // This matches the behavior in createOrDuplicateNode for programmatic insertion
-              if (insertedNodeType === "paragraph" || insertedNodeType === "heading") {
-                editorRef.commands.setTextSelection(insertPosition + 1);
+              // Ready to type in any block that holds text, not just paragraphs and headings.
+              const caret = caretPosInDroppedNode(nodeAtPos, insertPosition);
+              if (caret !== null) {
+                editorRef.commands.setTextSelection(caret);
                 editorRef.view.focus();
               }
             }

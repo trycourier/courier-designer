@@ -40,6 +40,9 @@ export const DragPreviewCard = ({ type }: { type: string }) => {
     <div
       className="courier-drag-preview-card courier-inline-flex courier-items-center courier-gap-2 courier-rounded-xl courier-border courier-border-solid courier-border-neutral-200 courier-bg-white courier-py-2 courier-pl-2 courier-pr-4 courier-text-neutral-900 courier-shadow-lg"
       data-drag-type={type}
+      // Its own compositing layer: Chrome otherwise snapshots the card onto an opaque
+      // box, showing square white corners behind the rounded ones.
+      style={{ transform: "translateZ(0)" }}
     >
       <GripVertical className="courier-h-4 courier-w-4 courier-shrink-0 courier-text-neutral-400" />
       <Block draggable />

@@ -40,6 +40,7 @@ export {
   EmailEditorMain,
   type EmailEditorProps,
   type InboxEditorProps,
+  type InboxPreviewMessage,
   type MSTeamsEditorProps,
   type PushEditorProps,
   type SlackEditorProps,

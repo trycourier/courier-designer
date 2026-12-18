@@ -72,7 +72,7 @@ export const MSTeamsLayout = ({
             </div>
             {!readOnly && (
               <EditorSidebar>
-                <div className="courier-p-1 courier-h-full">
+                <div className="courier-py-1 courier-h-full">
                   <MSTeamsSideBarItemDetails
                     element={props.selectedNode}
                     editor={props.msteamsEditor}

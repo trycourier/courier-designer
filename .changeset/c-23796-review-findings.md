@@ -10,3 +10,10 @@ Template designer fixes:
 - The drag preview is styled for hosts that use `styles.scoped.css`.
 - Edge auto-scroll keeps working after the canvas unmounts in the middle of a drag.
 - With several editors on the page, revealing an issue focuses the field in the editor that revealed it.
+- Block action buttons (clear formatting, duplicate, delete) have tooltips, and duplicate uses a copy-with-plus icon so it no longer reads as copy.
+- Dropping any block that holds text (a list, a button, a blockquote) puts the cursor in its text, as text and heading blocks already did.
+- The drag preview no longer shows square corners behind its rounded card in Chrome.
+- An empty text block in an editable canvas shows a dashed outline that turns to the focus colour on hover, so every channel shows where to type.
+- The built-in subject field takes the ui-kit input look with a focus ring.
+- The In-App preview header drops its filter and expand icons, and `InboxEditor` takes an optional `renderPreview` that, while read-only, renders the message (title, body, actions) in place of the built-in preview, so a host can show it in its real Inbox component.
+- The Email, Slack and MS Teams side panels drop their inner wrapper's horizontal padding, so panel content ends on the sidebar's own 12px keyline in every channel.

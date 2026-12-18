@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import React from "react";
 import type { Editor } from "@tiptap/react";
@@ -63,6 +63,15 @@ vi.mock("@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge", () => ({
     allowedEdges,
   })),
   extractClosestEdge: vi.fn(() => null),
+}));
+
+const tippyProps = vi.hoisted(() => ({ current: [] as Record<string, unknown>[] }));
+
+vi.mock("@tippyjs/react", () => ({
+  default: (props: Record<string, unknown>) => {
+    tippyProps.current.push(props);
+    return null;
+  },
 }));
 
 vi.mock("@tiptap/react", () => ({
@@ -147,6 +156,26 @@ describe("SortableItemWrapper drop rules", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  describe("block actions", () => {
+    /** What the tooltip anchored on this button says. */
+    const tooltipOf = (button: HTMLElement) => {
+      const props = tippyProps.current.find((p) =>
+        (p.reference as HTMLElement | null)?.contains(button)
+      );
+      const renderTooltip = props?.render as ((attrs: object) => React.ReactElement) | undefined;
+      return renderTooltip ? render(renderTooltip({})).container.textContent : null;
+    };
+
+    it.each(["Clear formatting", "Duplicate", "Delete"])(
+      "labels the %s button with a tooltip",
+      (name) => {
+        tippyProps.current = [];
+        mount();
+        expect(tooltipOf(screen.getByRole("button", { name, hidden: true }))).toBe(name);
+      }
+    );
   });
 
   describe("sidebarTypes", () => {

@@ -1,9 +1,12 @@
 import { BubbleTextMenu } from "@/components/ui/TextMenu/BubbleTextMenu";
-import { cn } from "@/lib/utils";
+import { cn, convertTiptapToElemental, type TiptapDoc } from "@/lib/utils";
 import { EditorProvider } from "@tiptap/react";
 import type { Editor } from "@tiptap/core";
 import { useCallback } from "react";
-import { ExpandIcon, InboxIcon, MoreMenuIcon } from "../../../ui-kit/Icon";
+import { InboxIcon, MoreMenuIcon } from "../../../ui-kit/Icon";
+// From the module rather than the barrel, as Inbox.tsx does: the helper is pure.
+import { extractPlainTextFromNode } from "@/lib/utils/getTitle/preserveStorageFormat";
+import type { ElementalNode } from "@/types/elemental.types";
 import type { InboxRenderProps } from "./Inbox";
 import { InboxConfig, InboxEditorContent, defaultInboxContent } from "./Inbox";
 import { ReadOnlyEditorContent } from "../../ReadOnlyEditorContent";
@@ -11,24 +14,38 @@ import { type VariableViewMode } from "../../store";
 import { VariableViewModeSync } from "../../VariableViewModeSync";
 import { setVariableViewMode } from "@/components/extensions/Variable";
 
+/** The message the In-App channel sends for the content on the canvas. */
+export interface InboxPreviewMessage {
+  title: string;
+  body: string;
+  actions: { content: string; href: string }[];
+}
+
 export interface InboxEditorProps extends InboxRenderProps {
   readOnly?: boolean;
   variableViewMode?: VariableViewMode;
   /** `large` is the design-size Inbox (600px), as the phone frames have. */
   size?: "default" | "large";
+  /**
+   * Read-only only: renders the message in place of the built-in preview, so a host can
+   * show it in its real Inbox component. Editing always uses the canvas.
+   */
+  renderPreview?: (message: InboxPreviewMessage) => React.ReactNode;
 }
 
-// The Inbox header's filter glyph (three bars, shortest last).
-const FilterIcon = () => (
-  <svg width="24" height="24" viewBox="0 0 24 24" fill="none" aria-hidden="true">
-    <path
-      d="M3 6h18M6 12h12M10 18h4"
-      stroke="currentColor"
-      strokeWidth="1.75"
-      strokeLinecap="round"
-    />
-  </svg>
-);
+export const toInboxPreviewMessage = (content: TiptapDoc): InboxPreviewMessage => {
+  const elements = convertTiptapToElemental(content) ?? [];
+  const texts = elements.filter((el) => el.type === "text");
+  const text = (el: ElementalNode | undefined, markdown = false) =>
+    el ? extractPlainTextFromNode(el, { flagsAsMarkdown: markdown }).trim() : "";
+  return {
+    title: text(texts[0]),
+    body: text(texts[1], true),
+    actions: elements.flatMap((el) =>
+      el.type === "action" ? [{ content: el.content ?? "", href: el.href ?? "" }] : []
+    ),
+  };
+};
 
 export const InboxEditor = ({
   content,
@@ -39,6 +56,7 @@ export const InboxEditor = ({
   readOnly = false,
   variableViewMode = "show-variables",
   size = "default",
+  renderPreview,
 }: InboxEditorProps) => {
   const handleCreate = useCallback(
     ({ editor }: { editor: Editor }) => {
@@ -60,6 +78,7 @@ export const InboxEditor = ({
       };
 
   const large = size === "large";
+  const hostPreview = readOnly && renderPreview;
 
   return (
     <div
@@ -81,16 +100,14 @@ export const InboxEditor = ({
             }
       }
     >
-      {large ? (
+      {hostPreview ? (
+        renderPreview(toInboxPreviewMessage(content))
+      ) : large ? (
         <div className="courier-flex courier-shrink-0 courier-items-center courier-justify-between courier-px-8 courier-py-6 courier-text-muted-foreground">
           <span className="courier-text-[30px] courier-leading-10 courier-font-medium courier-tracking-[-0.8px]">
             In-App
           </span>
-          <div className="courier-flex courier-items-center courier-gap-5">
-            <FilterIcon />
-            <ExpandIcon color="currentColor" width={21} height={21} viewBox="0 0 16 16" />
-            <MoreMenuIcon width={21} height={24} viewBox="0 0 14 16" />
-          </div>
+          <MoreMenuIcon width={21} height={24} viewBox="0 0 14 16" />
         </div>
       ) : (
         <div className="courier-my-3 courier-mx-5 courier-flex courier-items-center courier-gap-2 courier-justify-between courier-text-muted-foreground">
@@ -106,26 +123,28 @@ export const InboxEditor = ({
           </div>
         </div>
       )}
-      <EditorProvider
-        content={content}
-        extensions={extensions}
-        {...editModeProps}
-        onCreate={handleCreate}
-        editorContainerProps={{
-          className: cn("courier-inbox-editor"),
-        }}
-        immediatelyRender={false}
-      >
-        <VariableViewModeSync variableViewMode={variableViewMode} />
-        {readOnly ? (
-          <ReadOnlyEditorContent value={content} defaultValue={defaultInboxContent} />
-        ) : (
-          <>
-            <InboxEditorContent value={content} />
-            <BubbleTextMenu config={InboxConfig} />
-          </>
-        )}
-      </EditorProvider>
+      {!hostPreview && (
+        <EditorProvider
+          content={content}
+          extensions={extensions}
+          {...editModeProps}
+          onCreate={handleCreate}
+          editorContainerProps={{
+            className: cn("courier-inbox-editor"),
+          }}
+          immediatelyRender={false}
+        >
+          <VariableViewModeSync variableViewMode={variableViewMode} />
+          {readOnly ? (
+            <ReadOnlyEditorContent value={content} defaultValue={defaultInboxContent} />
+          ) : (
+            <>
+              <InboxEditorContent value={content} />
+              <BubbleTextMenu config={InboxConfig} />
+            </>
+          )}
+        </EditorProvider>
+      )}
     </div>
   );
 };

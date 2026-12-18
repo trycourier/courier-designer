@@ -894,6 +894,9 @@ describe("usePragmaticDnd", () => {
       },
     });
 
+    // Text each inserted textblock starts with: a button carries its "Button" label.
+    const TEXT_NODE_SIZES: Record<string, number> = { paragraph: 0, heading: 0, button: 6 };
+
     // Creates a mock editor that supports the full handleDrop code path
     const createDropTestEditor = (insertedNodeType: string) => {
       const mockSetTextSelection = vi.fn();
@@ -915,9 +918,18 @@ describe("usePragmaticDnd", () => {
             };
           }
           if (pos === 5) {
+            const ownText = TEXT_NODE_SIZES[insertedNodeType];
             return {
               type: { name: insertedNodeType },
               attrs: { id: "new-node" },
+              isTextblock: ownText !== undefined,
+              content: { size: ownText ?? 0 },
+              // A list: listItem at offset 0, its empty paragraph at offset 1.
+              descendants: (cb: (child: unknown, offset: number) => boolean | void) => {
+                if (insertedNodeType !== "list") return;
+                if (cb({ isTextblock: false }, 0) === false) return;
+                cb({ isTextblock: true, content: { size: 0 } }, 1);
+              },
             };
           }
           return null;
@@ -1111,6 +1123,43 @@ describe("usePragmaticDnd", () => {
       expect(mockSetTextSelection).toHaveBeenCalledWith(6);
       expect(mockViewFocus).toHaveBeenCalled();
     });
+
+    it.each([
+      ["list", "list", 8], // inside the first item's paragraph: 5 + list + item + paragraph
+      ["button", "button", 12], // after the 6-character label
+    ] as const)(
+      "places the caret in a dropped %s block's text and focuses the editor",
+      (dragType, nodeType, caret) => {
+        vi.useFakeTimers();
+        const {
+          editor: dropEditor,
+          mockSetTextSelection,
+          mockViewFocus,
+        } = createDropTestEditor(nodeType);
+
+        renderHook(
+          () =>
+            usePragmaticDnd({
+              items: { Sidebar: [dragType], Editor: ["existing-heading"] },
+              setItems: vi.fn(),
+              editor: dropEditor as unknown as Editor,
+            }),
+          {
+            wrapper: ({ children }) => <Provider store={createStore()}>{children}</Provider>,
+          }
+        );
+
+        act(() => {
+          getOnDrop()(createSidebarDropEvent(dragType));
+        });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+
+        expect(mockSetTextSelection).toHaveBeenCalledWith(caret);
+        expect(mockViewFocus).toHaveBeenCalled();
+      }
+    );
 
     it("should NOT place caret for non-text nodes like image after sidebar drop", () => {
       vi.useFakeTimers();

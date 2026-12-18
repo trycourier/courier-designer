@@ -1297,6 +1297,18 @@
   @apply courier-mx-6 courier-text-xs courier-font-medium courier-text-muted-foreground;
 }
 
+/* An empty text block in an editable canvas reads as a field you can type in, in every
+   channel: a dashed outline that turns to the focus colour on hover. A selected block
+   drops it, since its own frame already shows (the class sits on both the node view and
+   its wrapper, hence the :has). */
+.ProseMirror[contenteditable="true"] .is-empty:not(.selected-element, :has(.selected-element)) :is(p, h1, h2, h3) {
+  @apply courier-cursor-text courier-rounded courier-outline-dashed courier-outline-1 courier-outline-offset-2 courier-outline-neutral-300 dark:courier-outline-neutral-600;
+}
+
+.ProseMirror[contenteditable="true"] .is-empty:not(.selected-element, :has(.selected-element)):hover :is(p, h1, h2, h3) {
+  @apply courier-outline-ring;
+}
+
 /* The empty bubble's prompt (Figma). A pseudo-element, so it never reaches the content. */
 .courier-sms-editor .ProseMirror > .react-renderer.node-paragraph .is-empty p::after {
   content: "Write message...";

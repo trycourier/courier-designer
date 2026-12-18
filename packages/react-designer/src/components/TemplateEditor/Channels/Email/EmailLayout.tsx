@@ -193,7 +193,8 @@ export const EmailLayout = ({
                     } as React.ChangeEvent<HTMLInputElement>)
                   }
                   onFocus={() => setSelectedNode(null)}
-                  className="!courier-bg-background courier-text-sm courier-flex-1 courier-min-w-0"
+                  // The ui-kit Input's look, plus a focus ring, so it reads as a field.
+                  className="!courier-bg-secondary courier-rounded-lg courier-px-2 courier-text-sm courier-flex-1 courier-min-w-0 focus-within:courier-ring-2 focus-within:courier-ring-ring"
                   placeholder="Write subject..."
                   data-testid="email-subject-input"
                   readOnly={effectiveReadOnly}
@@ -288,7 +289,7 @@ export const EmailLayout = ({
             </div>
             {!effectiveReadOnly && (
               <EditorSidebar previewMode={previewMode}>
-                <div className="courier-p-1 courier-h-full">
+                <div className="courier-py-1 courier-h-full">
                   {selectedNode ? (
                     <SideBarItemDetails element={selectedNode} editor={templateEditor} />
                   ) : (

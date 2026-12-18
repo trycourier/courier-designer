@@ -21,6 +21,11 @@ describe("DragPreviewCard", () => {
     expect(card.querySelectorAll("svg").length).toBeGreaterThanOrEqual(2);
   });
 
+  it("draws on its own layer, so the drag image keeps the rounded corners", () => {
+    const { container } = render(<DragPreviewCard type="heading" />);
+    expect((container.firstChild as HTMLElement).style.transform).toBe("translateZ(0)");
+  });
+
   it("falls back to Text for a type it doesn't know", () => {
     render(<DragPreviewCard type="mystery" />);
     expect(screen.getByText("Text")).toBeInTheDocument();

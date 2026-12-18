@@ -583,5 +583,44 @@ describe("InboxEditor Component", () => {
       expect(screen.getByText("In-App")).toBeInTheDocument();
       expect(screen.queryByText("Inbox")).not.toBeInTheDocument();
     });
+
+    it("keeps only the overflow menu in its header", () => {
+      render(<InboxEditor {...defaultProps} size="large" />);
+
+      expect(screen.queryByTestId("expand-icon")).not.toBeInTheDocument();
+      expect(screen.getByTestId("more-menu-icon")).toBeInTheDocument();
+    });
+  });
+
+  describe("Host preview", () => {
+    beforeEach(() => {
+      (convertTiptapToElemental as Mock).mockReturnValue([
+        { type: "text", content: "Order shipped\n", text_style: "h2" },
+        { type: "text", content: "It arrives **Friday**." },
+        { type: "action", content: "Track", href: "https://example.com/track" },
+      ]);
+    });
+
+    it("hands the read-only message to renderPreview in place of the canvas", () => {
+      const renderPreview = vi.fn(() => <div data-testid="host-inbox" />);
+      render(<InboxEditor {...defaultProps} readOnly renderPreview={renderPreview} />);
+
+      expect(renderPreview).toHaveBeenCalledWith({
+        title: "Order shipped",
+        body: "It arrives **Friday**.",
+        actions: [{ content: "Track", href: "https://example.com/track" }],
+      });
+      expect(screen.getByTestId("host-inbox")).toBeInTheDocument();
+      expect(screen.queryByTestId("editor-provider")).not.toBeInTheDocument();
+      expect(screen.queryByText("In-App")).not.toBeInTheDocument();
+    });
+
+    it("keeps the editable canvas while editing", () => {
+      const renderPreview = vi.fn(() => <div data-testid="host-inbox" />);
+      render(<InboxEditor {...defaultProps} renderPreview={renderPreview} />);
+
+      expect(renderPreview).not.toHaveBeenCalled();
+      expect(screen.getByTestId("inbox-editor-content")).toBeInTheDocument();
+    });
   });
 });
