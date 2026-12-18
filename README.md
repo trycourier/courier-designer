@@ -28,9 +28,9 @@ This monorepo uses a layered architecture:
 
 2. **Framework Adapters** (`vue-designer`)
 
-   - Provides framework-specific implementations
-   - Wraps the core React implementation for use in Vue
-   - Maintains framework-specific APIs and conventions
+   - **Not maintained and not published.** `@trycourier/vue-designer` is a private workspace package kept for reference only.
+   - It wraps an `Editor` export that `@trycourier/react-designer` no longer has (the designer is now `TemplateEditor` inside a `TemplateProvider`), so it builds but fails as soon as it renders (`Editor` is `undefined`).
+   - To use the designer from Vue, mount `TemplateProvider` and `TemplateEditor` from `@trycourier/react-designer` with React yourself.
 
 3. **Development Tools** (`editor-dev`)
    - Provides development environment
