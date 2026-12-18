@@ -4,6 +4,7 @@ import { dirname } from 'path';
 import { fileURLToPath } from 'url';
 import { getCjsBuildOptions, getEsmBuildOptions } from './config/build-config.js';
 import { processCss } from './scripts/css-processor.js';
+import { fixDeclarations } from './scripts/fix-declarations.js';
 import fs from 'fs';
 import path from 'path';
 
@@ -140,6 +141,12 @@ const build = async () => {
 
       assertExternalsAreDeclared([esmResult, cjsResult]);
       console.log("✅ Bundle imports only declared dependencies");
+
+      // Runs last: tsc and the d.ts plugin have both written dist/**/*.d.ts by now.
+      const { files, rewritten } = fixDeclarations(path.resolve(__dirname, 'dist'), {
+        skip: ['esm', 'cjs'],
+      });
+      console.log(`✅ Declarations made portable (${rewritten} imports in ${files} files)`);
 
       if (isAnalyze) {
         const text = await esbuild.analyzeMetafile(esmResult.metafile);
