@@ -43,6 +43,10 @@ const getExternalDeps = () => {
     // Add tippy.js dependencies
     deps.push('@tippyjs/react');
     deps.push('@tippyjs/react/headless');
+    // ProseMirror stays external so a stray `prosemirror-*` import is never bundled
+    // as a second copy (ProseMirror breaks with two). Source imports it through
+    // `@tiptap/pm/*`; assertExternalsAreDeclared() fails the build if a bare
+    // `prosemirror-*` import reaches the output, since consumers can't resolve it.
     deps.push('prosemirror-model');
     deps.push('prosemirror-state');
     deps.push('prosemirror-transform');
@@ -70,6 +74,36 @@ const getExternalDeps = () => {
     console.error("Error parsing package.json:", error);
     // Fallback to essential externals if package.json can't be read
     return ['react', 'react-dom', '@tippyjs/react', '@tippyjs/react/headless'];
+  }
+};
+
+// Every bare import left in the bundle must resolve from the consumer's install,
+// which only holds our dependencies and peerDependencies. Anything else works in
+// this monorepo through hoisting and fails under pnpm, Yarn PnP or a clean npm tree.
+const assertExternalsAreDeclared = (results) => {
+  const packageJson = JSON.parse(fs.readFileSync(path.resolve(__dirname, 'package.json'), 'utf8'));
+  const declared = new Set([
+    ...Object.keys(packageJson.dependencies || {}),
+    ...Object.keys(packageJson.peerDependencies || {}),
+  ]);
+  const packageName = (specifier) =>
+    specifier.startsWith('@') ? specifier.split('/').slice(0, 2).join('/') : specifier.split('/')[0];
+
+  const undeclared = new Set();
+  for (const result of results) {
+    for (const output of Object.values(result.metafile.outputs)) {
+      for (const { path: specifier, external } of output.imports) {
+        if (!external || specifier.startsWith('.') || specifier.startsWith('/')) continue;
+        if (specifier.startsWith('node:') || specifier.endsWith('.css')) continue;
+        if (!declared.has(packageName(specifier))) undeclared.add(specifier);
+      }
+    }
+  }
+  if (undeclared.size > 0) {
+    throw new Error(
+      `The bundle imports packages that are not in dependencies or peerDependencies: ${[...undeclared].sort().join(', ')}. ` +
+        'Declare them, or import ProseMirror through @tiptap/pm/*.'
+    );
   }
 };
 
@@ -103,6 +137,9 @@ const build = async () => {
 
       const cjsResult = await esbuild.build(cjsBuildOptions);
       console.log("✅ CJS build completed");
+
+      assertExternalsAreDeclared([esmResult, cjsResult]);
+      console.log("✅ Bundle imports only declared dependencies");
 
       if (isAnalyze) {
         const text = await esbuild.analyzeMetafile(esmResult.metafile);

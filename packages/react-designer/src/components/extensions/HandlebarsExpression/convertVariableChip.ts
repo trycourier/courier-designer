@@ -1,6 +1,6 @@
 import { classifyExpression } from "@/lib/utils/handlebars/classifyExpression";
 import type { Editor } from "@tiptap/core";
-import { TextSelection } from "prosemirror-state";
+import { TextSelection } from "@tiptap/pm/state";
 
 /**
  * Sigils that make a variable chip the wrong node the moment they are typed.

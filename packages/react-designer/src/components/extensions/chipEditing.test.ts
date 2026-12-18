@@ -1,6 +1,6 @@
 import type { Editor } from "@tiptap/core";
-import type { NodeType } from "prosemirror-model";
-import { NodeSelection, TextSelection } from "prosemirror-state";
+import type { NodeType } from "@tiptap/pm/model";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import { describe, expect, it, vi } from "vitest";
 import { autoEditAttribute, CHIP_NODE_PRIORITY, enterOpensChip } from "./chipEditing";
 
