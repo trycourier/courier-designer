@@ -321,9 +321,25 @@ describe("useChannels", () => {
         isTemplateLoading: false,
       });
 
-      renderHook(() => useChannels({ channels: ["email", "sms"] }));
+      renderHook(() => useChannels({ channels: ["email", "sms"], rendersTabs: true }));
 
       expect(mockSetEnabledChannels).toHaveBeenLastCalledWith(["email"]);
+    });
+
+    it("leaves the shared channel list alone when it doesn't draw the tabs", () => {
+      setMockState({
+        templateContent: {
+          version: "2022-01-01",
+          elements: [{ type: "channel", channel: "email", elements: [] }],
+        },
+        channel: "email",
+        isTemplateLoading: false,
+      });
+
+      // e.g. a settings panel listing every channel, beside the designer's own tabs.
+      renderHook(() => useChannels({ channels: ["email", "sms", "whatsapp"] }));
+
+      expect(mockSetEnabledChannels).not.toHaveBeenCalled();
     });
   });
 

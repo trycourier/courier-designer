@@ -22,3 +22,4 @@ Template designer fixes:
 - A host-rendered In-App preview spans the preview pane instead of the 400px panel width.
 - Link fields (button, image, In-App action, Slack and Teams button, WhatsApp button) are single-line inputs, so a long URL scrolls sideways instead of wrapping.
 - The In-App canvas header uses the Inbox tray icon the Inbox component draws beside its feed title.
+- `useChannels` takes `rendersTabs`: only the instance that draws the channel tabs sets which channels an issue can reveal, so another `useChannels` with a longer list (a settings panel) no longer lets a reveal switch to a channel without a tab.

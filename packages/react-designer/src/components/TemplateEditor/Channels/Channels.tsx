@@ -56,6 +56,7 @@ export const Channels = ({
     useChannels({
       channels: channelsProp,
       routing,
+      rendersTabs: true,
     });
 
   useEffect(() => {

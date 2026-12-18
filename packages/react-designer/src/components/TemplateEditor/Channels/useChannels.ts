@@ -58,10 +58,13 @@ const resolveChannels = (routing?: MessageRouting, channelsProp?: ChannelType[])
 export const useChannels = ({
   channels = ["email"],
   routing,
+  rendersTabs = false,
 }: {
   /** @deprecated Use routing.channels instead. Will be removed in a future version. */
   channels?: ChannelType[];
   routing?: TemplateEditorProps["routing"];
+  /** Set on the one instance that draws the channel tabs; revealing an issue only switches to those. */
+  rendersTabs?: boolean;
 }): {
   enabledChannels: Channel[];
   disabledChannels: Channel[];
@@ -83,8 +86,9 @@ export const useChannels = ({
 
   // An issue's reveal may only switch to a channel with a tab.
   useEffect(() => {
+    if (!rendersTabs) return;
     publishEnabledChannels(enabledChannels.map((c) => c.value));
-  }, [enabledChannels, publishEnabledChannels]);
+  }, [enabledChannels, publishEnabledChannels, rendersTabs]);
 
   // Wrap setChannel to clear cross-channel state synchronously on channel switch,
   // preventing stale sidebar forms from the previous channel.
