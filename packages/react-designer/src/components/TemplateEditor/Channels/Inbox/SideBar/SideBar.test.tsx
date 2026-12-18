@@ -1,7 +1,10 @@
-import { INBOX_ACCENT } from "@/components/extensions/Button/inboxButtonStyle";
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { render, screen, act, fireEvent } from "@testing-library/react";
-import type { ElementalContent, ElementalNode } from "@/types/elemental.types";
+import type {
+  ElementalChannelNode,
+  ElementalContent,
+  ElementalNode,
+} from "@/types/elemental.types";
 
 // Radix Switch uses ResizeObserver internally
 globalThis.ResizeObserver = class {
@@ -108,14 +111,14 @@ vi.mock("@/components/ui/VariableEditor", () => ({
   ),
 }));
 
-const mockUpdateButtonLabelAndContent = vi.fn(() => true);
+const mockUpdateButtonLabelAndContent = vi.fn((..._args: unknown[]) => true);
 
 vi.mock("@/components/extensions/Button/buttonUtils", () => ({
   updateButtonLabelAndContent: (...args: unknown[]) => mockUpdateButtonLabelAndContent(...args),
 }));
 
 vi.mock("jotai", async () => {
-  const actual = await vi.importActual("jotai");
+  const actual = await vi.importActual<Record<string, unknown>>("jotai");
   return {
     ...actual,
     useAtom: vi.fn((atom: unknown) => {
@@ -141,7 +144,7 @@ vi.mock("jotai", async () => {
 // Mock utils
 // ---------------------------------------------------------------------------
 
-const mockConvertElementalToTiptap = vi.fn(() => ({ type: "doc", content: [] }));
+const mockConvertElementalToTiptap = vi.fn((..._args: unknown[]) => ({ type: "doc", content: [] }));
 
 vi.mock("@/lib/utils", () => ({
   convertElementalToTiptap: (...args: unknown[]) => mockConvertElementalToTiptap(...args),
@@ -385,7 +388,7 @@ describe("Inbox SideBar", () => {
       const calledWith = mockSetTemplateEditorContent.mock.calls[0][0] as ElementalContent;
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       const actions = inboxChannel?.elements?.filter((el: ElementalNode) => el.type === "action");
       expect(actions).toHaveLength(2);
     });
@@ -416,7 +419,7 @@ describe("Inbox SideBar", () => {
       const calledWith = mockSetTemplateEditorContent.mock.calls[0][0] as ElementalContent;
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       const actions = inboxChannel?.elements?.filter((el: ElementalNode) => el.type === "action");
       expect(actions).toHaveLength(1);
     });
@@ -446,7 +449,7 @@ describe("Inbox SideBar", () => {
       const calledWith = mockSetTemplateEditorContent.mock.calls[0][0] as ElementalContent;
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       const actions = inboxChannel?.elements?.filter((el: ElementalNode) => el.type === "action");
       expect(actions).toHaveLength(0);
     });
@@ -564,11 +567,12 @@ describe("Inbox SideBar", () => {
         vi.advanceTimersByTime(10);
       });
 
-      const calledWith = mockGetOrCreateInboxElement.mock.calls[0][0];
+      const calledWith = mockGetOrCreateInboxElement.mock
+        .calls[0][0] as unknown as ElementalContent;
       expect(calledWith).toHaveProperty("elements");
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       expect(inboxChannel).toBeDefined();
     });
   });
@@ -768,7 +772,7 @@ describe("Inbox SideBar", () => {
       const calledWith = mockSetTemplateEditorContent.mock.calls[0][0] as ElementalContent;
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       const actions = inboxChannel?.elements?.filter(
         (el: ElementalNode) => el.type === "action"
       ) as ElementalNode[];
@@ -809,7 +813,7 @@ describe("Inbox SideBar", () => {
       const calledWith = mockSetTemplateEditorContent.mock.calls[0][0] as ElementalContent;
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       const textElements = inboxChannel?.elements?.filter(
         (el: ElementalNode) => el.type === "text"
       );
@@ -846,7 +850,7 @@ describe("Inbox SideBar", () => {
       const calledWith = mockSetTemplateEditorContent.mock.calls[0][0] as ElementalContent;
       const inboxChannel = calledWith.elements.find(
         (el: ElementalNode) => el.type === "channel" && el.channel === "inbox"
-      );
+      ) as ElementalChannelNode | undefined;
       const actions = inboxChannel?.elements?.filter(
         (el: ElementalNode) => el.type === "action"
       ) as Array<ElementalNode & { border?: { color?: string } }>;

@@ -5,7 +5,7 @@ import type {
   SuggestionOptions,
   SuggestionProps,
 } from "@tiptap/suggestion";
-import { PluginKey } from "prosemirror-state";
+import { PluginKey } from "@tiptap/pm/state";
 import type { Instance as TippyInstance } from "tippy.js";
 import tippy from "tippy.js";
 import { MenuList } from "./MenuList";

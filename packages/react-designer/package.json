@@ -19,7 +19,7 @@
         "default": "./dist/esm/index.js"
       },
       "require": {
-        "types": "./dist/index.d.ts",
+        "types": "./dist/cjs/index.d.ts",
         "default": "./dist/cjs/index.js"
       }
     },
@@ -39,17 +39,22 @@
       "default": "./dist/chip-styles.css"
     },
     "./next": {
-      "import": "./dist/esm/index.js",
-      "require": "./dist/cjs/index.js",
-      "types": "./dist/index.d.ts"
+      "import": {
+        "types": "./dist/index.d.ts",
+        "default": "./dist/esm/index.js"
+      },
+      "require": {
+        "types": "./dist/cjs/index.d.ts",
+        "default": "./dist/cjs/index.js"
+      }
     }
   },
   "scripts": {
     "build": "pnpm run lint:src && pnpm run typecheck:src && pnpm run build-code",
     "build-code": "rm -rf dist && tsc -p tsconfig.build.json && node build.js",
     "dev": "node build.js --watch",
-    "lint": "eslint \"src/**/*.ts*\"",
-    "lint:src": "eslint \"src/**/*.ts*\" --ignore-pattern \"**/*.test.ts*\" --ignore-pattern \"**/*.spec.ts*\"",
+    "lint": "eslint \"src/**/*.{ts,tsx}\"",
+    "lint:src": "eslint \"src/**/*.{ts,tsx}\" --ignore-pattern \"**/*.test.ts*\" --ignore-pattern \"**/*.spec.ts*\"",
     "typecheck": "tsc --noEmit",
     "typecheck:src": "tsc --noEmit -p tsconfig.build.json",
     "test": "vitest run",
@@ -109,7 +114,7 @@
     "dompurify": "^3.2.4",
     "handlebars": "^4.7.10",
     "jotai": "^2.11.1",
-    "lucide-react": "^0.473.0",
+    "lucide-react": "^0.476.0",
     "monaco-editor": ">=0.40.0 <1.0.0",
     "next-themes": "^0.4.5",
     "react-hook-form": "~7.55.0",

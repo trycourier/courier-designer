@@ -30,6 +30,11 @@ jobs:
             ${{ runner.os }}-pnpm-
       - name: Install dependencies
         run: pnpm install
+      - name: Lint
+        run: pnpm lint
+      - name: Typecheck
+        # Covers the tests too; `build` only typechecks shipped source (typecheck:src).
+        run: pnpm --filter @trycourier/react-designer typecheck
       - name: Run tests with coverage
         run: pnpm --filter @trycourier/react-designer test:coverage
       - name: Upload coverage report

@@ -1,5 +1,9 @@
 {
   "extends": "./tsconfig.json",
+  "compilerOptions": {
+    // Tests use vitest's globals (vitest.config.ts sets globals: true); shipped source must not.
+    "types": ["node"]
+  },
   "exclude": [
     "node_modules",
     "dist",

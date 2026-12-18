@@ -5,7 +5,7 @@ import { Paragraph } from "@tiptap/extension-paragraph";
 import { Text } from "@tiptap/extension-text";
 import { Heading } from "@tiptap/extension-heading";
 import { Blockquote } from "@tiptap/extension-blockquote";
-import { TextSelection } from "prosemirror-state";
+import { TextSelection } from "@tiptap/pm/state";
 import { resolveSelectionFontSize } from "./useTextmenuStates";
 
 /**

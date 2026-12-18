@@ -47,6 +47,7 @@ describe("VariableChipBase", () => {
     isInvalid: false,
     onUpdateAttributes: vi.fn(),
     onDelete: vi.fn(),
+    icon: null,
   };
 
   beforeEach(() => {

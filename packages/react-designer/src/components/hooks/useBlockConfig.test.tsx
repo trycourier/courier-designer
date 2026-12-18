@@ -10,6 +10,7 @@ import {
   DEFAULT_VISIBLE_BLOCKS,
   templateEditorAtom,
 } from "../TemplateEditor/store";
+import type { VisibleBlockItem } from "../TemplateEditor/store";
 import { selectedNodeAtom } from "../ui/TextMenu/store";
 import { channelAtom } from "@/store";
 import { msteamsJsonnetTemplates } from "../extensions/Jsonnet/templates";
@@ -62,7 +63,7 @@ describe("useBlockConfig", () => {
     it("should set visible blocks with preset references", () => {
       const { result } = renderHook(() => useBlockConfig(), { wrapper });
 
-      const blocksWithPresets = [
+      const blocksWithPresets: VisibleBlockItem[] = [
         "text",
         { type: "button" as const, preset: "portal" },
         "image",

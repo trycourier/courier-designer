@@ -7,7 +7,6 @@ import type { ElementalContent } from "@/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
 import { createStore, Provider } from "jotai";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { CanvasIssueGutter, issueLocation, orderedForList, summaryTop } from "./CanvasIssueGutter";
 
@@ -150,11 +149,10 @@ describe("the order of the tooltip's entries", () => {
 
   it("puts errors before warnings, each in document order", () => {
     const entries = orderedForList([
-      { blockIndex: 0, severity: "warning", issues: [issue("warning", "w1")] },
-      { blockIndex: 1, severity: "blocking", issues: [issue("blocking", "e1")] },
+      { blockIndex: 0, issues: [issue("warning", "w1")] },
+      { blockIndex: 1, issues: [issue("blocking", "e1")] },
       {
         blockIndex: 2,
-        severity: "blocking",
         issues: [issue("blocking", "e2"), issue("warning", "w2")],
       },
     ]);

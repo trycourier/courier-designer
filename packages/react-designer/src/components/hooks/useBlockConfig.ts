@@ -115,7 +115,7 @@ export interface UseBlockConfigResult {
  *   type: 'button',
  *   key: 'portal',
  *   label: 'Go to Portal',
- *   attributes: { href: 'https://portal.example.com', content: 'Go to Portal' }
+ *   attributes: { link: 'https://portal.example.com', label: 'Go to Portal' }
  * });
  *
  * // Control which blocks appear in sidebar (including presets)
@@ -127,7 +127,7 @@ export interface UseBlockConfigResult {
  * ]);
  *
  * // Set defaults for all new buttons
- * setDefaults('button', { borderRadius: '4px', backgroundColor: '#007bff' });
+ * setDefaults('button', { borderRadius: 4, backgroundColor: '#007bff' }); // borderRadius in pixels
  *
  * // Insert a block programmatically
  * insertBlock('button', 'portal');

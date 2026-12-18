@@ -91,7 +91,7 @@ vi.mock("@/components/ui-kit", () => ({
 }));
 
 vi.mock("@/components/ui-kit/Icon", async () => {
-  const actual = await vi.importActual("@/components/ui-kit/Icon");
+  const actual = await vi.importActual<Record<string, unknown>>("@/components/ui-kit/Icon");
   return {
     ...actual,
     BorderRadiusIcon: () => <div data-testid="border-radius-icon">BorderRadiusIcon</div>,

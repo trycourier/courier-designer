@@ -103,7 +103,7 @@ describe("text menu focus", () => {
   describe("textMenuChain", () => {
     const makeEditor = () => {
       const focus = vi.fn();
-      const chain = { focus: vi.fn(() => (focus(), chain)) };
+      const chain: { focus: () => unknown } = { focus: vi.fn(() => (focus(), chain)) };
       return { editor: { chain: () => chain }, chain, focus };
     };
 

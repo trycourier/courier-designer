@@ -2,7 +2,6 @@ import { availableVariablesAtom, variableValidationAtom } from "@/components/Tem
 import { collectTemplateIssues } from "@/lib/utils/handlebars/templateIssues";
 import { render, waitFor } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { VariableChipBase } from "./VariableChipBase";
 

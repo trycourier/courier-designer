@@ -92,6 +92,7 @@ interface MockEditor {
         size: number;
         forEach: (callback: (node: MockNode, offset: number, index: number) => void) => void;
       };
+      descendants?: (callback: (node: MockNode, pos: number) => boolean | void) => void;
     };
     selection: {
       $from?: {
@@ -106,6 +107,7 @@ interface MockEditor {
         dataset: { id: string };
         getBoundingClientRect: () => { top: number; height: number };
       }>;
+      querySelector?: (selector: string) => unknown;
     };
     dispatch: () => void;
     state: {
@@ -188,7 +190,7 @@ const mockBlockDefaults = {};
 
 // Mock Jotai store
 vi.mock("jotai", async () => {
-  const actual = await vi.importActual("jotai");
+  const actual = await vi.importActual<Record<string, unknown>>("jotai");
   return {
     ...actual,
     useAtom: vi.fn((atom) => {
@@ -282,7 +284,7 @@ Object.defineProperty(global, "cancelAnimationFrame", {
 
 // Mock document.elementsFromPoint for JSDOM
 if (!document.elementsFromPoint) {
-  document.elementsFromPoint = vi.fn((x: number, y: number) => []);
+  document.elementsFromPoint = vi.fn((_x: number, _y: number) => []);
 }
 
 // Mock TipTap editor
@@ -357,7 +359,7 @@ const mockEditorInstance: MockEditor = {
           }),
         },
       ]),
-      querySelector: vi.fn((selector: string) => {
+      querySelector: vi.fn((_selector: string) => {
         // Return a mock element for any selector
         return {
           dataset: { id: "mock-element" },

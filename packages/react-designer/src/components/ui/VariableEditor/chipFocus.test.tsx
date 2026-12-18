@@ -1,6 +1,5 @@
 import { fireEvent, render, waitFor } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
-import React from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { availableVariablesAtom } from "@/components/TemplateEditor/store";
 import { VariableChipBase } from "./VariableChipBase";

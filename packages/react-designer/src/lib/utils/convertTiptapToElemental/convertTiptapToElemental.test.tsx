@@ -1009,7 +1009,8 @@ describe("convertTiptapToElemental", () => {
     ]);
 
     const result = convertTiptapToElemental(tiptap);
-    const linkEl = (result[0] as { elements: Array<Record<string, unknown>> }).elements[0];
+    const linkEl = (result[0] as unknown as { elements: Array<Record<string, unknown>> })
+      .elements[0];
     expect(linkEl).not.toHaveProperty("disable_tracking");
   });
 

@@ -1,6 +1,5 @@
 import { render, fireEvent, waitFor } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { VariableChipBase } from "./VariableChipBase";
 import { availableVariablesAtom } from "@/components/TemplateEditor/store";
@@ -15,7 +14,6 @@ function renderChip(onUpdateAttributes = vi.fn(), onDelete = vi.fn()) {
     <Provider store={store}>
       <VariableChipBase
         variableId=""
-        autoEdit
         autoEdit
         isInvalid={false}
         onUpdateAttributes={onUpdateAttributes}
@@ -174,7 +172,6 @@ describe("closing a chip with }} leaves the editor usable", () => {
       <Provider store={store}>
         <VariableChipBase
           variableId=""
-          autoEdit
           autoEdit
           isInvalid={false}
           onUpdateAttributes={vi.fn()}

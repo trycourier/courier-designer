@@ -8,7 +8,6 @@ import {
   tokenAtom,
   tenantIdAtom,
   templateIdAtom,
-  isTemplateSavingAtom,
   templateErrorAtom,
   type MessageRouting,
 } from "../store";
