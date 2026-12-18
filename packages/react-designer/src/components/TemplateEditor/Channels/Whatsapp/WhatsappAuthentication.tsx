@@ -72,7 +72,7 @@ export const WhatsappAuthenticationMessage = ({
   );
 };
 
-/** A number field that reports only whole numbers within its range; anything else stays local, flagged. */
+/** A number field that saves a whole number in range a second after typing stops; anything else stays local, flagged. */
 const BoundedNumber = ({
   value,
   min,
@@ -97,6 +97,12 @@ const BoundedNumber = ({
   const parsed = Number(text);
   const valid = /^\d+$/.test(text) && parsed >= min && parsed <= max;
 
+  useEffect(() => {
+    if (!valid || parsed === value) return;
+    const timer = setTimeout(() => onValid(parsed), 1000);
+    return () => clearTimeout(timer);
+  }, [text, value, valid, parsed, onValid]);
+
   return (
     <div className="courier-flex courier-flex-col courier-gap-1">
       <Input
@@ -107,13 +113,7 @@ const BoundedNumber = ({
         value={text}
         disabled={disabled}
         endAdornment={<span className="courier-text-xs courier-text-muted-foreground">{unit}</span>}
-        onChange={(event) => {
-          const next = event.target.value;
-          setText(next);
-          if (/^\d+$/.test(next) && Number(next) >= min && Number(next) <= max) {
-            onValid(Number(next));
-          }
-        }}
+        onChange={(event) => setText(event.target.value)}
       />
       {!valid && (
         <p className="courier-m-0 courier-text-xs courier-text-destructive">

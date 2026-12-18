@@ -998,6 +998,20 @@
 }
 
 /* An image header replaces the title line, which stays in the document but is not shown */
+/* SortableItemWrapper's actions rail adds no box unless a channel opts in (WhatsApp, below) */
+.courier-actions-rail {
+  display: contents;
+}
+
+/* A block's actions follow the scroll down a long body block instead of sitting at its middle */
+.courier-whatsapp-editor .ProseMirror > .react-renderer .courier-actions-rail {
+  @apply courier-absolute courier-top-0 courier-bottom-0 courier-right-[-44px] courier-block courier-pointer-events-none;
+
+  & > .courier-actions-panel {
+    @apply courier-sticky courier-top-2 courier-right-auto courier-pointer-events-auto;
+  }
+}
+
 .courier-whatsapp-editor.courier-whatsapp-editor-image-header
   .ProseMirror
   > .react-renderer:first-child {

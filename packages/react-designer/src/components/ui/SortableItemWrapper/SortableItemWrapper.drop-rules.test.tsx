@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { act, cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import React from "react";
 import type { Editor } from "@tiptap/react";
@@ -310,5 +310,27 @@ describe("SortableItemWrapper drop rules", () => {
 
       expect(dragConfig!.canDrag?.() ?? true).toBe(true);
     });
+  });
+});
+
+describe("SortableItemWrapper block actions", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("names each action for screen readers and hover", () => {
+    mount();
+
+    for (const name of ["Clear formatting", "Duplicate", "Delete"]) {
+      const button = screen.getByRole("button", { name });
+      expect(button).toHaveAttribute("title", name);
+    }
+  });
+
+  it("puts the actions in the rail a channel can make them stick in", () => {
+    mount();
+
+    const panel = screen.getByRole("button", { name: "Delete" }).closest(".courier-actions-panel");
+    expect(panel?.parentElement).toHaveClass("courier-actions-rail");
   });
 });

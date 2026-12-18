@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { act, fireEvent, render, screen } from "@testing-library/react";
 import { describe, expect, it, vi } from "vitest";
 import { WhatsappAuthenticationLayout } from "./WhatsappAuthentication";
 
@@ -26,7 +26,8 @@ describe("WhatsappAuthenticationLayout", () => {
     expect(message.textContent).toContain("Expires in 1 minute.");
   });
 
-  it("turns the expiry on at 10 minutes and reports only values WhatsApp accepts", () => {
+  it("turns the expiry on at 10 minutes, saves a value a second after typing stops, and never one out of range", () => {
+    vi.useFakeTimers();
     const onChange = vi.fn();
     const { rerender } = render(<WhatsappAuthenticationLayout settings={{}} onChange={onChange} />);
 
@@ -40,11 +41,19 @@ describe("WhatsappAuthenticationLayout", () => {
     const input = screen.getByLabelText("Code expiry in minutes");
 
     fireEvent.change(input, { target: { value: "91" } });
-    expect(onChange).not.toHaveBeenCalled();
     expect(screen.getByText("A whole number from 1 to 90.")).toBeTruthy();
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onChange).not.toHaveBeenCalled();
+    expect(input).toHaveValue(91);
 
+    fireEvent.change(input, { target: { value: "9" } });
     fireEvent.change(input, { target: { value: "90" } });
+    act(() => vi.advanceTimersByTime(999));
+    expect(onChange).not.toHaveBeenCalled();
+    act(() => vi.advanceTimersByTime(1));
+    expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith({ codeExpirationMinutes: 90 });
+    vi.useRealTimers();
   });
 
   it("removes the lifetime when turned off", () => {

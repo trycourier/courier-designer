@@ -670,7 +670,10 @@ export const CanvasIssueGutter = ({
     // One pill for the whole box, level with its first line and OUTSIDE the
     // scroller, so it stays put as the box scrolls.
     if (mode === "summary" && placed.length) {
-      const first = body.children[0] as HTMLElement | undefined;
+      // The first block drawn: WhatsApp hides its header line when the header is an image.
+      const first = Array.from(body.children).find(
+        (child) => getComputedStyle(child).display !== "none"
+      ) as HTMLElement | undefined;
       const lineHeight = first ? Number.parseFloat(getComputedStyle(first).lineHeight) : NaN;
       const firstLine = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : PILL_HEIGHT;
       // Where the first block sits with the box scrolled to the top. Adding

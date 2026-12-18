@@ -1,6 +1,7 @@
 import type { Node } from "@tiptap/pm/model";
 import { Extension } from "@tiptap/core";
-import { Plugin, PluginKey } from "@tiptap/pm/state";
+import { Plugin, PluginKey, TextSelection } from "@tiptap/pm/state";
+import type { EditorView } from "@tiptap/pm/view";
 
 export interface SelectionOptions {
   HTMLAttributes: Record<string, unknown>;
@@ -17,6 +18,15 @@ declare module "@tiptap/core" {
 }
 
 export const SelectionPlugin = new PluginKey("selection");
+
+// Returning true from handleClick stops ProseMirror placing the caret, and after a content reload
+// its selection sits at the end of the document, so put it where the click landed.
+const placeCaret = (view: EditorView, pos: number, event: MouseEvent) => {
+  const { state } = view;
+  if (event.shiftKey || pos < 0 || pos > state.doc.content.size) return;
+  if (state.selection.empty && state.selection.from === pos) return;
+  view.dispatch(state.tr.setSelection(TextSelection.near(state.doc.resolve(pos))));
+};
 
 export const Selection = Extension.create<SelectionOptions>({
   name: "selection",
@@ -121,7 +131,7 @@ export const Selection = Extension.create<SelectionOptions>({
       new Plugin({
         key: SelectionPlugin,
         props: {
-          handleClick: (view, _, event) => {
+          handleClick: (view, pos, event) => {
             const { state } = view;
 
             if (!this.editor.isEditable) {
@@ -186,6 +196,7 @@ export const Selection = Extension.create<SelectionOptions>({
                       }
                     }
 
+                    placeCaret(view, pos, event);
                     this.options.setSelectedNode(nodeToSelect);
                     this.editor.commands.updateSelectionState(nodeToSelect);
                     return true;
@@ -220,6 +231,7 @@ export const Selection = Extension.create<SelectionOptions>({
                   }
                 }
 
+                placeCaret(view, pos, event);
                 this.options.setSelectedNode(nodeToSelect);
                 this.editor.commands.updateSelectionState(nodeToSelect);
                 return true;
