@@ -1,7 +1,6 @@
 import { sampleDataAtom, variableValuesAtom } from "@/components/TemplateEditor/store";
 import { renderHook } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import React from "react";
 import { describe, expect, it } from "vitest";
 import { useHandlebarsPreviewData } from "./useHandlebarsPreviewData";
 

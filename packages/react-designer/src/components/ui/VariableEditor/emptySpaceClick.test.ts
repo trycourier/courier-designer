@@ -30,7 +30,7 @@ describe("clicking past the end of a single-line editor", () => {
     const { view, dispatch } = viewWith(20, 0);
     const near = vi.fn(() => "selection-at-end");
 
-    const handled = emptySpaceClickHandler({ near })(view as never, 20, {
+    const handled = emptySpaceClickHandler({ near: near as never })(view as never, 20, {
       clientX: 700,
     } as MouseEvent);
 

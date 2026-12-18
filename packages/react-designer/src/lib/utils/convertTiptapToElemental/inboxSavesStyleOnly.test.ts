@@ -67,7 +67,7 @@ describe("an Inbox action writes its style and nothing else", () => {
     (style) => {
       const [saved] = convertTiptapToElemental(
         doc([inboxAction({ actionStyle: style, ...loaded })])
-      ) as Array<Record<string, unknown>>;
+      ) as unknown as Array<Record<string, unknown>>;
 
       expect(saved.style).toBe(style);
       for (const key of FORBIDDEN) {
@@ -79,13 +79,13 @@ describe("an Inbox action writes its style and nothing else", () => {
   it("writes no key outside the allowed set, whatever the node carries", () => {
     const [saved] = convertTiptapToElemental(
       doc([inboxAction({ actionStyle: "secondary", ...loaded })])
-    ) as Array<Record<string, unknown>>;
+    ) as unknown as Array<Record<string, unknown>>;
 
     expect(Object.keys(saved).filter((k) => !ALLOWED.has(k))).toEqual([]);
   });
 
   it("defaults to the plain button when the node names no style", () => {
-    const [saved] = convertTiptapToElemental(doc([inboxAction({ ...loaded })])) as Array<
+    const [saved] = convertTiptapToElemental(doc([inboxAction({ ...loaded })])) as unknown as Array<
       Record<string, unknown>
     >;
     expect(saved.style).toBe("button");
@@ -94,7 +94,7 @@ describe("an Inbox action writes its style and nothing else", () => {
   it("still carries behavior the author set", () => {
     const [saved] = convertTiptapToElemental(
       doc([inboxAction({ actionStyle: "link", disableTracking: true, if: "data.x" })])
-    ) as Array<Record<string, unknown>>;
+    ) as unknown as Array<Record<string, unknown>>;
     expect(saved.disable_tracking).toBe(true);
     expect(saved.if).toBe("data.x");
   });
@@ -120,7 +120,7 @@ describe("a paired Inbox row writes the same way", () => {
   };
 
   it("saves both actions with a style and no color", () => {
-    const saved = convertTiptapToElemental(doc([row])) as Array<Record<string, unknown>>;
+    const saved = convertTiptapToElemental(doc([row])) as unknown as Array<Record<string, unknown>>;
 
     expect(saved).toHaveLength(2);
     expect(saved.map((a) => a.style)).toEqual(["button", "secondary"]);

@@ -21,7 +21,8 @@
     "noUnusedParameters": true,
     "noFallthroughCasesInSwitch": true,
     "types": [
-      "node"
+      "node",
+      "vitest/globals"
     ],
     "esModuleInterop": true,
     "baseUrl": ".",

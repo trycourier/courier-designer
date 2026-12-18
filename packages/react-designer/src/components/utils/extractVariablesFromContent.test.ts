@@ -157,7 +157,7 @@ describe("extractVariablesFromContent", () => {
             fr: {
               elements: [
                 {
-                  type: "text",
+                  type: "string",
                   content: "French {{var2}}",
                 },
               ],
@@ -316,11 +316,11 @@ describe("extractVariablesFromContent", () => {
     });
 
     it("should handle nodes without content", () => {
-      const elements: ElementalNode[] = [
+      const elements = [
         {
           type: "text",
         },
-      ];
+      ] as ElementalNode[];
 
       const result = extractVariablesFromContent(elements);
       expect(result).toEqual([]);

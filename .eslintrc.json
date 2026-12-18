@@ -71,6 +71,18 @@
   },
   "overrides": [
     {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      "rules": {
+        "@typescript-eslint/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "as",
+            "objectLiteralTypeAssertions": "allow"
+          }
+        ]
+      }
+    },
+    {
       "files": ["packages/react-designer/src/**/*.ts", "packages/react-designer/src/**/*.tsx"],
       "rules": {
         "no-restricted-imports": [

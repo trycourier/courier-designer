@@ -23,19 +23,19 @@ const nodeSelectionOf = (type: unknown) =>
 describe("enterOpensChip", () => {
   it("opens the chip when it is the selected node", () => {
     const { run, updateAttributes } = harness(nodeSelectionOf(CHIP_TYPE));
-    expect(run()).toBe(true);
+    expect(run({ editor: {} as Editor })).toBe(true);
     expect(updateAttributes).toHaveBeenCalledWith("chip", { autoEdit: true });
   });
 
   it("leaves Enter alone for a text selection, so the block still splits", () => {
     const { run, updateAttributes } = harness(Object.create(TextSelection.prototype));
-    expect(run()).toBe(false);
+    expect(run({ editor: {} as Editor })).toBe(false);
     expect(updateAttributes).not.toHaveBeenCalled();
   });
 
   it("leaves Enter alone when a different node type is selected", () => {
     const { run, updateAttributes } = harness(nodeSelectionOf({}));
-    expect(run()).toBe(false);
+    expect(run({ editor: {} as Editor })).toBe(false);
     expect(updateAttributes).not.toHaveBeenCalled();
   });
 });

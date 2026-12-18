@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { render, act, waitFor, screen } from "@testing-library/react";
-import { Provider, createStore, useAtomValue, useSetAtom } from "jotai";
-import React, { useRef, useEffect, useState, memo } from "react";
+import { Provider, createStore } from "jotai";
+import React, { useRef, useEffect, memo } from "react";
 import {
   templateEditorContentAtom,
   isTemplateTransitioningAtom,
@@ -102,7 +102,7 @@ describe("React Component Stability Tests", () => {
       let unmountCount = 0;
       let currentInstance = 0;
 
-      const EditorProviderSimulator = memo(({ content }: { content: unknown }) => {
+      const EditorProviderSimulator = memo((_props: { content: unknown }) => {
         const instanceRef = useRef(++currentInstance);
 
         useEffect(() => {
@@ -233,8 +233,6 @@ describe("React Component Stability Tests", () => {
 
   describe("Content Reference Stability", () => {
     it("all channels should have stable content reference after mount", async () => {
-      const results: Record<string, { changes: number; channel: string }> = {};
-
       const createTracker = (channel: string) => {
         let changeCount = 0;
         let prevContent: unknown = undefined;
@@ -446,7 +444,7 @@ describe("React Component Stability Tests", () => {
         }
       };
 
-      const CleanupTracker = ({ content }: SMSRenderProps) => {
+      const CleanupTracker = (_props: SMSRenderProps) => {
         useEffect(() => {
           return () => {
             cleanupCalled.current = true;

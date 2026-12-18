@@ -20,7 +20,7 @@ class MockDragEvent extends MouseEvent {
     this.dataTransfer = init?.dataTransfer ?? null;
   }
 }
-// @ts-expect-error - polyfill for jsdom
+// polyfill for jsdom
 globalThis.DragEvent = MockDragEvent;
 
 // Polyfill PointerEvent for jsdom

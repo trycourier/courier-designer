@@ -69,7 +69,7 @@ describe("handlebars in a button row's label", () => {
     const { expressionChips, container } = renderRow("Geraldo {{#if x}}");
 
     expect(expressionChips()).toHaveLength(1);
-    expect(expressionChips()[0].dataset.handlebarsKind).toBe("blockOpen");
+    expect((expressionChips()[0] as HTMLElement).dataset.handlebarsKind).toBe("blockOpen");
     expect(container.textContent).not.toContain("{{");
   });
 

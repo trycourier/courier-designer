@@ -1,6 +1,5 @@
 import { render } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { availableVariablesAtom, variableValidationAtom } from "@/components/TemplateEditor/store";
 import { VariableChipBase } from "./VariableChipBase";

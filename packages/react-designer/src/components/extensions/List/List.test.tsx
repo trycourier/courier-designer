@@ -80,28 +80,6 @@ const getListTypes = (editor: Editor): string[] => {
   return listTypes;
 };
 
-/**
- * Helper to count the number of list nodes at each depth level
- */
-const countListsAtDepth = (editor: Editor): Map<number, number> => {
-  const counts = new Map<number, number>();
-
-  const countLists = (node: any, depth: number) => {
-    if (node.type.name === "list") {
-      counts.set(depth, (counts.get(depth) || 0) + 1);
-    }
-    node.forEach((child: any) => {
-      countLists(child, node.type.name === "list" ? depth + 1 : depth);
-    });
-  };
-
-  editor.state.doc.forEach((node) => {
-    countLists(node, 0);
-  });
-
-  return counts;
-};
-
 describe("List Extension - Loop Attribute", () => {
   let createdEditors: Editor[] = [];
 
@@ -357,12 +335,8 @@ describe("List Extension - Keyboard Shortcuts", () => {
       const firstItemSize = list2.firstChild!.nodeSize;
       editor2.commands.setTextSelection(1 + firstItemSize + 2);
 
-      // Trigger the Tab keyboard shortcut
-      const tabShortcut = editor2.extensionManager.extensions.find((ext) => ext.name === "list")
-        ?.options?.keyboardShortcuts?.Tab;
-
       // Use the editor's keyboard shortcut handling
-      const result = editor2.view.someProp("handleKeyDown", (f) => {
+      editor2.view.someProp("handleKeyDown", (f) => {
         const event = new KeyboardEvent("keydown", { key: "Tab" });
         return f(editor2.view, event);
       });
@@ -677,13 +651,12 @@ describe("List Extension - Keyboard Shortcuts", () => {
       // After lifting, verify the item moved to parent level
       // The nested list should now have only 1 item, and parent should have 2
       let parentListItemCount = 0;
-      let nestedListExists = false;
 
       editor.state.doc.descendants((node) => {
         if (node.type.name === "list") {
           // Check if this is a top-level list
           let isTopLevel = true;
-          editor.state.doc.descendants((n, p, parent) => {
+          editor.state.doc.descendants((n, _p, parent) => {
             if (n === node && parent?.type.name === "listItem") {
               isTopLevel = false;
             }
@@ -692,8 +665,6 @@ describe("List Extension - Keyboard Shortcuts", () => {
 
           if (isTopLevel) {
             parentListItemCount = node.childCount;
-          } else {
-            nestedListExists = true;
           }
         }
         return true;
@@ -792,7 +763,6 @@ describe("List Extension - Keyboard Shortcuts", () => {
 
       // Verify initial state
       expect(getListTypes(editor).length).toBe(1);
-      const initialDoc = editor.state.doc.toJSON();
 
       // Position in the empty paragraph
       editor.commands.setTextSelection(3);

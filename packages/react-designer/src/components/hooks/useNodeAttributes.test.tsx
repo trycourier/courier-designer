@@ -4,7 +4,7 @@ import { useEffect } from "react";
 import { useNodeAttributes } from "./useNodeAttributes";
 import type { Editor } from "@tiptap/react";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
-import type { UseFormReturn } from "react-hook-form";
+import type { UseFormGetValues, UseFormReturn } from "react-hook-form";
 
 describe("useNodeAttributes", () => {
   let mockEditor: Partial<Editor>;
@@ -42,7 +42,7 @@ describe("useNodeAttributes", () => {
         command: vi.fn(() => ({
           run: vi.fn(),
         })),
-      })),
+      })) as unknown as Editor["chain"],
     };
 
     mockElement = {
@@ -54,7 +54,7 @@ describe("useNodeAttributes", () => {
     };
 
     mockForm = {
-      getValues: vi.fn(() => ({})),
+      getValues: vi.fn(() => ({})) as unknown as UseFormGetValues<any>,
       setValue: vi.fn(),
     };
   });
@@ -156,7 +156,7 @@ describe("useNodeAttributes", () => {
         },
       };
 
-      rerender({ element: newElement as ProseMirrorNode });
+      rerender({ element: newElement as unknown as ProseMirrorNode });
 
       const secondReference = result.current.updateNodeAttributes;
 
@@ -203,7 +203,7 @@ describe("useNodeAttributes", () => {
         })),
       }));
 
-      mockEditor.chain = chainMock;
+      mockEditor.chain = chainMock as unknown as Editor["chain"];
 
       // Try to update with the same attributes
       result.current.updateNodeAttributes({
@@ -229,7 +229,7 @@ describe("useNodeAttributes", () => {
       const commandMock = vi.fn(() => ({ run: runMock }));
       const chainMock = vi.fn(() => ({ command: commandMock }));
 
-      mockEditor.chain = chainMock;
+      mockEditor.chain = chainMock as unknown as Editor["chain"];
 
       // Update with different attributes
       result.current.updateNodeAttributes({ width: 50 });
@@ -256,10 +256,10 @@ describe("useNodeAttributes", () => {
         state: {
           doc: {
             descendants: vi.fn((callback) => {
-              callback(wrongTypeNode as ProseMirrorNode, 10);
+              callback(wrongTypeNode as unknown as ProseMirrorNode, 10);
               return undefined;
             }),
-            nodeAt: vi.fn(() => wrongTypeNode as ProseMirrorNode),
+            nodeAt: vi.fn(() => wrongTypeNode as unknown as ProseMirrorNode),
           } as any,
         } as any,
         on: vi.fn(),
@@ -268,7 +268,7 @@ describe("useNodeAttributes", () => {
           command: vi.fn(() => ({
             run: vi.fn(),
           })),
-        })),
+        })) as unknown as Editor["chain"],
       };
 
       const { result } = renderHook(() =>

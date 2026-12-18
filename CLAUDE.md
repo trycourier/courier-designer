@@ -26,6 +26,7 @@ For `packages/react-designer` (the core library):
 ```bash
 pnpm --filter @trycourier/react-designer build    # Build the core package
 pnpm --filter @trycourier/react-designer test     # Run vitest tests
+pnpm --filter @trycourier/react-designer typecheck # Typecheck source and tests (CI runs this)
 pnpm --filter @trycourier/react-designer test:watch    # Watch mode for tests
 pnpm --filter @trycourier/react-designer test:e2e # Run Playwright e2e tests
 pnpm --filter @trycourier/react-designer dev      # Watch mode build

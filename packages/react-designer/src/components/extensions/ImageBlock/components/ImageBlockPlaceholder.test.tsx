@@ -13,6 +13,7 @@ const props = {
   borderColor: "#000000",
   isUploading: false,
   width: 100,
+  imageNaturalWidth: 0,
 };
 
 /**

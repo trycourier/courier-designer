@@ -2,7 +2,6 @@ import { startsBlockExpression } from "@/components/extensions/HandlebarsExpress
 import { availableVariablesAtom } from "@/components/TemplateEditor/store";
 import { fireEvent, render } from "@testing-library/react";
 import { createStore, Provider } from "jotai";
-import React from "react";
 import { describe, expect, it, vi } from "vitest";
 import { VariableChipBase } from "./VariableChipBase";
 

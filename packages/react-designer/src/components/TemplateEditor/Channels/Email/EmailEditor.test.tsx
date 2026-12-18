@@ -812,7 +812,7 @@ describe("EmailEditor", () => {
   describe("Debounced Updates", () => {
     it("should debounce multiple rapid updates", async () => {
       // Set up mock editor content
-      mockEditor.getJSON.mockReturnValue({
+      (mockEditor.getJSON as Mock).mockReturnValue({
         type: "doc",
         content: [{ type: "paragraph", content: [{ type: "text", text: "test" }] }],
       });

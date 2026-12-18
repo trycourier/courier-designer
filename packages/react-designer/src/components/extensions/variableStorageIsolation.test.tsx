@@ -4,7 +4,6 @@ import { Paragraph } from "@tiptap/extension-paragraph";
 import { Text } from "@tiptap/extension-text";
 import { render, waitFor } from "@testing-library/react";
 import type { Editor as TiptapEditor } from "@tiptap/core";
-import React from "react";
 import { describe, expect, it } from "vitest";
 import { TranslationEditor } from "@/components/TranslationEditor/TranslationEditor";
 import { VariableNode } from "./Variable";
