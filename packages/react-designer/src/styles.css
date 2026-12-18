@@ -1429,31 +1429,102 @@
   }
 }
 
-/* Design-size Inbox (InboxEditor size="large"): 24px text, 2px dividers, a larger action */
-.courier-inbox-large .courier-inbox-editor {
-  @apply courier-border-y-2 courier-max-h-none courier-flex-none;
+/*
+ * Design-size Inbox (InboxEditor size="large"): the 400px panel courier-ui-inbox draws, so the
+ * canvas reads as the Inbox the host previews. Values are the kit's default light and dark
+ * themes (list item, header and popup window), measured from the rendered component.
+ */
+.courier-inbox-panel {
+  --courier-inbox-bg: #ffffff;
+  --courier-inbox-border: #e5e5e5;
+  --courier-inbox-title: #171717;
+  --courier-inbox-subtitle: #737373;
+  --courier-inbox-time: #737373;
+  --courier-inbox-unread: #2563eb;
+  --courier-inbox-shadow: 0px 8px 16px -4px #e5e5e5;
+  background-color: var(--courier-inbox-bg);
+  border-color: var(--courier-inbox-border);
+  box-shadow: var(--courier-inbox-shadow);
+  color: var(--courier-inbox-title);
+}
+.dark .courier-inbox-panel {
+  --courier-inbox-bg: #171717;
+  --courier-inbox-border: #3a3a3a;
+  --courier-inbox-title: #ffffff;
+  --courier-inbox-subtitle: #e5e5e5;
+  --courier-inbox-time: #e5e5e5;
+  /* The kit's dark popup shadow is a white glow; on a dark canvas a black one reads as lift. */
+  --courier-inbox-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
+}
+
+.courier-inbox-panel-header {
+  border-bottom: 1px solid var(--courier-inbox-border);
+  color: var(--courier-inbox-title);
+}
+
+/* The header's unread count, the kit's `unreadIndicator`. */
+.courier-inbox-panel-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--courier-inbox-unread);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.courier-inbox-panel .courier-inbox-editor {
+  @apply courier-max-h-none courier-flex-none courier-border-0;
 
   .ProseMirror {
-    @apply courier-p-8 courier-pr-24 courier-gap-0 courier-text-2xl;
+    /* The list item: 20px sides, with the time column (25px + 12px gap) kept clear on the right. */
+    padding: 12px 57px 12px 20px;
+    gap: 0;
+    position: relative;
+    word-break: normal;
+    overflow-wrap: anywhere;
 
+    /* The time stays static: the canvas has no send to age from. */
     &::before {
-      @apply courier-top-8 courier-right-8 courier-text-base;
+      content: "Now";
+      top: 12px;
+      right: 20px;
+      font-size: 12px;
+      line-height: 16.8px;
+      color: var(--courier-inbox-time);
+    }
+
+    /* The unread dot, in the list item's left padding. */
+    &::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 18px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--courier-inbox-unread);
     }
 
     & > .react-renderer {
       .node-element h2,
       .node-element p {
-        @apply courier-text-2xl courier-leading-9 courier-tracking-[-0.2px];
+        font-size: 14px;
+        line-height: 19.6px;
+        font-weight: 400;
+        letter-spacing: -0.2px;
       }
       .node-element h2 {
-        @apply courier-font-semibold;
+        color: var(--courier-inbox-title);
+      }
+      .node-element p {
+        color: var(--courier-inbox-subtitle);
+      }
+      &.node-paragraph {
+        margin-top: 4px;
       }
       &.node-buttonRow,
       &.node-inboxAction {
-        @apply courier-mt-6;
-      }
-      .courier-inbox-action {
-        @apply courier-text-2xl courier-leading-9 courier-font-semibold courier-px-5 courier-py-2.5 courier-rounded-xl;
+        margin-top: 10px;
       }
     }
   }

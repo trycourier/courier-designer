@@ -18,13 +18,13 @@ import { setVariableViewMode } from "@/components/extensions/Variable";
 export interface InboxPreviewMessage {
   title: string;
   body: string;
-  actions: { content: string; href: string }[];
+  actions: { content: string; href: string; style?: string }[];
 }
 
 export interface InboxEditorProps extends InboxRenderProps {
   readOnly?: boolean;
   variableViewMode?: VariableViewMode;
-  /** `large` is the design-size Inbox (600px), as the phone frames have. */
+  /** `large` is the design-size canvas: the 400px panel the Inbox draws. */
   size?: "default" | "large";
   /**
    * Read-only only: renders the message in place of the built-in preview, so a host can
@@ -42,7 +42,9 @@ export const toInboxPreviewMessage = (content: TiptapDoc): InboxPreviewMessage =
     title: text(texts[0]),
     body: text(texts[1], true),
     actions: elements.flatMap((el) =>
-      el.type === "action" ? [{ content: el.content ?? "", href: el.href ?? "" }] : []
+      el.type === "action"
+        ? [{ content: el.content ?? "", href: el.href ?? "", ...(el.style && { style: el.style }) }]
+        : []
     ),
   };
 };
@@ -80,15 +82,24 @@ export const InboxEditor = ({
   const large = size === "large";
   const hostPreview = readOnly && renderPreview;
 
+  // The host draws the real Inbox and its own frame; a bezel around it would double up.
+  if (hostPreview) {
+    return (
+      <div data-issue-gutter-edge="" className="courier-inbox-host">
+        {renderPreview(toInboxPreviewMessage(content))}
+      </div>
+    );
+  }
+
   return (
     <div
-      // The bezel is the visible edge of this canvas: the ProseMirror inside it
+      // The frame is the visible edge of this canvas: the ProseMirror inside it
       // ends well short of it, and a pill measured from there landed ON the
       // frame. Slack and MSTeams tag their own cards the same way.
       data-issue-gutter-edge=""
       className={
         large
-          ? "courier-inbox-large courier-flex courier-flex-col courier-w-[600px] courier-h-[1282px] courier-shrink-0 courier-overflow-hidden courier-border-2 courier-border-solid courier-border-border courier-rounded-[48px] courier-bg-background"
+          ? "courier-inbox-panel courier-flex courier-flex-col courier-w-[400px] courier-shrink-0 courier-overflow-hidden courier-rounded-[8px] courier-border courier-border-solid"
           : "courier-py-2 courier-border courier-border-border courier-w-[360px] courier-h-[500px] courier-rounded-[40px] courier-rounded-b-none courier-bg-background"
       }
       style={
@@ -100,14 +111,18 @@ export const InboxEditor = ({
             }
       }
     >
-      {hostPreview ? (
-        renderPreview(toInboxPreviewMessage(content))
-      ) : large ? (
-        <div className="courier-flex courier-shrink-0 courier-items-center courier-justify-between courier-px-8 courier-py-6 courier-text-muted-foreground">
-          <span className="courier-text-[30px] courier-leading-10 courier-font-medium courier-tracking-[-0.8px]">
-            In-App
-          </span>
-          <MoreMenuIcon width={21} height={24} viewBox="0 0 14 16" />
+      {large ? (
+        // The Inbox's own header, as the host's preview titles it: one feed, so no feed chevron.
+        <div className="courier-inbox-panel-header courier-flex courier-h-14 courier-shrink-0 courier-items-center courier-px-3">
+          <div className="courier-flex courier-items-center courier-gap-2 courier-p-1">
+            <InboxIcon color="currentColor" />
+            <span className="courier-text-base courier-leading-6 courier-font-medium">In-App</span>
+            <span className="courier-inbox-panel-badge">1</span>
+          </div>
+          <div className="courier-flex-1" />
+          <div className="courier-flex courier-h-8 courier-w-8 courier-items-center courier-justify-center">
+            <MoreMenuIcon />
+          </div>
         </div>
       ) : (
         <div className="courier-my-3 courier-mx-5 courier-flex courier-items-center courier-gap-2 courier-justify-between courier-text-muted-foreground">
@@ -123,28 +138,26 @@ export const InboxEditor = ({
           </div>
         </div>
       )}
-      {!hostPreview && (
-        <EditorProvider
-          content={content}
-          extensions={extensions}
-          {...editModeProps}
-          onCreate={handleCreate}
-          editorContainerProps={{
-            className: cn("courier-inbox-editor"),
-          }}
-          immediatelyRender={false}
-        >
-          <VariableViewModeSync variableViewMode={variableViewMode} />
-          {readOnly ? (
-            <ReadOnlyEditorContent value={content} defaultValue={defaultInboxContent} />
-          ) : (
-            <>
-              <InboxEditorContent value={content} />
-              <BubbleTextMenu config={InboxConfig} />
-            </>
-          )}
-        </EditorProvider>
-      )}
+      <EditorProvider
+        content={content}
+        extensions={extensions}
+        {...editModeProps}
+        onCreate={handleCreate}
+        editorContainerProps={{
+          className: cn("courier-inbox-editor"),
+        }}
+        immediatelyRender={false}
+      >
+        <VariableViewModeSync variableViewMode={variableViewMode} />
+        {readOnly ? (
+          <ReadOnlyEditorContent value={content} defaultValue={defaultInboxContent} />
+        ) : (
+          <>
+            <InboxEditorContent value={content} />
+            <BubbleTextMenu config={InboxConfig} />
+          </>
+        )}
+      </EditorProvider>
     </div>
   );
 };

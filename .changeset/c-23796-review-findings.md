@@ -17,3 +17,5 @@ Template designer fixes:
 - The built-in subject field takes the ui-kit input look with a focus ring.
 - The In-App preview header drops its filter and expand icons, and `InboxEditor` takes an optional `renderPreview` that, while read-only, renders the message (title, body, actions) in place of the built-in preview, so a host can show it in its real Inbox component.
 - The Email, Slack and MS Teams side panels drop their inner wrapper's horizontal padding, so panel content ends on the sidebar's own 12px keyline in every channel.
+- The design-size In-App canvas (`InboxEditor size="large"`) is now the 400px panel the Inbox component draws — its header, unread dot, "Now" time, title and body type and action buttons, in light and dark — instead of a phone outline, and stays editable inline.
+- While a host renders the preview through `renderPreview`, `InboxEditor` no longer draws its own frame around it, and each action in the message carries its `style` so the Inbox draws the look the author picked.
