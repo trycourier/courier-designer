@@ -14,6 +14,7 @@ import type { Editor } from "@tiptap/react";
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { updateElemental } from "@/lib/utils";
 import { channelAtom } from "@/store";
+import { stopDragAutoScroll } from "./dragAutoScroll";
 import {
   defaultJsonnetTemplate,
   msteamsJsonnetTemplates,
@@ -25,6 +26,12 @@ vi.mock("@atlaskit/pragmatic-drag-and-drop/element/adapter", () => ({
     // Return cleanup function
     return () => {};
   }),
+}));
+
+vi.mock("./dragAutoScroll", () => ({
+  startDragAutoScroll: vi.fn(),
+  updateDragAutoScroll: vi.fn(),
+  stopDragAutoScroll: vi.fn(),
 }));
 
 vi.mock("@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge", () => ({
@@ -151,6 +158,24 @@ describe("usePragmaticDnd", () => {
       // Should not throw on unmount
       expect(() => unmount()).not.toThrow();
     });
+  });
+
+  // No drop reaches a monitor unmounted mid-drag, so nothing else would stop the scroll.
+  it("stops edge auto-scroll on unmount, not when its monitor is re-attached", () => {
+    const { rerender, unmount } = renderHook(
+      ({ editor }) =>
+        usePragmaticDnd({ items: { Sidebar: [], Editor: [] }, setItems: vi.fn(), editor }),
+      {
+        initialProps: { editor: mockEditor as Editor },
+        wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+      }
+    );
+
+    rerender({ editor: createMockEditor() as Editor });
+    expect(stopDragAutoScroll).not.toHaveBeenCalled();
+
+    unmount();
+    expect(stopDragAutoScroll).toHaveBeenCalled();
   });
 
   describe("Drag state management", () => {

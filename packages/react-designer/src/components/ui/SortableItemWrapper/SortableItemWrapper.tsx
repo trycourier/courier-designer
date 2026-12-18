@@ -340,6 +340,8 @@ export const SortableItemWrapper = ({
               nativeSetDragImage,
               getOffset: pointerOutsideOfPreview({ x: "16px", y: "8px" }),
               render: ({ container }) => {
+                // Mounted on the body, outside the theme root: scoped styles need the marker.
+                container.setAttribute("data-courier-portal", "");
                 const root = createRoot(container);
                 flushSync(() =>
                   root.render(<DragPreviewCard type={String(source.data.dragType ?? "text")} />)

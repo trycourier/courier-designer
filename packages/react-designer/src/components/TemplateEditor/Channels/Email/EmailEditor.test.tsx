@@ -205,6 +205,7 @@ vi.mock("@tiptap/pm/state", () => ({
 
 // Mock conversion utilities
 vi.mock("@/lib", () => ({
+  isSameContent: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
   convertTiptapToElemental: vi.fn(),
   convertElementalToTiptap: vi.fn(),
   updateElemental: vi.fn(),

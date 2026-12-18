@@ -1,5 +1,6 @@
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
 import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
 import { clearCanvasSelection } from "../../hooks/canvasSelection";
 import type { MessageRouting } from "@/components/Providers/store";
@@ -24,11 +25,13 @@ import {
   convertElementalToTiptap,
   convertTiptapToElemental,
   updateElemental,
+  isSameContent,
 } from "@/lib/utils";
 import { setTestEditor } from "@/lib/testHelpers";
 import type { ChannelType } from "@/store";
 import type { ElementalNode, ElementalActionNode } from "@/types/elemental.types";
 import type { Node } from "@tiptap/pm/model";
+import type { Transaction } from "@tiptap/pm/state";
 import type { AnyExtension, Editor } from "@tiptap/react";
 import { useCurrentEditor } from "@tiptap/react";
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
@@ -383,12 +386,15 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
       [setSelectedNode, shouldHandleClick, variables, disableVariablesAutocomplete]
     );
 
+    const shouldHandleUpdate = useContentUpdateFilter(templateEditor);
     const onUpdateHandler = useCallback(
-      ({ editor }: { editor: Editor }) => {
+      ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
         // The placeholder doc mounted while loading would auto-save as an empty body (C-21461).
         if (isTemplateLoading !== false || isTemplateTransitioning) {
           return;
         }
+        // A click marks the selected block; re-converting then saves a reshaped copy.
+        if (!shouldHandleUpdate(transaction)) return;
 
         const elemental = convertTiptapToElemental(editor.getJSON() as TiptapDoc);
 
@@ -414,7 +420,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
           elements: toWhatsappElements(templateEditorContent, elemental),
         });
 
-        if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+        if (!isSameContent(templateEditorContent, newContent)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }
@@ -425,6 +431,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
         setPendingAutoSave,
         isTemplateLoading,
         isTemplateTransitioning,
+        shouldHandleUpdate,
       ]
     );
 

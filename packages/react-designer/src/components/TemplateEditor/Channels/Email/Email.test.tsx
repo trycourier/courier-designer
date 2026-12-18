@@ -103,6 +103,7 @@ interface MockEditor {
   };
   view: {
     dom: {
+      contains: (node: unknown) => boolean;
       querySelectorAll: () => Array<{
         dataset: { id: string };
         getBoundingClientRect: () => { top: number; height: number };
@@ -341,6 +342,7 @@ const mockEditorInstance: MockEditor = {
   },
   view: {
     dom: {
+      contains: vi.fn(() => false),
       querySelectorAll: vi.fn(() => [
         {
           dataset: { id: "node-1" },

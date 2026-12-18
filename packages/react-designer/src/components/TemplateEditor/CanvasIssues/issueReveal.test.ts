@@ -5,7 +5,7 @@ import type { Editor } from "@tiptap/core";
 import { Schema } from "@tiptap/pm/model";
 import { createStore } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
-import { templateEditorAtom } from "../store";
+import { enabledChannelsAtom, templateEditorAtom } from "../store";
 import {
   caretForIssue,
   findIssueField,
@@ -67,6 +67,7 @@ describe("revealTemplateIssueAtom", () => {
   it("switches to the issue's channel and drops the old channel's selection", () => {
     const store = createStore();
     store.set(channelAtom, "email");
+    store.set(enabledChannelsAtom, ["email", "slack"]);
     store.set(templateEditorAtom, {} as never);
     store.set(selectedNodeAtom, {} as never);
 
@@ -87,8 +88,26 @@ describe("revealTemplateIssueAtom", () => {
     expect(store.get(templateEditorAtom)).toBe(editor);
   });
 
+  it.each(["webhook", "whatsapp", "template"])(
+    "stays put and drops the request for %s, which has no canvas on screen",
+    (channel) => {
+      const store = createStore();
+      const editor = editorOf(schema.node("doc", null, [p()]));
+      store.set(channelAtom, "email");
+      store.set(enabledChannelsAtom, ["email", "slack"]);
+      store.set(templateEditorAtom, editor);
+
+      store.set(revealTemplateIssueAtom, issue({ channel }));
+
+      expect(store.get(channelAtom)).toBe("email");
+      expect(store.get(templateEditorAtom)).toBe(editor);
+      expect(store.get(issueRevealRequestAtom)).toBeNull();
+    }
+  );
+
   it("gives each request its own nonce, so a repeated click goes again", () => {
     const store = createStore();
+    store.set(enabledChannelsAtom, ["email", "slack"]);
     store.set(revealTemplateIssueAtom, issue());
     const first = store.get(issueRevealRequestAtom)?.nonce;
     store.set(revealTemplateIssueAtom, issue());
@@ -152,6 +171,26 @@ describe("focusing a field", () => {
       '<div data-issue-field="href" id="hidden"></div><div data-issue-field="href" id="shown"></div>';
     visible(document.getElementById("shown")!);
     expect(findIssueField("href")?.id).toBe("shown");
+  });
+
+  // Two designers on the page, each with a button's sidebar open.
+  it("focuses the field in the revealing editor, not another editor's", () => {
+    document.body.innerHTML =
+      '<div id="first"><div data-issue-field="label"><input id="a"></div></div>' +
+      '<div id="second"><div data-issue-field="label"><input id="b"></div></div>';
+    document.querySelectorAll<HTMLElement>("[data-issue-field]").forEach(visible);
+    const second = document.getElementById("second")!;
+
+    expect(findIssueField("label", second)?.querySelector("input")?.id).toBe("b");
+    focusIssueFieldWhenReady("label", 0, second)();
+    expect(document.activeElement?.id).toBe("b");
+  });
+
+  it("falls back to the page for a field the host renders outside the editor", () => {
+    document.body.innerHTML =
+      '<div data-issue-field="subject" id="subject"></div><div id="designer"></div>';
+    visible(document.getElementById("subject")!);
+    expect(findIssueField("subject", document.getElementById("designer"))?.id).toBe("subject");
   });
 
   it("focuses the input inside the wrapper, not a prefix button before it", () => {

@@ -29,11 +29,22 @@ interface Pointer {
   clientY: number;
 }
 
-let state: { container: Element; input: Pointer; last: number; frame: number } | null = null;
+let state: {
+  editor: Element;
+  container: Element;
+  input: Pointer;
+  last: number;
+  frame: number;
+} | null = null;
 
 const step = (now: number) => {
   if (!state) return;
   const { container, input } = state;
+  // Its canvas unmounted mid-drag, so no drop will come to stop it.
+  if (!container.isConnected) {
+    stopDragAutoScroll();
+    return;
+  }
   const elapsed = Math.min(now - state.last, 50);
   state.last = now;
 
@@ -58,11 +69,20 @@ const step = (now: number) => {
 
 /** Scrolls the editor's canvas while a drag holds the pointer near its top or bottom edge. */
 export const startDragAutoScroll = (editorElement: Element | null | undefined, input: Pointer) => {
-  // One scroll per drag, by the editor on screen (several can be mounted).
-  if (state || !editorElement?.isConnected || !editorElement.getClientRects().length) return;
+  if (!editorElement?.isConnected || !editorElement.getClientRects().length) return;
+  // One scroll per drag, by the editor on screen (several can be mounted). One whose
+  // editor is gone was left by a canvas unmounted mid-drag.
+  if (state?.editor.isConnected) return;
+  stopDragAutoScroll();
   const container = scrollContainerOf(editorElement);
   if (!container) return;
-  state = { container, input, last: performance.now(), frame: requestAnimationFrame(step) };
+  state = {
+    editor: editorElement,
+    container,
+    input,
+    last: performance.now(),
+    frame: requestAnimationFrame(step),
+  };
 };
 
 export const updateDragAutoScroll = (input: Pointer) => {

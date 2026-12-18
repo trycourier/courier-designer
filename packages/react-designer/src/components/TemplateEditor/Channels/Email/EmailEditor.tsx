@@ -13,6 +13,7 @@ import {
   emailFormattingEnabledAtom,
 } from "@/components/TemplateEditor/store";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
 import { BACKGROUND_COLOR_REQUIRES_EMAIL_FORMATTING } from "@/components/extensions/TextBackgroundColor";
 import { BubbleTextMenu } from "@/components/ui/TextMenu/BubbleTextMenu";
 import { LinkBubble } from "@/components/extensions/Link/LinkBubble";
@@ -22,6 +23,7 @@ import {
   convertTiptapToElemental,
   createTitleUpdate,
   extractCurrentTitle,
+  isSameContent,
   updateElemental,
 } from "@/lib";
 import { formatPaddingWithBrandHorizontal } from "@/lib/utils/cssValues";
@@ -168,7 +170,7 @@ const EditorContent = ({
 
             const newContent = updateElemental(templateEditorContent, newEmailContent);
 
-            if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+            if (!isSameContent(templateEditorContent, newContent)) {
               setTemplateEditorContent(newContent);
               setPendingAutoSave(newContent);
             }
@@ -348,7 +350,7 @@ const EditorContent = ({
 
         const newContent = updateElemental(templateEditorContent, newEmailContent);
 
-        if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+        if (!isSameContent(templateEditorContent, newContent)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }
@@ -549,7 +551,7 @@ const EmailEditor = ({
         elements: elemental,
       };
 
-      const contentChanged = JSON.stringify(oldEmailContent) !== JSON.stringify(newEmailContent);
+      const contentChanged = !isSameContent(oldEmailContent, newEmailContent);
 
       if (contentChanged) {
         // Extract existing subject from templateEditorContent if current subject is empty
@@ -596,8 +598,11 @@ const EmailEditor = ({
     [setTemplateEditorContent, setPendingAutoSave, onUpdate, isTemplateTransitioning]
   );
 
+  const shouldHandleUpdate = useContentUpdateFilter(templateEditor);
   const onUpdateHandler = useCallback(
-    ({ editor }: { editor: Editor }) => {
+    ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
+      // A click marks the selected block; re-converting then saves a reshaped copy.
+      if (!shouldHandleUpdate(transaction)) return;
       const elemental = convertTiptapToElemental(editor.getJSON() as TiptapDoc);
 
       // Store the pending update
@@ -617,7 +622,7 @@ const EmailEditor = ({
         }
       }, 200);
     },
-    [processUpdate]
+    [processUpdate, shouldHandleUpdate]
   );
 
   const onSelectionUpdateHandler = useCallback(

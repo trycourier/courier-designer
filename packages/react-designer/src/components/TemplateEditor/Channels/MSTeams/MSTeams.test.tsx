@@ -168,6 +168,7 @@ const mockTiptapData = {
 };
 
 vi.mock("@/lib/utils", () => ({
+  isSameContent: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
   convertTiptapToElemental: vi.fn(() => mockElementalData),
   convertElementalToTiptap: vi.fn(() => mockTiptapData),
   updateElemental: vi.fn((content, update) => ({

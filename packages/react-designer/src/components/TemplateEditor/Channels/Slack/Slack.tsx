@@ -28,6 +28,7 @@ import {
   convertElementalToTiptap,
   convertTiptapToElemental,
   updateElemental,
+  isSameContent,
 } from "@/lib/utils";
 import { setTestEditor } from "@/lib/testHelpers";
 import type { ChannelType } from "@/store";
@@ -578,10 +579,7 @@ const SlackComponent = forwardRef<HTMLDivElement, SlackProps>(
         });
 
         // Only update if there's a meaningful difference in structure, not just content
-        const currentElementalStr = JSON.stringify(templateEditorContent.elements);
-        const newElementalStr = JSON.stringify(newContent.elements);
-
-        if (currentElementalStr !== newElementalStr) {
+        if (!isSameContent(templateEditorContent.elements, newContent.elements)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }

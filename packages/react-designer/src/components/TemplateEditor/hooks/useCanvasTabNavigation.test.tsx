@@ -210,4 +210,30 @@ describe("useCanvasTabNavigation", () => {
     expect(press().defaultPrevented).toBe(false);
     expect(selectedId()).toBe("body");
   });
+
+  it("leaves Tab to a control outside the canvas, such as a channel tab", () => {
+    const tab = document.createElement("button");
+    host.appendChild(tab);
+    tab.focus();
+    select(1);
+
+    expect(press(false, tab).defaultPrevented).toBe(false);
+    expect(selectedId()).toBe("body");
+  });
+
+  // Caret in the text, so the event reaches the editor and its paragraph Tab keymap.
+  it("lets Tab leave a canvas with a single block", () => {
+    editor.commands.setContent({
+      type: "doc",
+      content: [
+        { type: "paragraph", attrs: { id: "only" }, content: [{ type: "text", text: "A" }] },
+      ],
+    });
+    select(0);
+    focusAt(1);
+
+    expect(press().defaultPrevented).toBe(false);
+    expect(press(true).defaultPrevented).toBe(false);
+    expect(selectedId()).toBe("only");
+  });
 });

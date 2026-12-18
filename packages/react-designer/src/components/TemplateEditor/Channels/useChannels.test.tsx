@@ -10,6 +10,7 @@ const mockSetChannel = vi.fn();
 const mockSetTemplateEditorContent = vi.fn();
 const mockSetPendingAutoSave = vi.fn();
 const mockSetSelectedNode = vi.fn();
+const mockSetEnabledChannels = vi.fn();
 
 // Mock atom values that will be controlled in tests
 let mockChannel: ChannelType = "email";
@@ -44,6 +45,9 @@ vi.mock("jotai", async () => {
     }),
     useSetAtom: vi.fn((atom) => {
       const atomStr = atom.toString();
+      if (atomStr.includes("enabledChannels")) {
+        return mockSetEnabledChannels;
+      }
       if (atomStr.includes("templateEditor")) {
         return mockSetTemplateEditorContent;
       }
@@ -104,6 +108,7 @@ vi.mock("@/components/Providers/store", async () => {
 });
 
 vi.mock("../store", () => ({
+  enabledChannelsAtom: "enabledChannelsAtom",
   templateEditorContentAtom: "templateEditorContentAtom",
   pendingAutoSaveAtom: "pendingAutoSaveAtom",
   templateEditorAtom: "templateEditorAtom",
@@ -301,6 +306,24 @@ describe("useChannels", () => {
       const { result } = renderHook(() => useChannels({ channels: ["email", "sms"] }));
 
       expect(result.current.enabledChannels).toHaveLength(0);
+    });
+    // An issue's reveal reads it, so it never switches to a channel without a tab.
+    it("shares the channels with a tab, and only those", () => {
+      setMockState({
+        templateContent: {
+          version: "2022-01-01",
+          elements: [
+            { type: "channel", channel: "email", elements: [] },
+            { type: "channel", channel: "webhook", elements: [] },
+          ],
+        },
+        channel: "email",
+        isTemplateLoading: false,
+      });
+
+      renderHook(() => useChannels({ channels: ["email", "sms"] }));
+
+      expect(mockSetEnabledChannels).toHaveBeenLastCalledWith(["email"]);
     });
   });
 

@@ -85,7 +85,7 @@ export const moveCanvasSelection = (
         ? doc.childCount - 1
         : 0
       : (from + (backwards ? -1 : 1) + doc.childCount) % doc.childCount;
-  if (target === from) return true;
+  if (target === from) return false;
 
   selectCanvasBlock(editor, target, setSelectedNode);
   return true;
@@ -111,13 +111,17 @@ export const useCanvasTabNavigation = (
       if (editor.isDestroyed || !editor.isEditable) return;
       // Under the loading cover: the canvas isn't shown yet.
       if (editor.view.dom?.closest?.("[inert]")) return;
+      // Channel tabs, sidebar toggles and other controls keep the browser's Tab order.
+      const active = document.activeElement;
+      if (active && active !== document.body && !editor.view.dom.contains(active)) return;
       if (shouldCanvasIgnoreKey(event) || isKeyForField(event, editor.view.dom)) return;
       const { selectedNode, setSelectedNode } = selection.current;
       if (listTakesKey(editor, selectedNode, event.shiftKey)) return;
+      // Captured ahead of the editor: its list keymap mustn't act on a moved key, and its
+      // paragraph keymap would trap one with nowhere to go (a single block).
+      event.stopPropagation();
       if (moveCanvasSelection(editor, selectedNode, setSelectedNode, event.shiftKey)) {
-        // Captured ahead of the editor, so its list keymap doesn't act on the key too.
         event.preventDefault();
-        event.stopPropagation();
       }
     };
     document.addEventListener("keydown", onKeyDown, true);

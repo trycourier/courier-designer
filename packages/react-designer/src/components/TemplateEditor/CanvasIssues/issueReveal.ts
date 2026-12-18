@@ -8,7 +8,7 @@ import { atom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useRef } from "react";
 import { selectedWhatsappButtonAtom } from "../Channels/Whatsapp/store";
 import { blockPosition, CANVAS_TEXT_BLOCKS, selectCanvasNode } from "../hooks/canvasSelection";
-import { templateEditorAtom, templateEditorContentAtom } from "../store";
+import { enabledChannelsAtom, templateEditorAtom, templateEditorContentAtom } from "../store";
 
 /** An issue waiting for its channel's canvas to show it. */
 export interface IssueRevealRequest {
@@ -27,7 +27,9 @@ let nonce = 0;
  */
 export const revealTemplateIssueAtom = atom(null, (get, set, issue: TemplateIssue) => {
   const channel = issue.channel as ChannelType;
-  if (issue.channel !== "template" && get(channelAtom) !== channel) {
+  if (get(channelAtom) !== channel) {
+    // No canvas would take it: `template`, a channel the editor can't draw, or one with no tab.
+    if (!get(enabledChannelsAtom).includes(channel)) return;
     // As `useChannels().setChannel` does, so no sidebar of the old channel lingers.
     set(selectedNodeAtom, null);
     set(templateEditorAtom, null);
@@ -160,12 +162,19 @@ function centerInScroller(element: HTMLElement): void {
  */
 export const REVEAL_ISSUE_FIELD_EVENT = "courier-reveal-issue-field";
 
-const fieldWrappers = (field: string): HTMLElement[] =>
-  Array.from(document.querySelectorAll<HTMLElement>(`[data-issue-field="${field}"]`));
+/**
+ * The field's wrappers in the revealing editor's `root`, as several editors can be
+ * mounted; else on the whole page, where a host renders some (the subject, the HTML).
+ */
+const fieldWrappers = (field: string, root?: ParentNode | null): HTMLElement[] => {
+  const selector = `[data-issue-field="${field}"]`;
+  const own = root ? Array.from(root.querySelectorAll<HTMLElement>(selector)) : [];
+  return own.length ? own : Array.from(document.querySelectorAll<HTMLElement>(selector));
+};
 
 /** The visible wrapper a form or host gave this field. */
-export const findIssueField = (field: string): HTMLElement | null =>
-  fieldWrappers(field).find((element) => element.getClientRects().length > 0) ?? null;
+export const findIssueField = (field: string, root?: ParentNode | null): HTMLElement | null =>
+  fieldWrappers(field, root).find((element) => element.getClientRects().length > 0) ?? null;
 
 /** How long to wait for a just-mounted editor to hold the block, in frames. */
 const BLOCK_WAIT_FRAMES = 30;
@@ -174,12 +183,16 @@ const BLOCK_WAIT_FRAMES = 30;
 const FIELD_WAIT_FRAMES = 40;
 
 /** Focus a field once it is rendered; a sidebar form appears a render after the selection. */
-export function focusIssueFieldWhenReady(field: string, frames = FIELD_WAIT_FRAMES): () => void {
+export function focusIssueFieldWhenReady(
+  field: string,
+  frames = FIELD_WAIT_FRAMES,
+  root?: ParentNode | null
+): () => void {
   let handle = 0;
   let asked = false;
   let release = () => {};
   const attempt = (left: number) => {
-    const wrapper = findIssueField(field);
+    const wrapper = findIssueField(field, root);
     if (wrapper && focusIssueField(wrapper)) {
       release = holdFocus(
         () => wrapper.contains(document.activeElement),
@@ -188,7 +201,7 @@ export function focusIssueFieldWhenReady(field: string, frames = FIELD_WAIT_FRAM
       return;
     }
     if (!wrapper && !asked) {
-      const hidden = fieldWrappers(field)[0];
+      const hidden = fieldWrappers(field, root)[0];
       if (hidden) {
         asked = true;
         hidden.dispatchEvent(new CustomEvent(REVEAL_ISSUE_FIELD_EVENT, { bubbles: true }));
@@ -322,7 +335,10 @@ export function useIssueReveal(channel: string, enabled: boolean): void {
         flashBlock(editor, target.blockIndex, issue.severity);
         if (!target.field) pending.current = keepCaret(editor, select);
       }
-      if (target.field) pending.current = focusIssueFieldWhenReady(target.field);
+      if (target.field) {
+        const root = editor?.isDestroyed ? null : editor?.view.dom.closest(".theme-container");
+        pending.current = focusIssueFieldWhenReady(target.field, undefined, root);
+      }
     },
     [content, editor, setSelectedNode, setWhatsappButton]
   );

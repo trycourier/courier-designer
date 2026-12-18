@@ -125,6 +125,7 @@ vi.mock("@/lib/utils", () => ({
     ),
   })),
   cleanSMSElements: vi.fn((elements) => elements),
+  isSameContent: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
 }));
 
 // Mock MainLayout

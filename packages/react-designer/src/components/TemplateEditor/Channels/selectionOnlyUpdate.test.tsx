@@ -20,6 +20,10 @@ import type { ElementalContent } from "@/types/elemental.types";
 import { Inbox } from "./Inbox/Inbox";
 import { Slack } from "./Slack/Slack";
 import { MSTeams } from "./MSTeams/MSTeams";
+import { Whatsapp } from "./Whatsapp/Whatsapp";
+import { Push } from "./Push/Push";
+import { SMS } from "./SMS/SMS";
+import { clearCanvasSelection } from "../hooks/canvasSelection";
 
 vi.mock("@/components/extensions/extension-kit", () => ({
   ExtensionKit: vi.fn(() => []),
@@ -98,10 +102,25 @@ const channels = [
   ["inbox", Inbox],
   ["slack", Slack],
   ["msteams", MSTeams],
+  ["whatsapp", Whatsapp],
+  ["push", Push],
+  ["sms", SMS],
 ] as const;
 
 // A click on the canvas runs updateSelectionState, which changes the doc and
 // fires `update`. Saving only real edits means that must not write content.
+/** Every object's keys in reverse, as a stored template may list them. */
+const reorderKeys = (value: unknown): unknown =>
+  Array.isArray(value)
+    ? value.map(reorderKeys)
+    : value && typeof value === "object"
+      ? Object.fromEntries(
+          Object.entries(value)
+            .reverse()
+            .map(([key, inner]) => [key, reorderKeys(inner)])
+        )
+      : value;
+
 describe.each(channels)("the %s canvas", (channel, Channel) => {
   let store: ReturnType<typeof createStore>;
   let editor: Editor;
@@ -208,4 +227,31 @@ describe.each(channels)("the %s canvas", (channel, Channel) => {
     expect(store.get(pendingAutoSaveAtom)).toBeNull();
     expect(store.get(templateEditorContentAtom)).toBe(before);
   });
+
+  it("writes nothing when the content only lists its keys in another order", () => {
+    act(() => onUpdate?.({ editor }));
+    const written = store.get(templateEditorContentAtom);
+    act(() => {
+      store.set(templateEditorContentAtom, reorderKeys(written) as ElementalContent);
+      store.set(pendingAutoSaveAtom, null);
+    });
+
+    act(() => onUpdate?.({ editor }));
+
+    expect(store.get(pendingAutoSaveAtom)).toBeNull();
+  });
+
+  if (channel === "whatsapp") {
+    // A WhatsApp button isn't in the document; clicking one clears the block selection.
+    it("writes nothing for a click on a button", () => {
+      editor.commands.updateSelectionState(editor.state.doc.firstChild);
+      const before = store.get(templateEditorContentAtom);
+      const transaction = updateOf(editor, () => clearCanvasSelection(editor, () => {}));
+
+      act(() => onUpdate?.({ editor, transaction }));
+
+      expect(store.get(pendingAutoSaveAtom)).toBeNull();
+      expect(store.get(templateEditorContentAtom)).toBe(before);
+    });
+  }
 });

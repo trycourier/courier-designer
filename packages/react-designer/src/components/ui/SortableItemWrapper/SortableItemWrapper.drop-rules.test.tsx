@@ -19,12 +19,17 @@ interface DropConfig {
 
 interface DragConfig {
   canDrag?: () => boolean;
+  onGenerateDragPreview?: (args: {
+    nativeSetDragImage: () => void;
+    source: { data: Record<string, unknown> };
+  }) => void;
   onDragStart?: () => void;
   onDrop?: () => void;
 }
 
 let dropConfig: DropConfig | undefined;
 let dragConfig: DragConfig | undefined;
+let previewContainer: HTMLElement | undefined;
 
 vi.mock("@atlaskit/pragmatic-drag-and-drop/combine", () => ({
   combine: vi.fn(() => () => {}),
@@ -40,6 +45,16 @@ vi.mock("@atlaskit/pragmatic-drag-and-drop/element/adapter", () => ({
     return () => {};
   }),
   monitorForElements: vi.fn(() => () => {}),
+}));
+
+vi.mock("@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview", () => ({
+  setCustomNativeDragPreview: vi.fn(
+    ({ render }: { render: (args: { container: HTMLElement }) => void }) => {
+      previewContainer = document.createElement("div");
+      document.body.appendChild(previewContainer);
+      render({ container: previewContainer });
+    }
+  ),
 }));
 
 vi.mock("@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge", () => ({
@@ -310,5 +325,22 @@ describe("SortableItemWrapper drop rules", () => {
 
       expect(dragConfig!.canDrag?.() ?? true).toBe(true);
     });
+  });
+
+  // The preview is mounted on the body, where `styles.scoped.css` only reaches marked portals.
+  it("marks the drag preview container as a designer portal", () => {
+    previewContainer = undefined;
+    mount();
+
+    act(() =>
+      dragConfig!.onGenerateDragPreview!({
+        nativeSetDragImage: () => {},
+        source: { data: { dragType: "text" } },
+      })
+    );
+
+    const container = previewContainer as HTMLElement | undefined;
+    expect(container?.hasAttribute("data-courier-portal")).toBe(true);
+    container?.remove();
   });
 });

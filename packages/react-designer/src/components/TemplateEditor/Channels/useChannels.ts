@@ -5,7 +5,12 @@ import type { ElementalChannelNode, ElementalNode } from "@/types/elemental.type
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTemplateLoadingAtom, type MessageRouting } from "../../Providers/store";
-import { templateEditorContentAtom, pendingAutoSaveAtom, templateEditorAtom } from "../store";
+import {
+  enabledChannelsAtom,
+  templateEditorContentAtom,
+  pendingAutoSaveAtom,
+  templateEditorAtom,
+} from "../store";
 import type { TemplateEditorProps } from "../TemplateEditor";
 import { defaultEmailContent } from "./Email";
 import { defaultInboxContent } from "./Inbox";
@@ -74,6 +79,12 @@ export const useChannels = ({
   const setSelectedNode = useSetAtom(selectedNodeAtom);
   const setTemplateEditor = useSetAtom(templateEditorAtom);
   const isTemplateLoading = useAtomValue(isTemplateLoadingAtom);
+  const publishEnabledChannels = useSetAtom(enabledChannelsAtom);
+
+  // An issue's reveal may only switch to a channel with a tab.
+  useEffect(() => {
+    publishEnabledChannels(enabledChannels.map((c) => c.value));
+  }, [enabledChannels, publishEnabledChannels]);
 
   // Wrap setChannel to clear cross-channel state synchronously on channel switch,
   // preventing stale sidebar forms from the previous channel.

@@ -1,5 +1,6 @@
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
 import {
   templateEditorAtom,
@@ -19,9 +20,11 @@ import {
   convertTiptapToElemental,
   updateElemental,
   cleanSMSElements,
+  isSameContent,
 } from "@/lib/utils";
 import { setTestEditor } from "@/lib/testHelpers";
 import type { ElementalNode } from "@/types/elemental.types";
+import type { Transaction } from "@tiptap/pm/state";
 import type { AnyExtension, Editor } from "@tiptap/react";
 // import { EditorProvider, useCurrentEditor } from "@tiptap/react";
 import { useCurrentEditor } from "@tiptap/react";
@@ -252,12 +255,15 @@ const SMSComponent = forwardRef<HTMLDivElement, SMSProps>(
       [setSelectedNode, variables, disableVariablesAutocomplete]
     );
 
+    const shouldHandleUpdate = useContentUpdateFilter(useAtomValue(templateEditorAtom));
     const onUpdateHandler = useCallback(
-      ({ editor }: { editor: Editor }) => {
+      ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
         // The placeholder doc mounted while loading would auto-save as an empty body (C-21461).
         if (isTemplateLoading !== false || isTemplateTransitioning) {
           return;
         }
+        // A click marks the selected block; re-converting then saves a reshaped copy.
+        if (!shouldHandleUpdate(transaction)) return;
 
         // Handle new templates by creating initial structure
         if (!templateEditorContent) {
@@ -288,7 +294,7 @@ const SMSComponent = forwardRef<HTMLDivElement, SMSProps>(
           elements: cleanedElements.length > 0 ? cleanedElements : defaultSMSContent,
         });
 
-        if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+        if (!isSameContent(templateEditorContent, newContent)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }
@@ -299,6 +305,7 @@ const SMSComponent = forwardRef<HTMLDivElement, SMSProps>(
         setPendingAutoSave,
         isTemplateLoading,
         isTemplateTransitioning,
+        shouldHandleUpdate,
       ]
     );
 

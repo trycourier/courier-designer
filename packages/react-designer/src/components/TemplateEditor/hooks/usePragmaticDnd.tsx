@@ -747,6 +747,9 @@ export const usePragmaticDnd = ({
     ]
   );
 
+  // A drop never reaches a monitor unmounted mid-drag; re-runs keep the drag's scroll going.
+  useEffect(() => stopDragAutoScroll, []);
+
   // Setup global monitor for drag events
   useEffect(() => {
     const dropBlock = ({ source, location }: DropArgs) => {

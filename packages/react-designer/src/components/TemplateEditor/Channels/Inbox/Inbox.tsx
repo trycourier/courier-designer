@@ -24,6 +24,7 @@ import {
   convertTiptapToElemental,
   updateElemental,
   createTitleUpdate,
+  isSameContent,
 } from "@/lib/utils";
 // Imported from the module rather than the barrel: Inbox.test.tsx mocks
 // "@/lib/utils" wholesale, and this helper is pure.
@@ -383,7 +384,7 @@ const InboxComponent = forwardRef<HTMLDivElement, InboxProps>(
           },
         });
 
-        if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+        if (!isSameContent(templateEditorContent, newContent)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }
