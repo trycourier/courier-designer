@@ -19,3 +19,6 @@ Template designer fixes:
 - The Email, Slack and MS Teams side panels drop their inner wrapper's horizontal padding, so panel content ends on the sidebar's own 12px keyline in every channel.
 - The design-size In-App canvas (`InboxEditor size="large"`) is now the 400px panel the Inbox component draws — its header, unread dot, "Now" time, title and body type and action buttons, in light and dark — instead of a phone outline, and stays editable inline.
 - While a host renders the preview through `renderPreview`, `InboxEditor` no longer draws its own frame around it, and each action in the message carries its `style` so the Inbox draws the look the author picked.
+- A host-rendered In-App preview spans the preview pane instead of the 400px panel width.
+- Link fields (button, image, In-App action, Slack and Teams button, WhatsApp button) are single-line inputs, so a long URL scrolls sideways instead of wrapping.
+- The In-App canvas header uses the Inbox tray icon the Inbox component draws beside its feed title.
