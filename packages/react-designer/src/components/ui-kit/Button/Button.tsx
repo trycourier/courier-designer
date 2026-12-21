@@ -21,7 +21,7 @@ export const buttonVariants = cva(
     variants: {
       variant: {
         primary:
-          "courier-text-background courier-bg-foreground courier-border-foreground courier-font-semibold courier-shadow-sm",
+          "courier-text-[color:var(--courier-button-primary-foreground,var(--background))] courier-bg-[color:var(--courier-button-primary,var(--foreground))] courier-border-[color:var(--courier-button-primary,var(--foreground))] courier-font-semibold courier-shadow-sm",
         secondary:
           "courier-text-foreground courier-bg-secondary dark:courier-text-secondary-foreground",
         tertiary:

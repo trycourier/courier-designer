@@ -29,8 +29,14 @@
 .theme-container {
   @apply courier-text-left;
 
-  /* Selection and drop-target colour, one for every block on every channel. */
-  --courier-selection-color: var(--accent-foreground);
+  /* Selection and drop-target colour, one for every block on every channel. The default
+   * accent-foreground pair, not the host's: its accent pair may be white text for a dark
+   * accent, which vanishes on the white canvas. */
+  --courier-selection-color: #2563eb;
+}
+
+.theme-container.courier-dark {
+  --courier-selection-color: #bfdbfe;
 }
 
 /* Where a dragged block will land, on every channel: a tinted "Release here" slot. */

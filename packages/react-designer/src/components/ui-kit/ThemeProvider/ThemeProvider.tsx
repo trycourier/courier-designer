@@ -33,6 +33,18 @@ export const ThemeProvider = forwardRef<HTMLDivElement, ThemeProviderProps>(
             };
           }, {});
 
+    // A host that sets `primary` as a fill of its own (not the page background) keeps it on
+    // primary buttons, as before the restyle; otherwise they use foreground on background.
+    if (typeof theme === "object" && typeof themeContextProps === "object") {
+      const { primary, primaryForeground, background } = themeContextProps;
+      if (theme.primary && primary?.toLowerCase() !== background?.toLowerCase()) {
+        Object.assign(cssVars, {
+          "--courier-button-primary": primary,
+          "--courier-button-primary-foreground": primaryForeground,
+        });
+      }
+    }
+
     return (
       <ThemeContext.Provider value={typeof themeContextProps === "object" ? themeContextProps : {}}>
         <div

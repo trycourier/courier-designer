@@ -247,3 +247,27 @@ describe("useTheme", () => {
     expect(result.current).toEqual({ ...lightTheme, ...overrides });
   });
 });
+
+describe("primary button colours", () => {
+  const varsFor = (theme: Theme, colorScheme?: "light" | "dark") => {
+    const { container } = render(
+      <ThemeProvider theme={theme} colorScheme={colorScheme}>
+        <span>x</span>
+      </ThemeProvider>
+    );
+    return readCssVars(container.firstElementChild as HTMLElement);
+  };
+
+  it("uses a host's own primary fill, as the docs' dark example sets it", () => {
+    const vars = varsFor({ background: "#ffffff", primary: "#0f62fe" }, "dark");
+    expect(vars["--courier-button-primary"]).toBe("#0f62fe");
+    expect(vars["--courier-button-primary-foreground"]).toBe(darkTheme.primaryForeground);
+  });
+
+  it("falls back to foreground on background when primary is the page colour or unset", () => {
+    expect(varsFor({ background: "#ffffff", primary: "#FFFFFF" })).not.toHaveProperty(
+      "--courier-button-primary"
+    );
+    expect(varsFor({ foreground: "#111111" })).not.toHaveProperty("--courier-button-primary");
+  });
+});
