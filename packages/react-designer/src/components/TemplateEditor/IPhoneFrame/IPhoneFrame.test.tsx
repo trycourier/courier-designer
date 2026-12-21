@@ -28,4 +28,18 @@ describe("IPhoneFrame", () => {
     expect(colours.length).toBeGreaterThan(0);
     expect(new Set(colours)).toEqual(new Set(["currentColor"]));
   });
+
+  it("renders the design-size phone when large", () => {
+    const { container } = render(<IPhoneFrame size="large">Content</IPhoneFrame>);
+
+    expect(container.querySelector(".courier-iphone-large")).toHaveClass("courier-w-[640px]");
+    expect(screen.getByText("Content").closest(".courier-bg-background")).not.toBeNull();
+  });
+
+  // Gutter pills clear the titanium frame, not just the screen inside it.
+  it("marks the outer frame as the gutter edge when large", () => {
+    const { container } = render(<IPhoneFrame size="large">Content</IPhoneFrame>);
+
+    expect(screenOf()).toBe(container.querySelector(".courier-iphone-large"));
+  });
 });

@@ -1,0 +1,15 @@
+{
+  "undeclaredImports": ["prosemirror-model", "prosemirror-state", "prosemirror-transform", "prosemirror-view"],
+  "declarationErrors": [
+    {
+      "id": "path-alias-in-dts",
+      "pattern": "react-designer/dist/.*error TS2307: Cannot find module '@/",
+      "summary": "shipped .d.ts files keep the `@/` path alias, so those exports type as `any` for consumers"
+    },
+    {
+      "id": "jotai-internal-store-type",
+      "pattern": "react-designer/dist/components/Providers/TemplateProvider\\.d\\.ts.*error TS2694: .*INTERNAL_DevStoreRev4",
+      "summary": "TemplateProvider.d.ts references a jotai internal type that newer jotai 2.x no longer exports"
+    }
+  ]
+}

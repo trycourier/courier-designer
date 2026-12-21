@@ -3,6 +3,7 @@ import {
   templateEditorAtom,
   templateEditorContentAtom,
 } from "@/components/TemplateEditor/store";
+import { channelAtom } from "@/store";
 import type { ElementalContent } from "@/types";
 import { fireEvent, render, screen } from "@testing-library/react";
 import type { Editor } from "@tiptap/react";
@@ -24,9 +25,13 @@ function editorStub(blockCount: number) {
     scrollIntoView: () => chain,
     run: () => true,
   };
+  const block = { type: { name: "paragraph" }, nodeSize: 2, descendants: () => undefined };
   return {
     view: { dom },
-    state: { doc: { child: () => ({ nodeSize: 2 }) } },
+    state: {
+      doc: { childCount: blockCount, child: () => block, nodeAt: () => block },
+    },
+    commands: { blur: () => true },
     chain: () => chain,
     on: () => undefined,
     off: () => undefined,
@@ -54,6 +59,8 @@ function renderSummary() {
   const store = createStore();
   store.set(templateEditorContentAtom, content);
   store.set(templateEditorAtom, editorStub(4));
+  // The canvas on screen; a reveal for another channel switches first.
+  store.set(channelAtom, "push");
   return {
     store,
     ...render(
@@ -123,17 +130,20 @@ describe("the summary pill", () => {
 
 describe("what the summary pill measures", () => {
   it("sits level with the first line of the box", () => {
-    // (24 - 20) / 2 = 2 below the scroller's top.
-    expect(summaryTop(100, 24)).toBe(102);
+    // (28 - 24) / 2 = 2 below the scroller's top.
+    expect(summaryTop(100, 28)).toBe(102);
   });
 
   it("does not move when the box scrolls, being measured from the scroller", () => {
-    expect(summaryTop(100, 24)).toBe(summaryTop(100, 24));
-    expect(summaryTop(140, 24)).toBe(142);
+    expect(summaryTop(100, 28)).toBe(summaryTop(100, 28));
+    expect(summaryTop(140, 28)).toBe(142);
   });
 
   it("names the title as the title and everything else by line", () => {
-    const issue = (field: string) => ({ field }) as never;
+    const issue = (field: string): never => {
+      const value: unknown = { field };
+      return value as never;
+    };
     expect(issueLocation(issue("title"), 0)).toBe("Title");
     expect(issueLocation(issue("content"), 0)).toBe("Line 1");
     expect(issueLocation(issue("content"), 3)).toBe("Line 4");
@@ -145,8 +155,16 @@ describe("what the summary pill measures", () => {
  * errors come first — and within a group, the order they appear in the box.
  */
 describe("the order of the tooltip's entries", () => {
-  const issue = (severity: "blocking" | "warning", message: string) =>
-    ({ severity, message, code: "unknown-helper", field: "content", occurrence: 0 }) as never;
+  const issue = (severity: "blocking" | "warning", message: string): never => {
+    const value: unknown = {
+      severity,
+      message,
+      code: "unknown-helper",
+      field: "content",
+      occurrence: 0,
+    };
+    return value as never;
+  };
 
   it("puts errors before warnings, each in document order", () => {
     const entries = orderedForList([

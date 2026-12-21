@@ -670,6 +670,7 @@ export const HandlebarsExpressionView: React.FC<NodeViewProps> = ({
               onSelect={applySuggestion}
               selectedIndex={selectedIndex}
               anchorRef={chipRef}
+              highlight={query?.query}
               isHelper={isHelperSuggestion}
               hintFor={(item) => {
                 const sig = getHelperSignature(item);

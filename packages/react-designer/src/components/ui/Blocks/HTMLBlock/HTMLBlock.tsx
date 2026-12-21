@@ -14,6 +14,11 @@ export const HTMLBlockIcon = () => (
 
 export const HTMLBlock = ({ draggable = false }: Pick<BlockBaseProps, "draggable">) => {
   return (
-    <BlockBase draggable={draggable} icon={<HTMLBlockIcon />} draggableLabel="HTML" label="HTML" />
+    <BlockBase
+      draggable={draggable}
+      icon={<HTMLBlockIcon />}
+      draggableLabel="HTML"
+      label="Custom code"
+    />
   );
 };

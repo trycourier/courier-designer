@@ -33,7 +33,7 @@ export const CHANNELS: Channel[] = [
     icon: <PushIcon />,
   },
   {
-    label: "In-app",
+    label: "In-App",
     value: "inbox",
     icon: <InboxIcon />,
   },

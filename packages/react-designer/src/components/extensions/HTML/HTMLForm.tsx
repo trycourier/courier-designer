@@ -20,6 +20,7 @@ import { useAtom } from "jotai";
 import { isSidebarExpandedAtom } from "../../TemplateEditor/store";
 import { ConditionsSection } from "../../ui/Conditions";
 import type { ElementalIfCondition } from "@/types/conditions.types";
+import { ISSUE_FIELD } from "@/lib/utils/handlebars/issueTarget";
 
 interface HTMLFormProps {
   element?: ProseMirrorNode;
@@ -82,7 +83,7 @@ export const HTMLForm = ({ element, editor, hideCloseButton = false }: HTMLFormP
           className={`courier-flex courier-flex-col courier-gap-4 ${isSidebarExpanded ? "courier-flex-1 courier-min-h-0" : ""}`}
         >
           <Button
-            className="courier-w-fit courier-flex-shrink-0"
+            className="courier-w-full courier-flex-shrink-0"
             variant="outline"
             buttonSize="small"
             onClick={() => setIsSidebarExpanded(!isSidebarExpanded)}
@@ -95,7 +96,7 @@ export const HTMLForm = ({ element, editor, hideCloseButton = false }: HTMLFormP
             ) : (
               <>
                 <ExpandIcon className="courier-w-3 courier-h-3" />
-                Expand Editor
+                Expand
               </>
             )}
           </Button>
@@ -117,6 +118,7 @@ export const HTMLForm = ({ element, editor, hideCloseButton = false }: HTMLFormP
               name="code"
               render={({ field }) => (
                 <FormItem
+                  data-issue-field={ISSUE_FIELD.code}
                   className={
                     isSidebarExpanded
                       ? "courier-flex courier-flex-col courier-flex-1 courier-min-h-0"

@@ -15,6 +15,7 @@ globalThis.ResizeObserver ??= class {
 
 vi.mock("@/components/ui/VariableEditor", () => ({
   VariableTextarea: () => <textarea />,
+  VariableInput: () => <input />,
 }));
 
 const element = {

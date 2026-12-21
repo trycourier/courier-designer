@@ -7,6 +7,10 @@ export interface InputProps
   endAdornment?: React.ReactNode;
 }
 
+/** The filled field look, shared by `VariableInput`'s `field` and the email subject. */
+export const INPUT_FIELD_CLASSES =
+  "courier-rounded-lg courier-bg-secondary courier-text-secondary-foreground courier-p-1.5 courier-text-base md:courier-text-sm";
+
 export const Input = React.forwardRef<HTMLInputElement, InputProps>(
   ({ className, type, startAdornment, endAdornment, ...props }, ref) => {
     return (
@@ -19,7 +23,9 @@ export const Input = React.forwardRef<HTMLInputElement, InputProps>(
         <input
           type={type}
           className={cn(
-            "courier-flex courier-w-full courier-rounded-md courier-border-none courier-bg-secondary courier-text-secondary-foreground courier-p-1.5 courier-text-base file:courier-border-0 file:courier-bg-transparent file:courier-text-sm file:courier-font-medium file:courier-text-foreground placeholder:courier-text-muted-foreground focus-visible:courier-outline-none disabled:courier-cursor-not-allowed disabled:courier-opacity-50 md:courier-text-sm dark:courier-[color-scheme:dark]",
+            "courier-flex courier-w-full courier-border-none",
+            INPUT_FIELD_CLASSES,
+            "file:courier-border-0 file:courier-bg-transparent file:courier-text-sm file:courier-font-medium file:courier-text-foreground placeholder:courier-text-muted-foreground focus-visible:courier-outline-none disabled:courier-cursor-not-allowed disabled:courier-opacity-50 md:courier-text-sm dark:courier-[color-scheme:dark]",
             startAdornment && "courier-pl-8",
             endAdornment && "courier-pr-8",
             className

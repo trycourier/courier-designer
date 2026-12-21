@@ -45,6 +45,13 @@ function createMockEditor(): Editor {
   } as unknown as Editor;
 }
 
+/** Radix tabs select on mousedown, not click. */
+async function enableLoop() {
+  await act(async () => {
+    fireEvent.mouseDown(screen.getByRole("tab", { name: "Yes" }), { button: 0 });
+  });
+}
+
 function TestWrapper({
   children,
   sampleData,
@@ -80,10 +87,7 @@ describe("ListForm", () => {
         </TestWrapper>
       );
 
-      const switchEl = screen.getByRole("switch");
-      await act(async () => {
-        fireEvent.click(switchEl);
-      });
+      await enableLoop();
 
       const textarea = screen.getByPlaceholderText("data.items");
       await act(async () => {
@@ -110,10 +114,7 @@ describe("ListForm", () => {
         </TestWrapper>
       );
 
-      const switchEl = screen.getByRole("switch");
-      await act(async () => {
-        fireEvent.click(switchEl);
-      });
+      await enableLoop();
 
       const textarea = screen.getByPlaceholderText("data.items");
       await act(async () => {
@@ -143,10 +144,7 @@ describe("ListForm", () => {
           </TestWrapper>
         );
 
-        const switchEl = screen.getByRole("switch");
-        await act(async () => {
-          fireEvent.click(switchEl);
-        });
+        await enableLoop();
 
         const textarea = screen.getByPlaceholderText("data.items");
         await act(async () => {
@@ -174,10 +172,7 @@ describe("ListForm", () => {
         </TestWrapper>
       );
 
-      const switchEl = screen.getByRole("switch");
-      await act(async () => {
-        fireEvent.click(switchEl);
-      });
+      await enableLoop();
 
       const textarea = screen.getByPlaceholderText("data.items");
       await act(async () => {
@@ -204,10 +199,7 @@ describe("ListForm", () => {
         </TestWrapper>
       );
 
-      const switchEl = screen.getByRole("switch");
-      await act(async () => {
-        fireEvent.click(switchEl);
-      });
+      await enableLoop();
 
       const textarea = screen.getByPlaceholderText("data.items");
       await act(async () => {
@@ -279,10 +271,7 @@ describe("ListForm", () => {
         </TestWrapper>
       );
 
-      const switchEl = screen.getByRole("switch");
-      await act(async () => {
-        fireEvent.click(switchEl);
-      });
+      await enableLoop();
 
       expect(screen.getByPlaceholderText("data.items")).toBeInTheDocument();
     });

@@ -72,7 +72,7 @@ export const SlackLayout = ({
             </div>
             {!readOnly && (
               <EditorSidebar>
-                <div className="courier-p-1 courier-h-full">
+                <div className="courier-py-1 courier-h-full">
                   <SlackSideBarItemDetails
                     element={props.selectedNode}
                     editor={props.slackEditor}

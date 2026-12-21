@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
-import { usePragmaticDnd } from "./usePragmaticDnd";
+import { dropIndexFromBounds, usePragmaticDnd } from "./usePragmaticDnd";
 import {
   isDraggingAtom,
   templateEditorAtom,
@@ -14,6 +14,7 @@ import type { Editor } from "@tiptap/react";
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
 import { updateElemental } from "@/lib/utils";
 import { channelAtom } from "@/store";
+import { stopDragAutoScroll } from "./dragAutoScroll";
 import {
   defaultJsonnetTemplate,
   msteamsJsonnetTemplates,
@@ -25,6 +26,13 @@ vi.mock("@atlaskit/pragmatic-drag-and-drop/element/adapter", () => ({
     // Return cleanup function
     return () => {};
   }),
+}));
+
+vi.mock("./dragAutoScroll", () => ({
+  scrollContainerOf: vi.fn(() => null),
+  startDragAutoScroll: vi.fn(),
+  updateDragAutoScroll: vi.fn(),
+  stopDragAutoScroll: vi.fn(),
 }));
 
 vi.mock("@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge", () => ({
@@ -153,6 +161,24 @@ describe("usePragmaticDnd", () => {
     });
   });
 
+  // No drop reaches a monitor unmounted mid-drag, so nothing else would stop the scroll.
+  it("stops edge auto-scroll on unmount, not when its monitor is re-attached", () => {
+    const { rerender, unmount } = renderHook(
+      ({ editor }) =>
+        usePragmaticDnd({ items: { Sidebar: [], Editor: [] }, setItems: vi.fn(), editor }),
+      {
+        initialProps: { editor: mockEditor as Editor },
+        wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
+      }
+    );
+
+    rerender({ editor: createMockEditor() as Editor });
+    expect(stopDragAutoScroll).not.toHaveBeenCalled();
+
+    unmount();
+    expect(stopDragAutoScroll).toHaveBeenCalled();
+  });
+
   describe("Drag state management", () => {
     it("should update isDraggingAtom on drag start", async () => {
       const { result } = renderHook(
@@ -175,6 +201,59 @@ describe("usePragmaticDnd", () => {
       // Note: Actual drag start would be triggered by pragmatic-dnd's monitorForElements
       // This test verifies the hook structure is correct
       expect(result.current.dnd.activeId).toBeNull();
+    });
+  });
+
+  // MainLayout mirrors isDraggingAtom onto data-dragging, which frames every block.
+  describe("Dragging flag for the block frames", () => {
+    const monitor = () => {
+      const calls = vi.mocked(monitorForElements).mock.calls;
+      return calls[calls.length - 1][0] as any;
+    };
+    const location = (dropTargets: unknown[] = []) => ({
+      current: { dropTargets, input: { clientX: 0, clientY: 100 } },
+      initial: { dropTargets: [], input: { clientX: 0, clientY: 100 } },
+    });
+
+    const renderDnd = () =>
+      renderHook(
+        () =>
+          usePragmaticDnd({
+            items: { Sidebar: ["text"], Editor: ["block-1"] },
+            setItems: vi.fn(),
+            editor: mockEditor as Editor,
+          }),
+        { wrapper: ({ children }) => <Provider store={store}>{children}</Provider> }
+      );
+
+    it.each([
+      ["a canvas block", { id: "block-1", type: "editor", dragType: "text", index: 0 }],
+      ["a Blocks-panel block", { id: "text", type: "sidebar", dragType: "text" }],
+    ])("turns on when %s is picked up and off when the drag is cancelled", (_, data) => {
+      renderDnd();
+
+      act(() => monitor().onDragStart({ source: { data }, location: location() }));
+      expect(store.get(isDraggingAtom)).toBe(true);
+
+      // Escape, or a release outside every target, ends with no drop target.
+      act(() => monitor().onDrop({ source: { data }, location: location() }));
+      expect(store.get(isDraggingAtom)).toBe(false);
+    });
+
+    it("turns off on a drop even when handling the drop throws", () => {
+      renderDnd();
+      const data = { id: "text", type: "sidebar", dragType: "text" };
+      act(() => monitor().onDragStart({ source: { data }, location: location() }));
+
+      const failingTarget = {
+        get data(): never {
+          throw new Error("drop failed");
+        },
+      };
+      expect(() =>
+        act(() => monitor().onDrop({ source: { data }, location: location([failingTarget]) }))
+      ).toThrow("drop failed");
+      expect(store.get(isDraggingAtom)).toBe(false);
     });
   });
 
@@ -816,6 +895,9 @@ describe("usePragmaticDnd", () => {
       },
     });
 
+    // Text each inserted textblock starts with: a button carries its "Button" label.
+    const TEXT_NODE_SIZES: Record<string, number> = { paragraph: 0, heading: 0, button: 6 };
+
     // Creates a mock editor that supports the full handleDrop code path
     const createDropTestEditor = (insertedNodeType: string) => {
       const mockSetTextSelection = vi.fn();
@@ -837,9 +919,18 @@ describe("usePragmaticDnd", () => {
             };
           }
           if (pos === 5) {
+            const ownText = TEXT_NODE_SIZES[insertedNodeType];
             return {
               type: { name: insertedNodeType },
               attrs: { id: "new-node" },
+              isTextblock: ownText !== undefined,
+              content: { size: ownText ?? 0 },
+              // A list: listItem at offset 0, its empty paragraph at offset 1.
+              descendants: (cb: (child: unknown, offset: number) => boolean | void) => {
+                if (insertedNodeType !== "list") return;
+                if (cb({ isTextblock: false }, 0) === false) return;
+                cb({ isTextblock: true, content: { size: 0 } }, 1);
+              },
             };
           }
           return null;
@@ -1033,6 +1124,43 @@ describe("usePragmaticDnd", () => {
       expect(mockSetTextSelection).toHaveBeenCalledWith(6);
       expect(mockViewFocus).toHaveBeenCalled();
     });
+
+    it.each([
+      ["list", "list", 8], // inside the first item's paragraph: 5 + list + item + paragraph
+      ["button", "button", 12], // after the 6-character label
+    ] as const)(
+      "places the caret in a dropped %s block's text and focuses the editor",
+      (dragType, nodeType, caret) => {
+        vi.useFakeTimers();
+        const {
+          editor: dropEditor,
+          mockSetTextSelection,
+          mockViewFocus,
+        } = createDropTestEditor(nodeType);
+
+        renderHook(
+          () =>
+            usePragmaticDnd({
+              items: { Sidebar: [dragType], Editor: ["existing-heading"] },
+              setItems: vi.fn(),
+              editor: dropEditor as unknown as Editor,
+            }),
+          {
+            wrapper: ({ children }) => <Provider store={createStore()}>{children}</Provider>,
+          }
+        );
+
+        act(() => {
+          getOnDrop()(createSidebarDropEvent(dragType));
+        });
+        act(() => {
+          vi.advanceTimersByTime(150);
+        });
+
+        expect(mockSetTextSelection).toHaveBeenCalledWith(caret);
+        expect(mockViewFocus).toHaveBeenCalled();
+      }
+    );
 
     it("should NOT place caret for non-text nodes like image after sidebar drop", () => {
       vi.useFakeTimers();
@@ -1324,5 +1452,22 @@ describe("usePragmaticDnd", () => {
         expect(editor.chain).not.toHaveBeenCalled();
       });
     });
+  });
+});
+
+describe("dropIndexFromBounds", () => {
+  // Three 100px blocks measured at drag start, at 0, 100 and 200.
+  const bounds = [0, 100, 200].map((top) => ({ top, height: 100 }) as DOMRect);
+
+  it("drops after the block whose lower half holds the pointer", () => {
+    expect(dropIndexFromBounds(bounds, 260)).toBe(2);
+    expect(dropIndexFromBounds(bounds, 120)).toBe(0);
+    expect(dropIndexFromBounds(bounds, 10)).toBe(-1);
+  });
+
+  // Edge auto-scroll moved the content up 200px: the last block now sits at 0-100.
+  it("follows the canvas when it scrolled during the drag", () => {
+    expect(dropIndexFromBounds(bounds, 60, -200)).toBe(2);
+    expect(dropIndexFromBounds(bounds, 60)).toBe(0);
   });
 });

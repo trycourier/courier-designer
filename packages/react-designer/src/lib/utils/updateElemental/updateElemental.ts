@@ -199,3 +199,24 @@ export function updateElemental(
 
   return resultDoc;
 }
+
+/** Equal as JSON, in any key order: stored content and the editor's output list keys differently. */
+export function isSameContent(a: unknown, b: unknown): boolean {
+  if (a === b) return true;
+  if (!a || !b || typeof a !== "object" || typeof b !== "object") return false;
+  if (Array.isArray(a) || Array.isArray(b)) {
+    return (
+      Array.isArray(a) &&
+      Array.isArray(b) &&
+      a.length === b.length &&
+      a.every((value, i) => isSameContent(value, b[i]))
+    );
+  }
+  const defined = (value: object) => Object.entries(value).filter(([, v]) => v !== undefined);
+  const left = defined(a);
+  const right = Object.fromEntries(defined(b));
+  return (
+    left.length === Object.keys(right).length &&
+    left.every(([key, value]) => key in right && isSameContent(value, right[key]))
+  );
+}

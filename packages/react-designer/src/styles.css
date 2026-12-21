@@ -28,6 +28,249 @@
 
 .theme-container {
   @apply courier-text-left;
+
+  /* Selection and drop-target colour, one for every block on every channel. The default
+   * accent-foreground pair, not the host's: its accent pair may be white text for a dark
+   * accent, which vanishes on the white canvas. */
+  --courier-selection-color: #2563eb;
+}
+
+.theme-container.courier-dark {
+  --courier-selection-color: #bfdbfe;
+}
+
+/* Where a dragged block will land, on every channel: a tinted "Release here" slot. */
+.courier-drop-slot {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  box-sizing: border-box;
+  width: 100%;
+  min-height: 56px;
+  padding: 0 16px;
+  border: 0;
+  border-radius: 12px;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
+  font-size: 14px;
+  line-height: 20px;
+  white-space: nowrap;
+}
+
+/* A slot opens and closes its height, so the blocks around it slide instead of jumping. A
+ * closing one stays mounted while it collapses (dropMotion.ts). */
+.courier-drop-slot-motion {
+  display: grid;
+  grid-template-rows: 1fr;
+  width: 100%;
+}
+
+.courier-drop-slot-motion[data-closing] {
+  grid-template-rows: 0fr;
+  opacity: 0;
+}
+
+.courier-msteams-editor .ProseMirror .courier-inline-drop-ghost[data-closing] {
+  width: 0;
+  padding-inline: 0;
+  opacity: 0;
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .courier-drop-slot-motion {
+    transition:
+      grid-template-rows 180ms ease-out,
+      opacity 180ms ease-out;
+  }
+
+  /* A Teams button ghost opens its width instead. */
+  .courier-msteams-editor .ProseMirror .courier-inline-drop-ghost,
+  [data-trailing-drop] .courier-msteams-editor .ProseMirror::after,
+  .courier-whatsapp-button-slot {
+    interpolate-size: allow-keywords;
+    overflow: hidden;
+    transition:
+      width 180ms ease-out,
+      height 180ms ease-out,
+      padding 180ms ease-out,
+      margin 180ms ease-out,
+      opacity 180ms ease-out;
+  }
+
+  /* A picked-up block dims gently. */
+  .draggable-item {
+    transition: opacity 120ms ease-out;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  @starting-style {
+    .courier-drop-slot-motion {
+      grid-template-rows: 0fr;
+      opacity: 0;
+    }
+
+    .courier-msteams-editor .ProseMirror .courier-inline-drop-ghost,
+    [data-trailing-drop] .courier-msteams-editor .ProseMirror::after {
+      width: 0;
+      padding-inline: 0;
+      opacity: 0;
+    }
+
+    .courier-whatsapp-button-slot {
+      height: 0;
+      padding-block: 0;
+      margin-block: 0;
+      opacity: 0;
+    }
+  }
+}
+
+/* The email body stays white in dark mode, where the light dark-mode blue fades out. */
+.dark .courier-email-editor {
+  --courier-selection-color: #1e3a8a;
+}
+
+/* An image file held over an empty image block. */
+.courier-empty-image-dragging {
+  box-shadow: inset 0 0 0 2px var(--courier-selection-color);
+}
+
+/* The email body is always white, so an empty image block keeps the light tokens
+   (zinc, as the light theme) there. Not `.dark`-scoped: a host `theme` object sets
+   dark tokens without that class. */
+.courier-email-editor .courier-empty-image {
+  --secondary: theme("colors.zinc.100");
+  --foreground: theme("colors.zinc.900");
+  --muted-foreground: theme("colors.zinc.500");
+  --background: theme("colors.white");
+  --border: theme("colors.zinc.200");
+}
+
+/* Same for the drop slot: it keeps the light accent tint on the white email body. */
+.dark .courier-email-editor .courier-drop-slot {
+  background-color: theme("colors.blue.50");
+  color: theme("colors.blue.600");
+}
+
+/* --- Block frames while dragging --------------------------------------------
+   Consecutive text blocks read as one body of text, so during a drag (MainLayout sets
+   data-dragging) every block gets a faint dashed frame, and the block whose slot is open,
+   the drop target, a solid one in the slot's blue. Painted on a pseudo-element, so
+   nothing moves. The slot reaches the same 6px past the content and shares the radius,
+   so its edges line up with the frames around it. */
+.courier-main-layout {
+  --courier-drop-frame-x: 6px;
+  --courier-drop-frame-radius: 10px;
+  --courier-drop-frame-color: color-mix(in srgb, var(--foreground) 20%, transparent);
+  --courier-drop-target-color: color-mix(in srgb, var(--accent-foreground) 60%, transparent);
+}
+
+.dark .courier-main-layout {
+  --courier-drop-target-color: rgb(96 165 250 / 0.8);
+}
+
+/* The email body is white in both themes. */
+.courier-main-layout .courier-email-editor {
+  --courier-drop-frame-color: theme("colors.zinc.300");
+  --courier-drop-target-color: rgb(37 99 235 / 0.55);
+}
+
+.courier-main-layout[data-dragging] .ProseMirror .draggable-item > div > .draggable-content-wrapper {
+  position: relative;
+
+  &::after {
+    content: "";
+    position: absolute;
+    inset: 1px calc(-1 * var(--courier-drop-frame-x));
+    z-index: 1;
+    border-radius: var(--courier-drop-frame-radius);
+    outline: 1px dashed var(--courier-drop-frame-color);
+    outline-offset: -1px;
+    pointer-events: none;
+  }
+}
+
+.courier-main-layout[data-dragging]
+  .ProseMirror
+  .draggable-item:has(
+    > .courier-drop-slot-motion:not([data-closing]),
+    > .courier-inline-drop-ghost:not([data-closing])
+  ) > div > .draggable-content-wrapper::after {
+  outline-style: solid;
+  outline-color: var(--courier-drop-target-color);
+}
+
+/* No frame on the dragged block (already a dimmed ghost), on a column (its cells are
+   dashed already) or inside a list (the list takes the drop). */
+.courier-main-layout[data-dragging]
+  .ProseMirror
+  :is(
+    .draggable-item[data-drag-source],
+    .react-renderer.node-column > .draggable-item,
+    [data-type="list"] .draggable-item
+  ) > div > .draggable-content-wrapper::after {
+  content: none;
+}
+
+@keyframes courier-drop-frame-in {
+  from {
+    opacity: 0;
+  }
+}
+
+@media (prefers-reduced-motion: no-preference) {
+  .courier-main-layout[data-dragging] .ProseMirror .draggable-item > div > .draggable-content-wrapper::after {
+    animation: courier-drop-frame-in 120ms ease-out;
+  }
+}
+
+/* A Teams card button's frame rings its face 2px out, as its hover ring does (the face sits
+   4px inside a 40px slot); the button ghost paints the same 2px further out to match. */
+.courier-main-layout[data-dragging] [data-msteams-format="adaptive_card"] .courier-msteams-editor .ProseMirror > .react-renderer.node-button .draggable-content-wrapper::after {
+  inset: 2px -2px;
+  border-radius: 6px;
+}
+
+/* The slot spans the frame, not just the content: it overhangs 6px each side. Its height
+   and the blocks around it are unchanged. */
+.courier-main-layout .courier-drop-slot-motion .courier-drop-slot {
+  position: relative;
+  left: calc(-1 * var(--courier-drop-frame-x));
+  flex: 1 1 auto;
+  width: auto;
+  margin-right: calc(-2 * var(--courier-drop-frame-x));
+  border-radius: var(--courier-drop-frame-radius);
+}
+
+/* The hover border follows the empty image panel's rounded corners. */
+.ProseMirror .node-element.courier-empty-image::before {
+  border-radius: inherit !important;
+}
+
+/* Selected-block frame: 1px outline with square handles on the corners, drawn
+   as backgrounds so it needs no extra elements. The pseudo-element it paints is
+   2px larger than the outline on every side so the handles centre on the corners.
+   Declared again where the colour changes, since a var resolves where it is set. */
+.theme-container,
+.dark .courier-email-editor {
+  --courier-selection-frame:
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) left top / 5px
+      5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) right top / 5px
+      5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) left bottom /
+      5px 5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) right bottom /
+      5px 5px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) 2px 2px /
+      calc(100% - 4px) 1px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) 2px
+      calc(100% - 2px) / calc(100% - 4px) 1px no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) 2px 2px / 1px
+      calc(100% - 4px) no-repeat,
+    linear-gradient(var(--courier-selection-color), var(--courier-selection-color)) calc(100% - 2px)
+      2px / 1px calc(100% - 4px) no-repeat;
 }
 
 @layer base {
@@ -61,13 +304,6 @@
 
 .courier-main-layout {
   @apply courier-relative courier-flex-grow courier-rounded-sm courier-border courier-border-border courier-bg-card courier-flex courier-flex-col courier-text-foreground courier-min-w-[812px] courier-h-[700px] courier-overflow-hidden courier-z-10;
-
-  &::before {
-    @apply courier-absolute courier-inset-0 -courier-z-10;
-    content: "";
-    background: radial-gradient(#0a0a0a32 1px, transparent 1px);
-    background-size: 15px 15px;
-  }
 }
 
 .courier-editor-container {
@@ -140,15 +376,15 @@
     @apply courier-pl-0;
   }
 
-  .ProseMirror > .react-renderer > .draggable-item > div > .courier-drag-indicator {
+  .ProseMirror > .react-renderer > .draggable-item > .courier-drop-slot-motion .courier-drag-indicator {
     @apply courier-ml-0;
   }
 
-  /* Far edge of the strip, so the 28px glyph leaves a 20px gap to the content —
-     the gap the layout had before the handle was moved onto it. Direct child, so
-     a handle nested inside a top-level column block is left alone. */
+  /* 24px left of the content, inside the strip, so the 16px pill leaves an 8px
+     gap to the block outline. Direct child, so a handle nested inside a
+     top-level column block is left alone. */
   .ProseMirror > .react-renderer > .draggable-item > div > [data-drag-handle] {
-    left: calc(-1 * var(--courier-drag-gutter));
+    left: -24px;
   }
 }
 
@@ -604,9 +840,40 @@
 }
 
 .courier-sms-editor {
-  --courier-variable-chip-max-width: 14ch;
+  --courier-handlebars-chip-max-width: 14ch;
+  /* 1 on the design-size phone; the default phone is about half its size. */
+  --courier-sms-scale: 0.5;
 
-  @apply courier-flex courier-flex-col courier-py-2 courier-rounded-lg courier-bg-card courier-m-6 courier-mr-14 courier-mt-10;
+  --courier-sms-corner-w: calc(29.48px * var(--courier-sms-scale));
+  --courier-sms-corner-h: calc(32.67px * var(--courier-sms-scale));
+  --courier-sms-tail: calc(12.41px * var(--courier-sms-scale));
+
+  /* Top margin leaves the floating text menu (42px + 12px gap) room above the first line,
+     so it doesn't flip below onto the character count. */
+  @apply courier-relative courier-flex courier-flex-col courier-text-secondary-foreground courier-mr-14 courier-mt-14 courier-mb-2;
+  /* The tail's tip lines up with the character count below. */
+  margin-left: calc(1.5rem + var(--courier-sms-tail));
+  padding-block: calc(21.76px * var(--courier-sms-scale));
+  border-radius: var(--courier-sms-corner-w);
+  border-bottom-left-radius: 0;
+  /* Leaves the bottom-left corner to the tail, whose curve meets the bottom edge. */
+  background:
+    /* 1px overlap: no seam between the two layers. */
+    linear-gradient(var(--secondary), var(--secondary)) top / 100%
+      calc(100% - var(--courier-sms-corner-h) + 1px) no-repeat,
+    linear-gradient(var(--secondary), var(--secondary)) right bottom /
+      calc(100% - var(--courier-sms-corner-w)) var(--courier-sms-corner-h) no-repeat;
+
+  /* The tail the bubble's bottom-left corner turns into (Figma). */
+  &::after {
+    content: "";
+    @apply courier-absolute courier-bottom-0 courier-bg-secondary courier-pointer-events-none;
+    left: calc(-1 * var(--courier-sms-tail));
+    width: calc(var(--courier-sms-tail) + var(--courier-sms-corner-w));
+    height: var(--courier-sms-corner-h);
+    mask: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 41.8916 32.667'%3E%3Cpath d='M41.8916 0V32.667C34.7522 32.667 28.2053 30.1292 23.1045 25.9062C18.0159 29.2961 9.85756 32.5198 0 30.7275C2.71515 29.5639 13.1876 22.5817 12.7998 8.61816C12.8475 8.68377 12.8984 8.74698 12.9502 8.80957C12.5988 6.9898 12.4121 5.11085 12.4121 3.18848V0H41.8916Z'/%3E%3C/svg%3E")
+      no-repeat center / 100% 100%;
+  }
 
   .ProseMirror {
     @apply courier-p-0;
@@ -670,7 +937,7 @@
     @apply courier-ml-0;
   }
 
-  @apply courier-flex courier-flex-col courier-py-2 courier-rounded-lg courier-bg-white courier-text-[#111B21] courier-shadow-sm dark:courier-bg-[#242626] dark:courier-text-[#E9EDEF];
+  @apply courier-flex courier-flex-col courier-py-2 courier-rounded-lg courier-bg-white courier-text-[#111B21] courier-shadow-sm dark:courier-bg-[#202C33] dark:courier-text-[#E9EDEF];
 
   .ProseMirror {
     @apply courier-p-0 courier-gap-0.5 courier-flex courier-flex-col;
@@ -755,7 +1022,7 @@
   }
 
   .courier-empty-image {
-    @apply courier-h-[140px];
+    @apply courier-h-[140px] courier-min-h-0 courier-p-4;
   }
 }
 
@@ -767,7 +1034,7 @@
 /* WhatsApp's chat background colours, without its wallpaper artwork */
 /* Wider than the shared phone so the message gets Meta's previewer width (280px), with room on its right for a block's actions inside the screen */
 .courier-whatsapp-screen {
-  @apply !courier-w-[364px] !courier-bg-[#EFEAE2] dark:!courier-bg-[#161717];
+  @apply !courier-w-[364px] !courier-bg-[#EFEAE2] dark:!courier-bg-[#0B141A];
 
   /* The message fills the screen's width, so a vertical scrollbar would push it into a sideways scroll */
   /* The phone's scroll area is its last child */
@@ -786,7 +1053,7 @@
 
 /* An authentication message is WhatsApp's own text, drawn as plain bubble text */
 .courier-whatsapp-authentication-bubble {
-  @apply courier-px-3 courier-py-2 courier-text-sm courier-rounded-lg courier-bg-white dark:courier-bg-[#242626];
+  @apply courier-px-3 courier-py-2 courier-text-sm courier-rounded-lg courier-bg-white dark:courier-bg-[#202C33];
 }
 
 .courier-whatsapp-authentication-footer {
@@ -795,10 +1062,10 @@
 
 /* Not overflow-hidden: the selected button's actions panel sits outside the rows */
 .courier-whatsapp-buttons {
-  @apply courier-flex courier-flex-col courier-rounded-b-lg courier-bg-white courier-shadow-sm dark:courier-bg-[#242626];
+  @apply courier-flex courier-flex-col courier-rounded-b-lg courier-bg-white courier-shadow-sm dark:courier-bg-[#202C33];
 
   .courier-whatsapp-button {
-    @apply courier-relative courier-flex courier-items-center courier-justify-center courier-gap-1.5 courier-py-2 courier-text-sm courier-text-[#00A884] courier-border-t courier-border-[#E9EDEF] dark:courier-border-[#3B3D3D];
+    @apply courier-relative courier-flex courier-items-center courier-justify-center courier-gap-1.5 courier-py-2 courier-text-sm courier-text-[#027EB5] courier-border-t courier-border-[#E9EDEF] dark:courier-text-[#53BDEB] dark:courier-border-[#2A3942];
 
     &:last-child {
       @apply courier-rounded-b-lg;
@@ -806,12 +1073,12 @@
   }
 
   .courier-whatsapp-button-selected {
-    @apply courier-outline courier-outline-2 -courier-outline-offset-2 courier-outline-accent-foreground;
+    @apply courier-outline courier-outline-2 -courier-outline-offset-2 courier-outline-[color:var(--courier-selection-color)];
   }
 
   /* Where a dragged Button lands */
   .courier-whatsapp-button-slot {
-    @apply courier-m-1.5 courier-py-2 courier-text-center courier-text-sm courier-rounded-md courier-border-2 courier-border-dashed courier-border-accent-foreground courier-text-accent-foreground dark:courier-border-accent dark:courier-text-accent;
+    @apply courier-m-1.5 courier-py-2 courier-text-center courier-text-sm courier-rounded-xl courier-bg-accent courier-text-accent-foreground;
   }
 
   .courier-whatsapp-button-slot-over {
@@ -819,14 +1086,154 @@
   }
 }
 
-.courier-push-editor {
-  --courier-variable-chip-max-width: 14ch;
+/* Design-size phone (WhatsappPhone size="large"): WhatsApp's iOS chat around the message */
+.courier-whatsapp-screen-large {
+  @apply !courier-bg-[#F6F6F6] courier-text-[#111B21] dark:!courier-bg-[#0B0B0B] dark:courier-text-[#E9EDEF];
 
-  @apply courier-py-2 courier-pr-4 courier-rounded-lg courier-bg-card courier-m-6 courier-relative courier-break-all;
+  .courier-whatsapp-chat {
+    @apply courier-flex courier-h-full courier-flex-col;
+  }
+
+  .courier-whatsapp-chat-icon {
+    @apply courier-h-9 courier-w-9 courier-shrink-0 courier-text-[#1DAA61] dark:courier-text-[#21C063];
+  }
+
+  .courier-whatsapp-chat-header {
+    @apply courier-flex courier-shrink-0 courier-items-center courier-gap-4 courier-pl-4 courier-pr-10 courier-pb-4 courier-border-b courier-border-[#D1D7DB] dark:courier-border-[#2A3942];
+
+    .courier-whatsapp-chat-icon:first-child {
+      @apply courier-h-12 courier-w-12;
+    }
+  }
+
+  .courier-whatsapp-chat-avatar {
+    @apply courier-flex courier-h-[68px] courier-w-[68px] courier-shrink-0 courier-items-center courier-justify-center courier-rounded-full courier-bg-[#9C4085];
+  }
+
+  .courier-whatsapp-chat-name {
+    @apply courier-flex courier-items-center courier-gap-2 courier-text-[28px] courier-leading-9 courier-font-semibold;
+  }
+
+  .courier-whatsapp-chat-verified {
+    @apply courier-h-6 courier-w-6 courier-shrink-0;
+  }
+
+  .courier-whatsapp-chat-subtitle {
+    @apply courier-text-xl courier-leading-7 courier-text-[#667781] dark:courier-text-[#8696A0];
+  }
+
+  /* The message scrolls; header and composer stay put */
+  .courier-whatsapp-chat-body {
+    @apply courier-flex courier-min-h-0 courier-flex-1 courier-flex-col courier-items-center courier-gap-4 courier-overflow-y-auto courier-overflow-x-hidden courier-pt-6 courier-bg-[#EFEAE2] dark:courier-bg-[#0B141A];
+  }
+
+  .courier-whatsapp-chat-chip {
+    @apply courier-rounded-2xl courier-px-5 courier-py-2 courier-text-xl courier-shadow-sm courier-bg-white courier-text-[#54656F] dark:courier-bg-[#182229] dark:courier-text-[#8696A0];
+  }
+
+  .courier-whatsapp-chat-notice {
+    @apply courier-m-0 courier-mx-16 courier-rounded-2xl courier-px-5 courier-py-3 courier-text-center courier-text-xl courier-leading-7 courier-bg-[#FFEECD] courier-text-[#54656F] dark:courier-bg-[#182229] dark:courier-text-[#FFD279];
+  }
+
+  .courier-whatsapp-chat-composer {
+    @apply courier-flex courier-shrink-0 courier-items-center courier-gap-5 courier-px-6 courier-pt-3 courier-pb-12;
+  }
+
+  .courier-whatsapp-chat-field {
+    @apply courier-h-16 courier-flex-1 courier-rounded-full courier-border courier-bg-white courier-border-[#D1D7DB] dark:courier-bg-[#1F2C34] dark:courier-border-[#2A3942];
+  }
+
+  /* Room on the left for the tail, on the right for a block's actions */
+  .courier-whatsapp-message {
+    @apply courier-m-0 courier-mb-8 courier-self-stretch courier-min-w-0 courier-ml-8 courier-mr-20;
+  }
+
+  .courier-whatsapp-editor,
+  .courier-whatsapp-authentication-bubble {
+    @apply courier-relative courier-rounded-[28px] courier-rounded-tl-none courier-pt-3 courier-pb-3;
+
+    /* WhatsApp's tail on a chat's first message */
+    &::before {
+      content: "";
+      @apply courier-absolute courier-top-0 -courier-left-4 courier-h-6 courier-w-[17px] courier-bg-inherit;
+      /* WhatsApp's own tail shape: a rounded tip, a straight edge back to the bubble */
+      --courier-whatsapp-tail: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 1 8 11.2' preserveAspectRatio='none'%3E%3Cpath d='M1.533 3.568 8 12.193V1H2.812C1.042 1 .474 2.156 1.533 3.568z'/%3E%3C/svg%3E");
+      -webkit-mask: var(--courier-whatsapp-tail) no-repeat 0 0 / 100% 100%;
+      mask: var(--courier-whatsapp-tail) no-repeat 0 0 / 100% 100%;
+    }
+  }
+
+  .courier-whatsapp-message:has(.courier-whatsapp-buttons) .courier-whatsapp-editor,
+  .courier-whatsapp-message:has(.courier-whatsapp-buttons) .courier-whatsapp-authentication-bubble {
+    @apply courier-rounded-b-none;
+  }
+
+  .courier-whatsapp-editor .ProseMirror {
+    @apply courier-text-2xl;
+
+    & > .react-renderer {
+      .draggable-item,
+      &:hover .draggable-item {
+        @apply courier-px-6;
+      }
+      p,
+      .node-element h2 {
+        @apply courier-text-2xl courier-leading-9 courier-tracking-[-0.2px];
+      }
+    }
+  }
+
+  .courier-whatsapp-header-image {
+    @apply courier-px-2 courier-mb-2;
+
+    img,
+    .courier-empty-image {
+      @apply courier-rounded-[20px];
+    }
+
+    .courier-empty-image {
+      @apply courier-h-[280px];
+    }
+  }
+
+  .courier-whatsapp-authentication-bubble {
+    @apply courier-px-6 courier-text-2xl courier-leading-9;
+  }
+
+  .courier-whatsapp-authentication-footer {
+    @apply courier-mt-2 courier-text-xl;
+  }
+
+  .courier-whatsapp-time {
+    @apply courier-block courier-px-6 -courier-mt-1 courier-text-right courier-text-lg courier-leading-6 courier-text-[#667781] dark:courier-text-[#8696A0];
+  }
+
+  .courier-whatsapp-buttons {
+    @apply courier-rounded-b-[28px];
+
+    .courier-whatsapp-button {
+      @apply courier-gap-3 courier-py-5 courier-text-2xl courier-font-medium;
+
+      /* Only the button's own icon: its actions panel keeps the editor's size */
+      & > svg {
+        @apply courier-h-7 courier-w-7;
+      }
+
+      &:last-child {
+        @apply courier-rounded-b-[28px];
+      }
+    }
+  }
+}
+
+.courier-push-editor {
+  --courier-handlebars-chip-max-width: 14ch;
+
+  @apply courier-py-3 courier-pr-4 courier-rounded-2xl courier-bg-secondary courier-text-secondary-foreground courier-m-4 courier-relative courier-break-all;
 
   &::before {
     content: "now";
-    @apply courier-absolute courier-top-3 courier-right-3 courier-z-10 courier-text-xs courier-text-gray-500;
+    @apply courier-absolute courier-top-3 courier-right-3 courier-z-10 courier-text-xs courier-text-muted-foreground;
   }
 
   .ProseMirror {
@@ -847,6 +1254,8 @@
            the phone frame, where its empty placeholder went unseen. */
         h2 {
           max-height: calc(1.25rem * 3);
+          /* Clears the "now" stamp pinned to the card's top-right corner. */
+          padding-right: 0.75rem;
           @apply courier-overflow-y-auto;
         }
       }
@@ -887,6 +1296,243 @@
             }
           }
         }
+      }
+    }
+  }
+}
+
+.courier-sms-character-count {
+  @apply courier-mx-6 courier-text-xs courier-font-medium courier-text-muted-foreground;
+}
+
+/* An empty text block in an editable canvas reads as a field you can type in, in every
+   channel: a dashed outline that turns to the focus colour on hover. A selected block
+   drops it, since its own frame already shows (the class sits on both the node view and
+   its wrapper, hence the :has). */
+.ProseMirror[contenteditable="true"] .is-empty:not(.selected-element, :has(.selected-element)) :is(p, h1, h2, h3) {
+  @apply courier-cursor-text courier-rounded courier-outline-dashed courier-outline-1 courier-outline-offset-2 courier-outline-neutral-300 dark:courier-outline-neutral-600;
+}
+
+.ProseMirror[contenteditable="true"] .is-empty:not(.selected-element, :has(.selected-element)):hover :is(p, h1, h2, h3) {
+  @apply courier-outline-ring;
+}
+
+/* The empty bubble's prompt (Figma). A pseudo-element, so it never reaches the content. */
+.courier-sms-editor .ProseMirror > .react-renderer.node-paragraph .is-empty p::after {
+  content: "Write message...";
+}
+
+/* The push card's app icon: a placeholder tile (Figma). */
+.courier-push-editor {
+  --courier-push-icon: 24px;
+  /* Text starts 8px past the icon (items add their own 16px). */
+  padding-left: calc(var(--courier-push-icon) + 4px);
+
+  &::after {
+    content: "";
+    @apply courier-absolute courier-top-1/2 courier-left-3 courier-bg-secondary courier-pointer-events-none courier-shadow-md;
+    width: var(--courier-push-icon);
+    height: var(--courier-push-icon);
+    border-radius: calc(var(--courier-push-icon) * 0.32);
+    transform: translateY(-50%);
+    background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 25'%3E%3Crect x='0' y='0' width='5' height='5' fill='%2318181b' fill-opacity='0.5'/%3E%3Crect x='5' y='0' width='5' height='5' fill='%2318181b' fill-opacity='0.4'/%3E%3Crect x='10' y='0' width='5' height='5' fill='%2318181b' fill-opacity='0.3'/%3E%3Crect x='15' y='0' width='5' height='5' fill='%2318181b' fill-opacity='0.2'/%3E%3Crect x='20' y='0' width='5' height='5' fill='%2318181b' fill-opacity='0.1'/%3E%3Crect x='0' y='5' width='5' height='5' fill='%2318181b' fill-opacity='0.6'/%3E%3Crect x='5' y='5' width='5' height='5' fill='%2318181b' fill-opacity='0.5'/%3E%3Crect x='10' y='5' width='5' height='5' fill='%2318181b' fill-opacity='0.4'/%3E%3Crect x='15' y='5' width='5' height='5' fill='%2318181b' fill-opacity='0.3'/%3E%3Crect x='20' y='5' width='5' height='5' fill='%2318181b' fill-opacity='0.2'/%3E%3Crect x='0' y='10' width='5' height='5' fill='%2318181b' fill-opacity='0.7'/%3E%3Crect x='5' y='10' width='5' height='5' fill='%2318181b' fill-opacity='0.6'/%3E%3Crect x='10' y='10' width='5' height='5' fill='%2318181b' fill-opacity='0.5'/%3E%3Crect x='15' y='10' width='5' height='5' fill='%2318181b' fill-opacity='0.4'/%3E%3Crect x='20' y='10' width='5' height='5' fill='%2318181b' fill-opacity='0.3'/%3E%3Crect x='0' y='15' width='5' height='5' fill='%2318181b' fill-opacity='0.8'/%3E%3Crect x='5' y='15' width='5' height='5' fill='%2318181b' fill-opacity='0.7'/%3E%3Crect x='10' y='15' width='5' height='5' fill='%2318181b' fill-opacity='0.6'/%3E%3Crect x='15' y='15' width='5' height='5' fill='%2318181b' fill-opacity='0.5'/%3E%3Crect x='20' y='15' width='5' height='5' fill='%2318181b' fill-opacity='0.4'/%3E%3Crect x='0' y='20' width='5' height='5' fill='%2318181b' fill-opacity='1'/%3E%3Crect x='5' y='20' width='5' height='5' fill='%2318181b' fill-opacity='0.8'/%3E%3Crect x='10' y='20' width='5' height='5' fill='%2318181b' fill-opacity='0.7'/%3E%3Crect x='15' y='20' width='5' height='5' fill='%2318181b' fill-opacity='0.6'/%3E%3Crect x='20' y='20' width='5' height='5' fill='%2318181b' fill-opacity='0.5'/%3E%3C/svg%3E");
+    background-repeat: no-repeat;
+    background-position: center;
+    background-size: calc(var(--courier-push-icon) * 0.57);
+  }
+}
+
+.dark .courier-push-editor::after {
+  background-image: url("data:image/svg+xml;utf8,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 25 25'%3E%3Crect x='0' y='0' width='5' height='5' fill='%23fafafa' fill-opacity='0.5'/%3E%3Crect x='5' y='0' width='5' height='5' fill='%23fafafa' fill-opacity='0.4'/%3E%3Crect x='10' y='0' width='5' height='5' fill='%23fafafa' fill-opacity='0.3'/%3E%3Crect x='15' y='0' width='5' height='5' fill='%23fafafa' fill-opacity='0.2'/%3E%3Crect x='20' y='0' width='5' height='5' fill='%23fafafa' fill-opacity='0.1'/%3E%3Crect x='0' y='5' width='5' height='5' fill='%23fafafa' fill-opacity='0.6'/%3E%3Crect x='5' y='5' width='5' height='5' fill='%23fafafa' fill-opacity='0.5'/%3E%3Crect x='10' y='5' width='5' height='5' fill='%23fafafa' fill-opacity='0.4'/%3E%3Crect x='15' y='5' width='5' height='5' fill='%23fafafa' fill-opacity='0.3'/%3E%3Crect x='20' y='5' width='5' height='5' fill='%23fafafa' fill-opacity='0.2'/%3E%3Crect x='0' y='10' width='5' height='5' fill='%23fafafa' fill-opacity='0.7'/%3E%3Crect x='5' y='10' width='5' height='5' fill='%23fafafa' fill-opacity='0.6'/%3E%3Crect x='10' y='10' width='5' height='5' fill='%23fafafa' fill-opacity='0.5'/%3E%3Crect x='15' y='10' width='5' height='5' fill='%23fafafa' fill-opacity='0.4'/%3E%3Crect x='20' y='10' width='5' height='5' fill='%23fafafa' fill-opacity='0.3'/%3E%3Crect x='0' y='15' width='5' height='5' fill='%23fafafa' fill-opacity='0.8'/%3E%3Crect x='5' y='15' width='5' height='5' fill='%23fafafa' fill-opacity='0.7'/%3E%3Crect x='10' y='15' width='5' height='5' fill='%23fafafa' fill-opacity='0.6'/%3E%3Crect x='15' y='15' width='5' height='5' fill='%23fafafa' fill-opacity='0.5'/%3E%3Crect x='20' y='15' width='5' height='5' fill='%23fafafa' fill-opacity='0.4'/%3E%3Crect x='0' y='20' width='5' height='5' fill='%23fafafa' fill-opacity='1'/%3E%3Crect x='5' y='20' width='5' height='5' fill='%23fafafa' fill-opacity='0.8'/%3E%3Crect x='10' y='20' width='5' height='5' fill='%23fafafa' fill-opacity='0.7'/%3E%3Crect x='15' y='20' width='5' height='5' fill='%23fafafa' fill-opacity='0.6'/%3E%3Crect x='20' y='20' width='5' height='5' fill='%23fafafa' fill-opacity='0.5'/%3E%3C/svg%3E");
+}
+
+/* A long variable chip truncates inside the bubble instead of pushing past its padding. */
+.courier-sms-editor,
+.courier-push-editor {
+  .draggable-content-wrapper {
+    min-width: 0;
+  }
+  .react-renderer.node-variable,
+  .courier-variable-chip {
+    max-width: 100%;
+  }
+}
+
+/* Design-size phone (IPhoneFrame size="large"): the SMS bubble and push card scale with it */
+.courier-iphone-large {
+  .courier-sms-editor {
+    --courier-sms-scale: 1;
+    @apply courier-mr-20 courier-mt-12 courier-mb-4;
+    margin-left: calc(2rem + var(--courier-sms-tail));
+
+    .ProseMirror > .react-renderer {
+      .draggable-item,
+      &:hover .draggable-item {
+        padding-inline: 29.48px;
+      }
+      p {
+        @apply courier-font-medium courier-leading-9 courier-tracking-[-0.2px];
+      }
+    }
+
+    /* Headings keep their default ratio to the (now 24px) text. */
+    .ProseMirror {
+      @apply courier-text-2xl;
+
+      h1 {
+        font-size: 1.6em;
+      }
+      h2 {
+        font-size: 1.37em;
+      }
+      h3 {
+        font-size: 1.26em;
+      }
+    }
+
+    .ProseMirror > .react-renderer {
+      .draggable-item,
+      &:hover .draggable-item {
+        @apply courier-px-[30px];
+      }
+      p {
+        @apply courier-text-2xl courier-leading-9 courier-font-medium courier-tracking-[-0.2px];
+      }
+    }
+  }
+
+  .courier-sms-character-count {
+    @apply courier-mx-8 courier-text-[13px] courier-leading-5 courier-tracking-[-0.2px];
+  }
+
+  .courier-push-editor {
+    --courier-push-icon: 44px;
+    @apply courier-mx-10 courier-my-8 courier-py-6 courier-pr-6 courier-rounded-[32px];
+    padding-left: calc(var(--courier-push-icon) + 16px);
+
+    &::after {
+      @apply courier-left-6;
+    }
+
+    &::before {
+      @apply courier-top-6 courier-right-6 courier-text-base;
+    }
+
+    .ProseMirror > .react-renderer {
+      .draggable-item,
+      &:hover .draggable-item {
+        @apply courier-px-6;
+      }
+      .node-element h2,
+      .node-element p {
+        @apply courier-text-xl courier-leading-7 courier-tracking-[-0.2px];
+      }
+      .node-element h2 {
+        @apply courier-font-semibold;
+        /* Keep the three-line title cap at this size's 28px line height. */
+        max-height: calc(1.75rem * 3);
+        padding-right: 1rem;
+      }
+    }
+  }
+}
+
+/*
+ * Design-size Inbox (InboxEditor size="large"): the 400px panel courier-ui-inbox draws, so the
+ * canvas reads as the Inbox the host previews. Values are the kit's default light and dark
+ * themes (list item, header and popup window), measured from the rendered component.
+ */
+.courier-inbox-panel {
+  --courier-inbox-bg: #ffffff;
+  --courier-inbox-border: #e5e5e5;
+  --courier-inbox-title: #171717;
+  --courier-inbox-subtitle: #737373;
+  --courier-inbox-time: #737373;
+  --courier-inbox-unread: #2563eb;
+  --courier-inbox-shadow: 0px 8px 16px -4px #e5e5e5;
+  background-color: var(--courier-inbox-bg);
+  border-color: var(--courier-inbox-border);
+  box-shadow: var(--courier-inbox-shadow);
+  color: var(--courier-inbox-title);
+}
+.dark .courier-inbox-panel {
+  --courier-inbox-bg: #171717;
+  --courier-inbox-border: #3a3a3a;
+  --courier-inbox-title: #ffffff;
+  --courier-inbox-subtitle: #e5e5e5;
+  --courier-inbox-time: #e5e5e5;
+  /* The kit's dark popup shadow is a white glow; on a dark canvas a black one reads as lift. */
+  --courier-inbox-shadow: 0 8px 24px -6px rgba(0, 0, 0, 0.6);
+}
+
+.courier-inbox-panel-header {
+  border-bottom: 1px solid var(--courier-inbox-border);
+  color: var(--courier-inbox-title);
+}
+
+/* The header's unread count, the kit's `unreadIndicator`. */
+.courier-inbox-panel-badge {
+  padding: 2px 6px;
+  border-radius: 4px;
+  background-color: var(--courier-inbox-unread);
+  color: #ffffff;
+  font-size: 12px;
+  line-height: 16px;
+}
+
+.courier-inbox-panel .courier-inbox-editor {
+  @apply courier-max-h-none courier-flex-none courier-border-0;
+
+  .ProseMirror {
+    /* The list item: 20px sides, with the time column (25px + 12px gap) kept clear on the right. */
+    padding: 12px 57px 12px 20px;
+    gap: 0;
+    position: relative;
+    word-break: normal;
+    overflow-wrap: anywhere;
+
+    /* The time stays static: the canvas has no send to age from. */
+    &::before {
+      content: "Now";
+      top: 12px;
+      right: 20px;
+      font-size: 12px;
+      line-height: 16.8px;
+      color: var(--courier-inbox-time);
+    }
+
+    /* The unread dot, in the list item's left padding. */
+    &::after {
+      content: "";
+      position: absolute;
+      left: 6px;
+      top: 18px;
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background-color: var(--courier-inbox-unread);
+    }
+
+    & > .react-renderer {
+      .node-element h2,
+      .node-element p {
+        font-size: 14px;
+        line-height: 19.6px;
+        font-weight: 400;
+        letter-spacing: -0.2px;
+      }
+      .node-element h2 {
+        color: var(--courier-inbox-title);
+      }
+      .node-element p {
+        color: var(--courier-inbox-subtitle);
+      }
+      &.node-paragraph {
+        margin-top: 4px;
+      }
+      &.node-buttonRow,
+      &.node-inboxAction {
+        margin-top: 10px;
       }
     }
   }
@@ -1144,7 +1790,8 @@
           @apply courier-relative courier-z-20;
 
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            background: var(--courier-selection-frame);
           }
 
           /* Hide borders on nested node-elements (e.g. paragraphs inside lists) */
@@ -1188,7 +1835,7 @@
           & > ol,
           &.courier-empty-image {
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border dark:courier-border-neutral-300 courier-absolute courier-content-[''] courier-pointer-events-none;
+              @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
             }
           }
         }
@@ -1233,7 +1880,7 @@
                 & > ol,
                 &.courier-empty-image {
                   &::before {
-                    @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+                    @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
                   }
                 }
               }
@@ -1247,7 +1894,7 @@
 
             > div > div > .node-element {
               &::before {
-                @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+                @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
               }
             }
           }
@@ -1297,7 +1944,7 @@
 
           > div > div > .node-element {
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+              @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
             }
           }
         }
@@ -1323,7 +1970,7 @@
           & > ol,
           &.courier-empty-image {
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-pointer-events-none;
+              @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
             }
           }
         }
@@ -1393,7 +2040,8 @@
           @apply courier-relative courier-z-20;
 
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10;
+            @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10;
+            background: var(--courier-selection-frame);
           }
         }
 
@@ -1449,7 +2097,8 @@
           @apply courier-relative courier-z-20;
 
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10 courier-pointer-events-none;
+            background: var(--courier-selection-frame);
           }
 
           /* Hide borders on nested elements inside blockquote */
@@ -1481,7 +2130,7 @@
 
         .node-element {
           &::before {
-            @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md !courier-border-2 !courier-border-border courier-absolute courier-content-[''] -courier-z-20;
+            @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none !courier-border !courier-border-ring courier-absolute courier-content-[''] -courier-z-20;
           }
 
           & > div {
@@ -1495,6 +2144,11 @@
               @apply courier-hidden;
             }
           }
+        }
+
+        /* Selected: the frame alone, not the hover border drawn on top of it. */
+        .selected-element .node-element::before {
+          border-width: 0 !important;
         }
       }
     }
@@ -1713,7 +2367,7 @@
       & > ol,
       &.courier-empty-image {
         &::before {
-          @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border courier-absolute courier-content-[''] courier-z-10 courier-pointer-events-none;
+          @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-z-10 courier-pointer-events-none;
         }
       }
     }
@@ -1891,97 +2545,80 @@
 .courier-variable-chip {
   /* `mx-1` rather than `mx-0.5`: the caret is drawn at the node boundary, and
      with a 2px gap it lands on the chip's own border and reads as invisible. */
-  @apply courier-inline-flex courier-items-center courier-gap-1 courier-px-1.5 courier-py-px courier-max-w-full courier-relative courier-mx-1;
+  @apply courier-inline-flex courier-items-center courier-gap-1 courier-relative courier-mx-1;
 
-  /* Sized to match `.courier-handlebars-chip` so the two chips sit on the same
-     baseline at the same height. The border is transparent and exists only to
-     contribute the same 1px to layout — the visible border is painted by
-     `::before`, which is absolutely positioned and so contributes none. */
-  border: 1px solid transparent;
-  font-size: 0.9em;
-  /* Pinned rather than inherited: the surrounding paragraph's line-height is a
-     fixed px value, so the two chips would otherwise resolve to different
-     heights for the same font-size.
-
-     1.1, not 1.5: at 1.5 the chip's box was 22.9px inside an 18px line, so it
-     grew the line box and pushed the surrounding text's baseline down — a chip
-     in a subject line visibly knocked the label out of alignment. With padding
-     and border the chip now measures just under the inherited line-height, so
-     it sits in the line instead of stretching it. Both chips carry the same
-     value; changing one alone splits them. */
-  line-height: 1.1;
-  /* Same face as the handlebars chip. Both hold code — a variable path and an
-     expression — and a proportional face beside a monospace one reads as two
-     unrelated controls. */
-  font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
+  /* Fixed px from the design-system chip, so a heading chip keeps the same
+     frame. 1px top/bottom (the design has 2px) so the chip, 1em + 4px, fits a
+     14/18 paragraph without growing the line and shifting its baseline. */
+  padding: 1px 6px 1px 4px;
+  border-radius: 8px;
+  /* Explicit style: `chip-styles.css` ships without preflight, and a width
+     with no style computes to no border. */
+  border: 1px solid rgb(0 0 0 / 0.08);
+  /* The surrounding text's size and face, so a heading chip reads as heading
+     text and a subject chip as subject text. */
+  font-size: 1em;
+  font-family: inherit;
+  font-weight: 500;
+  line-height: 1;
   /* An inline-flex box takes its baseline from its first in-flow child, and the
-     two chips have different ones — this chip's icon is absolutely positioned,
-     the handlebars chip's is not — so they would sit ~3px apart on the same
-     line. Aligning both by the box itself makes that independent of content. */
+     two chips' first children differ. Aligning by the box keeps them level. */
   vertical-align: middle;
-  font-weight: inherit;
+  /* `middle` centres the box on the x-height, which leaves the label ~0.09em
+     below the text's baseline (Inter, Helvetica and Arial alike). */
+  top: -0.09em;
+  /* A plain length: a percentage here is cyclic inside the node view's
+     inline-block, which then sizes to the uncapped chip and leaves a gap. */
+  max-width: var(--courier-variable-chip-max-width, 200px);
+  background-color: theme("colors.violet.100");
+  color: theme("colors.violet.800");
+  /* Its own layer at 0: nothing inside the chip can paint over a floating
+     toolbar or popover. Editing lifts it one step (see `-editing`). */
+  z-index: 0;
 
-  /* One colour, matching the handlebars chip: a variable and an expression are
-     the same kind of thing to a reader, and the old amber/blue split encoded a
-     distinction (value known vs not) that authors did not ask about. */
-  color: #5b21b6;
-
-  /* Default state - yellow/warning (no value).
-     `inset: -1px` stretches the pill over the element's transparent border, so
-     the painted chip is exactly the size `.courier-handlebars-chip` paints with
-     a real border. Anchoring with width/height instead would cover only the
-     padding box and come up 2px short. */
-  &:before {
-    content: "";
-    @apply courier-absolute courier-rounded courier-border;
-    inset: -1px;
-    background-color: #f5f3ff;
-    /* Explicit, not inherited from Tailwind's preflight: `chip-styles.css`
-       ships these rules without it, and a border-width with no border-style
-       computes to 0 — chips came out borderless wherever the full sheet is not
-       loaded, which is the whole point of the slice. */
-    border-style: solid;
-    border-color: #ddd6fe;
-  }
-
-  /* Icon sits in the flex flow, so `items-center` lines it up with the label.
-     It used to be absolutely centred while the element also carried a 2px
-     padding nudge, which left the two a couple of pixels apart. */
   > span:first-child {
-    @apply courier-relative courier-z-10 courier-flex courier-flex-shrink-0 courier-items-center;
+    @apply courier-flex courier-flex-shrink-0 courier-items-center;
   }
 
-  /* Text span */
-  > span:last-child {
-    @apply courier-relative courier-z-10;
-  }
-
-  /* Invalid state - reddish */
   /* A name the host does not publish renders as an empty string rather than
-     failing the send, so it is a warning and not a block. */
+     failing the send, so it is a warning (amber), not an error. */
   &.courier-variable-chip-warning {
-    color: #92400e;
+    background-color: theme("colors.amber.100");
+    color: theme("colors.amber.800");
 
-    &:before {
-      background-color: #fffbeb;
-      border-color: #fde68a;
+    /* Trailing triangle, drawn from the stylesheet so the React, HTML-string and
+       button-row chips all get it. `order` puts the pseudo-element last. */
+    &::before {
+      content: "";
+      order: 3;
+      flex-shrink: 0;
+      width: 1em;
+      height: 1em;
+      background-color: currentColor;
+      -webkit-mask: var(--courier-chip-warning-icon) center / contain no-repeat;
+      mask: var(--courier-chip-warning-icon) center / contain no-repeat;
     }
   }
 
   &.courier-variable-chip-invalid {
-    color: #991b1b;
+    background-color: theme("colors.red.100");
+    color: theme("colors.red.700");
+  }
 
-    &:before {
-      background-color: #fef2f2;
-      border-color: #fecaca;
+  /* Being typed in: one step above the email's own elements, uncapped so the
+     caret is never hidden behind an ellipsis. */
+  &.courier-variable-chip-editing {
+    z-index: 1;
+    max-width: 100%;
+
+    > span:last-child {
+      text-overflow: clip;
     }
   }
 
   /* Selected state - matches native text selection highlight */
   &.courier-variable-chip-selected {
-    &::before {
-      border-color: currentColor;
-    }
+    border-color: currentColor;
 
     &::after {
       content: "";
@@ -1998,28 +2635,54 @@
   }
 }
 
+:is(h1, h2, h3, h4, h5, h6) .courier-variable-chip {
+  /* A heading's own weight, as in the design's heading chip. */
+  font-weight: inherit;
+}
+
+.courier-variable-chip {
+  /* Lucide's `triangle-alert`, as a mask so it takes the chip's colour. */
+  --courier-chip-warning-icon: url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 24 24' fill='none' stroke='black' stroke-width='2.25' stroke-linecap='round' stroke-linejoin='round'%3E%3Cpath d='m21.73 18-8-14a2 2 0 0 0-3.48 0l-8 14A2 2 0 0 0 4 21h16a2 2 0 0 0 1.73-3'/%3E%3Cpath d='M12 9v4'/%3E%3Cpath d='M12 17h.01'/%3E%3C/svg%3E");
+}
+
+/* The glyph scales with the text: the same chip in a heading has a heading-
+   sized icon. The svg's own 14px attributes are only a fallback. */
+.courier-variable-chip > span:first-child > svg,
+.courier-handlebars-chip > span:first-child > svg {
+  width: 1.15em;
+  height: 1.15em;
+  /* Slightly taller than the 1em line, so give the extra back to keep the
+     chip at 1em + padding. */
+  margin-block: -0.075em;
+}
+
 /* Handlebars expression chips — block helpers, `{{else}}`, helper calls and
    partials. Violet rather than the variable chip's amber/blue, because these are
    control flow the editor cannot resolve to a value. */
 .courier-handlebars-chip {
-  /* See `.courier-variable-chip` — the margin is what makes the caret visible. */
-  @apply courier-inline-flex courier-items-center courier-gap-1 courier-px-1.5 courier-py-px courier-max-w-full courier-relative courier-mx-1 courier-rounded courier-border;
+  /* Same frame, size and layering as `.courier-variable-chip`, so the two sit
+     level on one line; monospace because the label is an expression. */
+  @apply courier-inline-flex courier-items-center courier-gap-1 courier-max-w-full courier-relative courier-mx-1;
 
+  padding: 1px 6px 1px 4px;
+  border-radius: 8px;
+  border: 1px solid rgb(0 0 0 / 0.08);
   font-family: ui-monospace, SFMono-Regular, Menlo, Consolas, monospace;
-  font-size: 0.9em;
-  /* Matches `.courier-variable-chip` — see the note there on why 1.1. */
-  line-height: 1.1;
+  font-size: 1em;
+  line-height: 1;
   font-weight: inherit;
-  /* Matches `.courier-variable-chip` — see the note there. */
   vertical-align: middle;
+  /* Level with `.courier-variable-chip`; see the note there. */
+  top: -0.09em;
+  z-index: 0;
 
-  color: #5b21b6;
-  background-color: #f5f3ff;
-  /* See the note on the variable chip: border-style cannot come from preflight
-     here, because the chip-only stylesheet excludes it. */
-  border-style: solid;
-  border-color: #ddd6fe;
+  color: theme("colors.violet.800");
+  background-color: theme("colors.violet.100");
   white-space: pre;
+
+  &:focus-within {
+    z-index: 1;
+  }
 }
 
 .courier-handlebars-chip-selected {
@@ -2061,9 +2724,18 @@
    formatter-inserted newline inside `{{ }}` into a real line break. Defining
    them once here is what stops the two drifting again; the component keeps only
    what is stateful, which is the clip-while-editing override. */
-.courier-variable-chip > span:last-child,
+.courier-variable-chip > span:last-child {
+  /* One line, ellipsed at the chip's 200px cap. */
+  min-width: 0;
+  overflow: hidden;
+  text-overflow: ellipsis;
+  white-space: nowrap;
+  direction: ltr;
+  unicode-bidi: isolate;
+}
+
 .courier-handlebars-chip > span:last-child {
-  max-width: var(--courier-variable-chip-max-width, 48ch);
+  max-width: var(--courier-handlebars-chip-max-width, 48ch);
   /* Grow sideways to the cap, then downwards. Ellipsing at 24ch hid the end of
      a helper signature, which is the part that says what the arguments are.
      Wrapping needs `normal`, so a literal newline can no longer be prevented
@@ -2092,9 +2764,13 @@
 /* A truncated chip clicked open in read-only preview: the label is no longer
    capped, so a long path can be read without a hover — which never appears on
    touch. */
+.courier-variable-chip.courier-variable-chip-expanded {
+  max-width: 100%;
+}
+
 .courier-variable-chip-expanded > span:last-child {
-  max-width: none;
-  -webkit-line-clamp: none;
+  white-space: normal;
+  overflow-wrap: anywhere;
 }
 
 /* Last, and doubled up, so being in error always outranks the kind colour: a
@@ -2152,8 +2828,9 @@
   @apply courier-text-xs courier-text-muted-foreground courier-mt-0.5;
 }
 
+/* A group heading in a variable list, as in the app's command menus. */
 .courier-autocomplete-heading {
-  @apply courier-px-3 courier-pt-2 courier-pb-1 courier-text-xs courier-font-semibold courier-uppercase courier-tracking-wide courier-text-muted-foreground;
+  @apply courier-px-2 courier-py-1.5 courier-text-xs courier-font-medium courier-text-muted-foreground;
 }
 
 .courier-handlebars-suggestions {
@@ -2167,7 +2844,7 @@
 }
 
 .courier-handlebars-suggestion-active {
-  @apply courier-bg-accent courier-text-accent-foreground;
+  @apply courier-bg-secondary;
 }
 
 /* Variable Textarea placeholder styles */
@@ -2197,10 +2874,10 @@
       @apply courier-outline-none courier-border-none courier-p-0 courier-m-0 courier-cursor-text;
     }
 
+    /* The chip lines itself up with the baseline; a second shift on its
+       wrapper put it ~1.4px low. */
     .node-variable {
-      vertical-align: middle;
-      position: relative;
-      top: -1px;
+      vertical-align: baseline;
     }
   }
 
@@ -2250,7 +2927,8 @@
 /* Slack Editor Styles — placed after .tiptap base so channel overrides win. */
 .courier-slack-editor {
   .ProseMirror {
-    @apply courier-p-0 dark:courier-text-foreground;
+    @apply courier-p-0;
+    color: var(--courier-slack-text);
     font-family:
       Lato,
       -apple-system,
@@ -2290,6 +2968,7 @@
 
     & > .react-renderer {
       @apply courier-my-2 !-courier-ml-2 first:courier-mt-0 last:courier-mb-0;
+      color: var(--courier-slack-text) !important;
 
       &.node-dragPlaceholder {
         @apply courier-m-0;
@@ -2302,7 +2981,7 @@
       &.node-blockquote,
       &.node-buttonRow,
       &.node-column {
-        @apply courier-m-0 courier-relative dark:!courier-text-foreground;
+        @apply courier-m-0 courier-relative;
 
         &.node-divider {
           .node-element {
@@ -2367,7 +3046,7 @@
             & > div,
             & > hr {
               &::before {
-                @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border-2 courier-border-border dark:courier-border-neutral-500 courier-absolute courier-content-[''] courier-pointer-events-none;
+                @apply courier-left-[-1px] courier-right-[-1px] courier-top-0 courier-bottom-0 courier-rounded-none courier-border courier-border-ring courier-absolute courier-content-[''] courier-pointer-events-none;
               }
             }
           }
@@ -2387,7 +3066,8 @@
             @apply courier-relative courier-z-20;
 
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10;
+              @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10;
+              background: var(--courier-selection-frame);
             }
 
             .node-element {
@@ -2404,6 +3084,67 @@
       }
     }
   }
+}
+
+/* The Slack card draws its own rounded surface */
+.courier-editor-main:has(.courier-slack-editor) {
+  @apply courier-bg-transparent courier-max-w-none;
+}
+
+/* Slack's message look, light and dark: Lato 15/22, #1d1c1d on white, #d1d2d3 on #1a1d21. */
+.courier-slack-frame {
+  --courier-slack-text: #1d1c1d;
+  --courier-slack-muted: rgba(29, 28, 29, 0.7);
+  --courier-slack-badge: rgba(29, 28, 29, 0.13);
+  --courier-slack-skeleton: rgba(29, 28, 29, 0.06);
+  --courier-slack-avatar: rgba(29, 28, 29, 0.1);
+  background-color: #ffffff;
+  color: var(--courier-slack-text);
+  font-family:
+    Lato,
+    -apple-system,
+    BlinkMacSystemFont,
+    "Segoe UI",
+    sans-serif;
+
+  :is(.dark &) {
+    --courier-slack-text: #d1d2d3;
+    --courier-slack-muted: rgba(232, 232, 232, 0.7);
+    --courier-slack-badge: rgba(232, 232, 232, 0.13);
+    --courier-slack-skeleton: rgba(232, 232, 232, 0.08);
+    --courier-slack-avatar: rgba(232, 232, 232, 0.1);
+    background-color: #1a1d21;
+  }
+}
+
+/* Blocks keep their 40px handle strip; pull it back so text starts under the name, and
+   full width, as Slack runs a message to the pane's edge. */
+.courier-slack-message-body > div:has(.ProseMirror) {
+  margin-left: -32px;
+}
+
+/* While the issue gutter is on, blocks stop short of the card so the actions panel and
+   issue pills sit beside the selection frame, not over it. */
+.courier-slack-message-body {
+  padding-right: var(--courier-issue-lane, 0px);
+}
+
+.courier-slack-message-body .ProseMirror {
+  @apply courier-max-w-none;
+}
+
+/* The handle sits in the card's left padding, clear of the avatar. */
+.courier-slack-message-body .ProseMirror > .react-renderer > .draggable-item > div > [data-drag-handle] {
+  left: -22px;
+}
+
+/* The Teams channel fills the whole canvas instead of sitting in a centred card */
+.courier-editor-container:has(> .courier-editor-main > [data-msteams-format]) {
+  @apply courier-p-0;
+}
+
+.courier-editor-main:has(> [data-msteams-format]) {
+  @apply courier-max-w-none courier-flex-1 courier-flex courier-flex-col courier-rounded-none courier-bg-transparent;
 }
 
 /* MS Teams Editor Styles — placed after .tiptap base so channel overrides win. */
@@ -2423,9 +3164,19 @@
 [data-msteams-format="adaptive_card"] .courier-msteams-editor .ProseMirror {
   display: flex;
   flex-wrap: wrap;
+  /* Buttons pull 16px past their slot (below), so the row wraps 16px early to end at the
+   * card's right inset, as the text does. */
+  padding-right: 16px;
 
   & > * {
     flex: 0 0 100%;
+  }
+
+  /* Blocks sit 16px left of their slot (the handle strip) and take back both 16px insets,
+   * so text ends where the buttons do: the same inset left and right. */
+  & > .react-renderer:not(.node-button, .node-dragPlaceholder) {
+    flex-basis: calc(100% + 32px);
+    margin-right: -16px;
   }
 
   /* Every button, and the end-of-row ghost, starts at the text inset (24px) and pulls the
@@ -2458,7 +3209,6 @@
   & > .react-renderer.node-button:has(.draggable-item[class~="courier-hidden"]) {
     display: none;
   }
-
 }
 
 /* A card button must open a link, so the send leaves one without it out: its border turns
@@ -2477,7 +3227,7 @@
 
 /* Teams shows 6 buttons and puts the rest under a "…" menu (MSTeamsButtonOverflow): hide
  * those here, and leave room after the 6th for the chip (40px wide, 8px either side). */
-[data-msteams-format="adaptive_card"] .courier-msteams-editor .ProseMirror:has(.courier-inline-drop-ghost) {
+[data-msteams-format="adaptive_card"] .courier-msteams-editor .ProseMirror:has(.courier-inline-drop-ghost:not([data-closing])) {
   & > .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button {
     &:has(~ .node-button) {
       margin-right: 32px;
@@ -2491,7 +3241,7 @@
 
 /* With no ghost in the row, a dragged button that left it (dropped under "…") doesn't
  * count: the first button under "…" moves up into the row, as the drop will do. */
-[data-msteams-format="adaptive_card"] .courier-msteams-editor .ProseMirror:not(:has(.courier-inline-drop-ghost)) {
+[data-msteams-format="adaptive_card"] .courier-msteams-editor .ProseMirror:not(:has(.courier-inline-drop-ghost:not([data-closing]))) {
   & > .node-button:not(:has(> .draggable-item[class~="courier-hidden"])) ~ .node-button:not(:has(> .draggable-item[class~="courier-hidden"])) ~ .node-button:not(:has(> .draggable-item[class~="courier-hidden"])) ~ .node-button:not(:has(> .draggable-item[class~="courier-hidden"])) ~ .node-button:not(:has(> .draggable-item[class~="courier-hidden"])) ~ .node-button:not(:has(> .draggable-item[class~="courier-hidden"])) {
     &:has(~ .node-button) {
       margin-right: 32px;
@@ -2528,12 +3278,39 @@
  * data-row-full-insert) pushes the 6th under "…", so the preview hides it. Dropped right
  * after the 6th it goes under "…" itself, so the chip is the target there. */
 [data-row-full-insert] .courier-msteams-editor .ProseMirror {
-  &:has(.courier-inline-drop-ghost):not(
-      :has(> .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button:not(.node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button) .courier-inline-drop-ghost[data-inline="after"])
+  &:has(.courier-inline-drop-ghost:not([data-closing])):not(
+      :has(
+        > .node-button
+          ~ .node-button
+          ~ .node-button
+          ~ .node-button
+          ~ .node-button
+          ~ .node-button:not(
+            .node-button
+              ~ .node-button
+              ~ .node-button
+              ~ .node-button
+              ~ .node-button
+              ~ .node-button
+              ~ .node-button
+          )
+          .courier-inline-drop-ghost[data-inline="after"]:not([data-closing])
+      )
     )
-    > .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button:not(.node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button)
-    .draggable-item
-    > :not(.courier-inline-drop-ghost) {
+    > .node-button
+    ~ .node-button
+    ~ .node-button
+    ~ .node-button
+    ~ .node-button
+    ~ .node-button:not(
+      .node-button
+        ~ .node-button
+        ~ .node-button
+        ~ .node-button
+        ~ .node-button
+        ~ .node-button
+        ~ .node-button
+    ) .draggable-item > :not(.courier-inline-drop-ghost) {
     display: none;
   }
 
@@ -2543,11 +3320,18 @@
 }
 
 [data-row-full-insert]:has(
-    .ProseMirror > .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button ~ .node-button .courier-inline-drop-ghost[data-inline="after"]
+    .ProseMirror
+      > .node-button
+      ~ .node-button
+      ~ .node-button
+      ~ .node-button
+      ~ .node-button
+      ~ .node-button
+      .courier-inline-drop-ghost[data-inline="after"]:not([data-closing])
   )
   .courier-msteams-button-overflow-chip,
 [data-trailing-drop] .courier-msteams-button-overflow-chip {
-  outline: 2px dashed #0085ff !important;
+  outline: 2px dashed var(--courier-selection-color) !important;
   outline-offset: 2px;
 }
 
@@ -2573,13 +3357,13 @@
   cursor: pointer;
 
   &:hover {
-    outline: 2px solid #d1d1d1;
+    outline: 2px solid var(--ring);
     outline-offset: 2px;
   }
 }
 
 .courier-msteams-button-overflow-chip-selected {
-  outline: 2px solid #0085ff !important;
+  outline: 2px solid var(--courier-selection-color) !important;
   outline-offset: 2px;
 }
 
@@ -2622,7 +3406,7 @@
 }
 
 .courier-msteams-button-overflow-item-selected {
-  color: #0085ff;
+  color: var(--courier-selection-color);
 }
 
 .courier-msteams-button-overflow-actions {
@@ -2660,9 +3444,9 @@
   height: 34px !important;
   margin: 0 4px !important;
   padding: 0 8px;
-  border: 2px dashed #0085ff;
-  border-radius: 4px;
-  color: #0085ff;
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
   font-size: 14px;
   white-space: nowrap;
 }
@@ -2705,12 +3489,12 @@
 
   &:hover .node-element > div > div,
   &:hover .node-element > div > a > div {
-    outline: 2px solid #d1d1d1;
+    outline: 2px solid var(--ring);
   }
 
   .selected-element .node-element > div > div,
   .selected-element .node-element > div > a > div {
-    outline: 2px solid #0085ff !important;
+    outline: 2px solid var(--courier-selection-color) !important;
   }
 
   /* Below the button, so it never covers the next button in the row. */
@@ -2760,7 +3544,7 @@
 
 /* Teams channel post. Blocks keep a 24px handle inset; pull it back so text lines up
  * under the app icon, as in Teams. */
-.courier-msteams-post-body > div {
+.courier-msteams-post-body > div:has(.ProseMirror) {
   margin-left: -24px;
 }
 
@@ -2789,19 +3573,28 @@
   /* A button's slot is 40px with the button 4px in; its border is 1px, the ghost's 2px. */
   height: 32px;
   margin-block: 4px;
-  padding: 0 11px;
-  @apply courier-border-2 courier-border-dashed courier-border-accent-foreground courier-text-accent-foreground dark:courier-border-accent dark:courier-text-accent;
-  border-radius: 4px;
+  padding: 0 13px;
+  border-radius: 8px;
+  background-color: var(--accent);
+  color: var(--accent-foreground);
   font-size: 14px;
   font-weight: 600;
   line-height: 20px;
   white-space: nowrap;
 }
 
+/* In the row it paints 2px past the button on every side, the size and corners of the
+   block frames around it, without taking more room. */
+.courier-msteams-editor .ProseMirror .courier-inline-drop-ghost,
+[data-trailing-drop] .courier-msteams-editor .ProseMirror::after {
+  border-radius: 4px;
+  box-shadow: 0 0 0 2px var(--accent);
+}
+
 /* Ending the row: after the last button, or where the first one will sit. */
 [data-msteams-format="adaptive_card"] [data-trailing-drop] .courier-msteams-editor .ProseMirror {
   &::after {
-    content: "Button";
+    content: "Release here";
     order: 1;
     margin-left: 24px;
   }
@@ -2929,7 +3722,8 @@
             @apply courier-relative courier-z-20;
 
             &::before {
-              @apply courier-left-[-12px] courier-right-[-12px] courier-top-0 courier-bottom-0 courier-rounded-md courier-border courier-border-[#0085FF] courier-absolute courier-content-[''] -courier-z-10;
+              @apply courier-left-[-3px] courier-right-[-3px] courier-top-[-2px] courier-bottom-[-2px] courier-absolute courier-content-[''] -courier-z-10;
+              background: var(--courier-selection-frame);
             }
 
             .node-element {
@@ -3155,27 +3949,29 @@
 }
 
 .courier-editor-container [data-issue-hover="blocking"] {
-  outline: 1px dashed #fecaca;
+  outline: 1px dashed var(--destructive);
 }
 
 .courier-editor-container [data-issue-hover="warning"] {
-  outline: 1px dashed #fde68a;
+  outline: 1px dashed var(--warning);
 }
 
-/* The tooltip's severity labels. Fixed values on a light popover, lighter ones
-   on a dark one, where #dc2626 and #b45309 sit too close to the background. */
-.courier-issue-label-error {
-  color: #dc2626;
-}
-
+/* A warning label in running text: darker than the `warning` token on a light
+   surface, where #d97706 is too faint for words. */
 .courier-issue-label-warning {
   color: #b45309;
 }
 
-.dark .courier-issue-label-error {
-  color: #f87171;
-}
-
 .dark .courier-issue-label-warning {
   color: #fbbf24;
+}
+
+/* One selection style on every channel: a selected block shows its frame, not the
+   hover border on top of it. */
+.ProseMirror .selected-element .node-element > :is(div, hr, ul, ol)::before {
+  display: none !important;
+}
+
+.ProseMirror .selected-element .node-element.courier-empty-image::before {
+  border-width: 0 !important;
 }

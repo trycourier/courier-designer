@@ -1,4 +1,3 @@
-import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { BrandEditorContentAtom, BrandEditorFormAtom } from "@/components/BrandEditor/store";
 import { MainLayout } from "@/components/ui/MainLayout";
 import { selectedNodeAtom, setNodeConfigAtom } from "@/components/ui/TextMenu/store";
@@ -34,6 +33,7 @@ import type { TemplateEditorProps } from "../../TemplateEditor";
 import { Channels } from "../Channels";
 import { usePragmaticDnd } from "../../hooks/usePragmaticDnd";
 import { useSyncEditorItems } from "../../hooks/useSyncEditorItems";
+import { useCanvasTabNavigation } from "../../hooks/useCanvasTabNavigation";
 import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 
 interface BrandSettingsData {
@@ -80,7 +80,7 @@ export interface EmailProps
    * A gate held through this prop starts below the toolbar, leaving the channel
    * tabs, Publish button and any host controls interactive — unlike the editor's
    * own template load, which covers the toolbar too because nothing in it is
-   * populated yet.
+   * populated yet. `coverHeaderWhileLoading` makes it cover the toolbar as well.
    *
    * The overlay is also not continuous: `Email` renders nothing at all during a
    * template transition with no content, so a host gate cannot rule out a flash
@@ -89,6 +89,14 @@ export interface EmailProps
    * @default false
    */
   isLoading?: boolean;
+  /**
+   * Let the `isLoading` gate cover the toolbar too, and keep everything behind
+   * it out of reach of the pointer and keyboard. For a gate that is still part
+   * of opening the template (the canvas settling), where the toolbar would
+   * otherwise show, and work, before the canvas does.
+   * @default false
+   */
+  coverHeaderWhileLoading?: boolean;
   /**
    * When false, the editor does not take focus when it mounts. Passed to `render` as `autofocus`.
    * Ignored when read-only.
@@ -205,6 +213,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
       hidePreviewPanelExitButton,
       fonts = [],
       isLoading: isHostLoading,
+      coverHeaderWhileLoading = false,
       ...rest
     },
     ref
@@ -220,7 +229,6 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
     const isTemplateLoading = useAtomValue(isTemplateLoadingAtom);
     const brandApply = useAtomValue(brandApplyAtom);
     const BrandEditorForm = useAtomValue(BrandEditorFormAtom);
-    const currentTabIndexRef = useRef<number>(-1);
     const setNodeConfig = useSetAtom(setNodeConfigAtom);
     const mountedRef = useRef(false);
     // Add a ref to track if content has been loaded from server
@@ -300,7 +308,11 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
 
     // Track when loading completes to handle the race condition
     // Give content a moment to propagate after loading completes
-    const [showContent, setShowContent] = useState(false);
+    // A remount with the template already loaded (a channel switch) has its
+    // value now, so it skips the wait instead of blanking the canvas for it.
+    const [showContent, setShowContent] = useState(
+      () => isTemplateLoading === false && Boolean(value?.elements?.length)
+    );
     useEffect(() => {
       // Allow content when loading is complete (false) or not managed (null for standalone usage)
       if (isTemplateLoading === false || isTemplateLoading === null) {
@@ -359,110 +371,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
       };
     }, [cleanupTimeouts]);
 
-    useEffect(() => {
-      const handleKeyPress = (event: KeyboardEvent) => {
-        // Keys meant for the text menu, a popover or the host page.
-        if (shouldCanvasIgnoreKey(event)) return;
-
-        if (event.key === "Escape") {
-          setSelectedNode(null);
-          templateEditor?.commands.blur();
-          currentTabIndexRef.current = -1;
-        }
-
-        // Handle Tab navigation between blocks
-        if (event.key === "Tab" && templateEditor) {
-          // Exception: If focus is in a sidebar form field, allow normal form navigation
-          const activeElement = document.activeElement;
-          const isFormElement =
-            activeElement instanceof HTMLInputElement ||
-            activeElement instanceof HTMLTextAreaElement ||
-            activeElement instanceof HTMLSelectElement ||
-            activeElement?.closest("[data-sidebar-form]") !== null;
-
-          if (isFormElement) {
-            // Don't prevent default - let normal form tab navigation work
-            return;
-          }
-
-          // Exception: If cursor is inside a list, let the List extension handle Tab for nesting
-          // Check both isActive and the actual selection state
-          const { $from } = templateEditor.state.selection;
-          let inList = templateEditor.isActive("list") || templateEditor.isActive("listItem");
-
-          // Also check by traversing the node hierarchy at cursor position
-          if (!inList) {
-            for (let d = $from.depth; d >= 0; d--) {
-              const nodeName = $from.node(d).type.name;
-              if (nodeName === "list" || nodeName === "listItem") {
-                inList = true;
-                break;
-              }
-            }
-          }
-
-          if (inList) {
-            // Don't prevent default - let the List extension's Tab handler run
-            return;
-          }
-
-          event.preventDefault();
-
-          let currentIndex = -1;
-          if (selectedNode) {
-            // Use your logic to find the index by ID
-            templateEditor.state.doc.content.forEach((node, _offset, index) => {
-              if (selectedNode.attrs.id === node.attrs.id) {
-                currentIndex = index;
-              }
-            });
-          }
-
-          // If no node was selected or the selected node couldn't be found by ID,
-          // default to the first node (or perhaps use cursor position as a fallback?)
-          if (currentIndex === -1) {
-            currentIndex = 0;
-          }
-
-          const doc = templateEditor.state.doc;
-
-          // Determine target index based on Tab or Shift+Tab
-          let targetIndex;
-          if (!event.shiftKey) {
-            // Tab: move to next node
-            targetIndex = (currentIndex + 1) % doc.childCount;
-          } else {
-            // Shift+Tab: move to previous node
-            targetIndex = (currentIndex - 1 + doc.childCount) % doc.childCount;
-          }
-
-          // Select the new node
-          if (targetIndex !== currentIndex || selectedNode === null) {
-            const targetNode = doc.child(targetIndex);
-
-            // Update the selected node state
-            setSelectedNode(targetNode);
-
-            const isTextBlock = ["paragraph", "heading"].includes(targetNode.type.name);
-            if (isTextBlock) {
-              let nodePos = 0;
-              for (let i = 0; i < targetIndex; i++) {
-                nodePos += doc.child(i).nodeSize;
-              }
-              const endOfContent = nodePos + targetNode.nodeSize - 1;
-              templateEditor.chain().setTextSelection(endOfContent).focus().run();
-            } else {
-              templateEditor.commands.blur();
-            }
-          }
-        }
-      };
-
-      document.addEventListener("keydown", handleKeyPress);
-      return () => {
-        document.removeEventListener("keydown", handleKeyPress);
-      };
-    }, [templateEditor, selectedNode, setSelectedNode]);
+    useCanvasTabNavigation(templateEditor, selectedNode, setSelectedNode);
 
     useEffect(() => {
       if (isTemplateLoading !== false || isTemplateTransitioning) {
@@ -608,7 +517,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
         isLoading={Boolean(isTemplateLoading) || Boolean(isHostLoading)}
         // Cover the toolbar while the template itself is loading — nothing in it
         // is real yet. Once loaded, a host-held gate leaves it interactive.
-        preserveHeaderWhileLoading={!isTemplateLoading}
+        preserveHeaderWhileLoading={!isTemplateLoading && !coverHeaderWhileLoading}
         readOnly={readOnly}
         Header={
           headerRenderer ? (

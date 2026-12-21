@@ -13,6 +13,7 @@ import {
   emailFormattingEnabledAtom,
 } from "@/components/TemplateEditor/store";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
+import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
 import { BACKGROUND_COLOR_REQUIRES_EMAIL_FORMATTING } from "@/components/extensions/TextBackgroundColor";
 import { BubbleTextMenu } from "@/components/ui/TextMenu/BubbleTextMenu";
 import { LinkBubble } from "@/components/extensions/Link/LinkBubble";
@@ -22,11 +23,13 @@ import {
   convertTiptapToElemental,
   createTitleUpdate,
   extractCurrentTitle,
+  isSameContent,
   updateElemental,
 } from "@/lib";
 import { formatPaddingWithBrandHorizontal } from "@/lib/utils/cssValues";
 import { EMAIL_DEFAULT_PADDING_VERTICAL } from "@/components/TemplateEditor/store";
 import { setTestEditor } from "@/lib/testHelpers";
+import { useLayoutCovered } from "@/components/ui/MainLayout/LoadingRenderer";
 import type { ElementalNode, TiptapDoc } from "@/types";
 import type { AnyExtension, Editor } from "@tiptap/core";
 import { Extension } from "@tiptap/core";
@@ -66,6 +69,19 @@ let isRestoringContent = false;
 // This prevents the restoration effect from running when changes came from internal edits
 let isInternalContentUpdate = false;
 let isInternalContentUpdateTimeout: NodeJS.Timeout | null = null;
+
+// Set around the editor's own load-time selections (initial content,
+// autofocus), which dispatch synchronously, so they don't select a block: that
+// flashed its sidebar and toolbar on open.
+let isLoadSelection = false;
+const withLoadSelection = (run: () => void) => {
+  isLoadSelection = true;
+  try {
+    run();
+  } finally {
+    isLoadSelection = false;
+  }
+};
 
 // Custom components that use useCurrentEditor
 // const FloatingMenuWrapper = ({ children }: { children: React.ReactNode }) => {
@@ -154,7 +170,7 @@ const EditorContent = ({
 
             const newContent = updateElemental(templateEditorContent, newEmailContent);
 
-            if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+            if (!isSameContent(templateEditorContent, newContent)) {
               setTemplateEditorContent(newContent);
               setPendingAutoSave(newContent);
             }
@@ -191,7 +207,7 @@ const EditorContent = ({
     setTemplateEditor(editor);
 
     isValueUpdated.current = true;
-    editor.commands.setContent(value);
+    withLoadSelection(() => editor.commands.setContent(value));
   }, [editor, value, setTemplateEditor, isTemplateLoading]);
 
   // Restoration effect: Update editor content when templateEditorContent changes externally
@@ -334,7 +350,7 @@ const EditorContent = ({
 
         const newContent = updateElemental(templateEditorContent, newEmailContent);
 
-        if (JSON.stringify(templateEditorContent) !== JSON.stringify(newContent)) {
+        if (!isSameContent(templateEditorContent, newContent)) {
           setTemplateEditorContent(newContent);
           setPendingAutoSave(newContent);
         }
@@ -451,18 +467,31 @@ const EmailEditor = ({
     },
   });
 
+  // An editor created under the loading cover is inert, so its autofocus waits for the reveal.
+  const layoutCovered = useLayoutCovered();
+  const layoutCoveredRef = useRef(layoutCovered);
+  layoutCoveredRef.current = layoutCovered;
+  const deferredAutofocusRef = useRef<Editor | null>(null);
+
   const onCreateHandler = useCallback(
     ({ editor }: { editor: Editor }) => {
       setVariableViewMode(editor, variableViewMode);
       onUpdate?.(editor);
       setTestEditor("email", editor);
+      // Tiptap's own autofocus scrolls the canvas to the selection on load,
+      // which hides the gap under the subject bar.
+      if (autofocus && layoutCoveredRef.current) {
+        deferredAutofocusRef.current = editor;
+      } else if (autofocus) {
+        withLoadSelection(() => editor.commands.focus("start", { scrollIntoView: false }));
+      }
       if (setSelectedNode) {
         setTimeout(() => {
           setSelectedNode(null);
         }, 100);
       }
     },
-    [setSelectedNode, onUpdate, variableViewMode]
+    [setSelectedNode, onUpdate, variableViewMode, autofocus]
   );
 
   // Add debounced update to prevent race conditions
@@ -522,7 +551,7 @@ const EmailEditor = ({
         elements: elemental,
       };
 
-      const contentChanged = JSON.stringify(oldEmailContent) !== JSON.stringify(newEmailContent);
+      const contentChanged = !isSameContent(oldEmailContent, newEmailContent);
 
       if (contentChanged) {
         // Extract existing subject from templateEditorContent if current subject is empty
@@ -569,8 +598,11 @@ const EmailEditor = ({
     [setTemplateEditorContent, setPendingAutoSave, onUpdate, isTemplateTransitioning]
   );
 
+  const shouldHandleUpdate = useContentUpdateFilter(templateEditor);
   const onUpdateHandler = useCallback(
-    ({ editor }: { editor: Editor }) => {
+    ({ editor, transaction }: { editor: Editor; transaction?: Transaction }) => {
+      // A click marks the selected block; re-converting then saves a reshaped copy.
+      if (!shouldHandleUpdate(transaction)) return;
       const elemental = convertTiptapToElemental(editor.getJSON() as TiptapDoc);
 
       // Store the pending update
@@ -590,11 +622,15 @@ const EmailEditor = ({
         }
       }, 200);
     },
-    [processUpdate]
+    [processUpdate, shouldHandleUpdate]
   );
 
   const onSelectionUpdateHandler = useCallback(
     ({ editor }: { editor: Editor }) => {
+      if (isLoadSelection) {
+        return;
+      }
+
       // Skip selection updates during drag operations
       if (isDraggingRef.current) {
         return;
@@ -780,11 +816,22 @@ const EmailEditor = ({
     content: [{ type: "paragraph" }],
   };
 
+  useEffect(() => {
+    const editor = deferredAutofocusRef.current;
+    if (layoutCovered || !editor) return;
+    deferredAutofocusRef.current = null;
+    // Not over a focus the user has since given to something else.
+    const active = document.activeElement;
+    if (editor.isDestroyed || (active && active !== document.body)) return;
+    withLoadSelection(() => editor.commands.focus("start", { scrollIntoView: false }));
+  }, [layoutCovered]);
+
   const editModeProps = readOnly
     ? { editable: false, autofocus: false }
     : {
         editable: true,
-        autofocus,
+        // Focused in onCreate instead, without scrolling.
+        autofocus: false,
         onCreate: onCreateHandler,
         onUpdate: onUpdateHandler,
         onSelectionUpdate: onSelectionUpdateHandler,

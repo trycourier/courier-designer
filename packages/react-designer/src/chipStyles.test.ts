@@ -43,12 +43,17 @@ describe.skipIf(!hasBuild)("chip-styles.css", () => {
     // them and its label inherited the surrounding email's layout.
     expect(css).toContain(".courier-variable-chip > span:last-child");
     expect(css).toContain(".courier-handlebars-chip > span:last-child");
-    // The label grows sideways to a cap, then wraps — ellipsing at 24ch hid the
-    // end of a helper signature. A literal newline is prevented by normalising
-    // the label text, not by `nowrap`, since wrapping needs `white-space: normal`.
-    for (const decl of ["white-space: normal", "overflow: hidden", "-webkit-line-clamp: 3"]) {
+    // An expression label grows sideways to a cap, then wraps — ellipsing at
+    // 24ch hid the end of a helper signature. A variable label is one line,
+    // ellipsed at the chip's 200px cap.
+    for (const decl of [
+      "white-space: normal",
+      "overflow: hidden",
+      "-webkit-line-clamp: 3",
+      "white-space: nowrap",
+      "text-overflow: ellipsis",
+    ]) {
       expect(css, decl).toContain(decl);
     }
-    expect(css).not.toContain("white-space: nowrap");
   });
 });

@@ -1,4 +1,3 @@
-import { cn } from "@/lib";
 import { useAtomValue } from "jotai";
 import { blockPresetsAtom } from "@/components/TemplateEditor/store";
 
@@ -8,7 +7,11 @@ interface DropIndicatorPlaceholderProps {
   inline?: "before" | "after";
   /** Text of the block being moved; an inline ghost shows it instead of the type name. */
   label?: string | null;
+  /** The drag moved on: the slot collapses before it is removed. */
+  closing?: boolean;
 }
+
+export const RELEASE_LABEL = "Release here";
 
 /**
  * Built-in block type labels
@@ -49,6 +52,7 @@ export const DropIndicatorPlaceholder: React.FC<DropIndicatorPlaceholderProps> =
   type,
   inline,
   label,
+  closing,
 }) => {
   const presets = useAtomValue(blockPresetsAtom);
 
@@ -76,18 +80,34 @@ export const DropIndicatorPlaceholder: React.FC<DropIndicatorPlaceholderProps> =
     return BLOCK_LABELS[type] || "Drop here";
   };
 
+  // The moved block's name stays readable for assistive tech; the slot itself says where.
+  const name = label || getPlaceholderLabel(type);
+
   if (inline) {
     // Sized like the button it stands for by the channel's `.courier-inline-drop-ghost` rule.
     return (
-      <div className="courier-inline-drop-ghost courier-pointer-events-none" data-inline={inline}>
-        {label || getPlaceholderLabel(type)}
+      <div
+        className="courier-inline-drop-ghost courier-pointer-events-none"
+        data-inline={inline}
+        data-closing={closing || undefined}
+        aria-hidden={closing || undefined}
+        aria-label={name}
+      >
+        {RELEASE_LABEL}
       </div>
     );
   }
 
+  // The outer grid opens and closes the slot's height (styles.css); the inner one clips it,
+  // vertically only, since the slot reaches past the block's sides to the block frames.
   return (
-    <div className="courier-flex courier-w-full courier-pointer-events-none">
-      {/* `courier-ml-10` matches the handle row's `courier-pl-10`, which this is a
+    <div
+      className="courier-drop-slot-motion courier-pointer-events-none"
+      data-closing={closing || undefined}
+      aria-hidden={closing || undefined}
+    >
+      <div className="courier-flex courier-w-full courier-min-h-0 courier-overflow-x-visible courier-overflow-y-clip">
+        {/* `courier-ml-10` matches the handle row's `courier-pl-10`, which this is a
           sibling of rather than inside — so without it the indicator sits 40px
           left of the block content it is supposed to line up between. The email
           canvas zeroes both for top-level blocks (see the drag-gutter block in
@@ -95,14 +115,11 @@ export const DropIndicatorPlaceholder: React.FC<DropIndicatorPlaceholderProps> =
           `pointer-events-none` above is load-bearing during a drag: hit testing
           falls through to the wrapper, so the drop target is not lost when the
           pointer crosses the indicator. */}
-      <div
-        className={cn(
-          "courier-relative courier-flex courier-flex-grow courier-items-center courier-px-5 courier-py-[18px] courier-bg-background/50 courier-ml-10",
-          "courier-border-2 courier-border-dashed courier-border-accent-foreground courier-rounded-md courier-drag-indicator dark:courier-border-accent"
-        )}
-      >
-        <div className="courier-text-accent-foreground dark:courier-text-accent">
-          {getPlaceholderLabel(type)}
+        <div
+          className="courier-drop-slot courier-my-1 courier-ml-10 courier-drag-indicator"
+          aria-label={name}
+        >
+          {RELEASE_LABEL}
         </div>
       </div>
     </div>

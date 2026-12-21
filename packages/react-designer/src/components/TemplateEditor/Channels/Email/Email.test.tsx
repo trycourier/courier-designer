@@ -78,6 +78,7 @@ interface MockChainResult {
 }
 
 interface MockEditor {
+  isEditable?: boolean;
   commands: {
     blur: () => void;
     removeDragPlaceholder: () => void;
@@ -102,6 +103,7 @@ interface MockEditor {
   };
   view: {
     dom: {
+      contains: (node: unknown) => boolean;
       querySelectorAll: () => Array<{
         dataset: { id: string };
         getBoundingClientRect: () => { top: number; height: number };
@@ -282,11 +284,12 @@ Object.defineProperty(global, "cancelAnimationFrame", {
 
 // Mock document.elementsFromPoint for JSDOM
 if (!document.elementsFromPoint) {
-  document.elementsFromPoint = vi.fn((x: number, y: number) => []);
+  document.elementsFromPoint = vi.fn(() => []);
 }
 
 // Mock TipTap editor
 const mockEditorInstance: MockEditor = {
+  isEditable: true,
   commands: {
     blur: vi.fn(),
     removeDragPlaceholder: vi.fn(),
@@ -339,6 +342,7 @@ const mockEditorInstance: MockEditor = {
   },
   view: {
     dom: {
+      contains: vi.fn(() => false),
       querySelectorAll: vi.fn(() => [
         {
           dataset: { id: "node-1" },
@@ -357,7 +361,7 @@ const mockEditorInstance: MockEditor = {
           }),
         },
       ]),
-      querySelector: vi.fn((selector: string) => {
+      querySelector: vi.fn(() => {
         // Return a mock element for any selector
         return {
           dataset: { id: "mock-element" },
@@ -656,16 +660,18 @@ describe("Email Component", () => {
 
     it("selects a lone block after load only when autofocus is on", async () => {
       const loneNode: MockNode = { attrs: { id: "node-0" }, type: { name: "html" } };
+      const loneEditorValue: unknown = {
+        ...mockEditorInstance,
+        state: {
+          ...mockEditorInstance.state,
+          doc: { ...mockEditorInstance.state.doc, childCount: 1, child: vi.fn(() => loneNode) },
+        },
+      };
+      const loneEditor = loneEditorValue as MockEditor;
       const routing = { method: "all" as const, channels: [] };
       setMockState({
         isTemplateLoading: false,
-        emailEditor: {
-          ...mockEditorInstance,
-          state: {
-            ...mockEditorInstance.state,
-            doc: { ...mockEditorInstance.state.doc, childCount: 1, child: vi.fn(() => loneNode) },
-          },
-        } as MockEditor,
+        emailEditor: loneEditor,
       });
       const selectedLoneNode = () =>
         mockSetSelectedNode.mock.calls.some(([node]) => node === loneNode);
@@ -730,6 +736,22 @@ describe("Email Component", () => {
       render(<Email routing={{ method: "all", channels: [] }} render={mockRender} isLoading />);
 
       expect(screen.getByTestId("main-layout")).toHaveAttribute("data-preserve-header", "true");
+    });
+
+    it("should cover the toolbar under a host gate when the host asks to", () => {
+      setMockState({ isTemplateLoading: false });
+      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+
+      render(
+        <Email
+          routing={{ method: "all", channels: [] }}
+          render={mockRender}
+          isLoading
+          coverHeaderWhileLoading
+        />
+      );
+
+      expect(screen.getByTestId("main-layout")).toHaveAttribute("data-preserve-header", "false");
     });
 
     it("should not be loading when neither the editor nor the host is pending", () => {
@@ -833,6 +855,36 @@ describe("Email Component", () => {
           }),
         })
       );
+    });
+
+    it("draws a loaded template's content on the first render (channel switch)", () => {
+      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+
+      render(
+        <Email
+          routing={{ method: "all", channels: [] }}
+          render={mockRender}
+          value={mockTemplateEditorContent}
+        />
+      );
+
+      expect(mockRender.mock.calls[0]?.[0]).toEqual(
+        expect.objectContaining({ content: expect.objectContaining({ type: "doc" }) })
+      );
+    });
+
+    it("still waits before drawing default content while the value may be in flight", () => {
+      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+
+      render(
+        <Email
+          routing={{ method: "all", channels: [] }}
+          render={mockRender}
+          value={{ version: "2022-01-01", elements: [] }}
+        />
+      );
+
+      expect(mockRender.mock.calls[0]?.[0]).toEqual(expect.objectContaining({ content: null }));
     });
 
     it("should use default content when no template content exists", async () => {
