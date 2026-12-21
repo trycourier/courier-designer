@@ -1,7 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
 import { renderHook, act } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
-import { usePragmaticDnd } from "./usePragmaticDnd";
+import { dropIndexFromBounds, usePragmaticDnd } from "./usePragmaticDnd";
 import {
   isDraggingAtom,
   templateEditorAtom,
@@ -29,6 +29,7 @@ vi.mock("@atlaskit/pragmatic-drag-and-drop/element/adapter", () => ({
 }));
 
 vi.mock("./dragAutoScroll", () => ({
+  scrollContainerOf: vi.fn(() => null),
   startDragAutoScroll: vi.fn(),
   updateDragAutoScroll: vi.fn(),
   stopDragAutoScroll: vi.fn(),
@@ -1451,5 +1452,22 @@ describe("usePragmaticDnd", () => {
         expect(editor.chain).not.toHaveBeenCalled();
       });
     });
+  });
+});
+
+describe("dropIndexFromBounds", () => {
+  // Three 100px blocks measured at drag start, at 0, 100 and 200.
+  const bounds = [0, 100, 200].map((top) => ({ top, height: 100 }) as DOMRect);
+
+  it("drops after the block whose lower half holds the pointer", () => {
+    expect(dropIndexFromBounds(bounds, 260)).toBe(2);
+    expect(dropIndexFromBounds(bounds, 120)).toBe(0);
+    expect(dropIndexFromBounds(bounds, 10)).toBe(-1);
+  });
+
+  // Edge auto-scroll moved the content up 200px: the last block now sits at 0-100.
+  it("follows the canvas when it scrolled during the drag", () => {
+    expect(dropIndexFromBounds(bounds, 60, -200)).toBe(2);
+    expect(dropIndexFromBounds(bounds, 60)).toBe(0);
   });
 });

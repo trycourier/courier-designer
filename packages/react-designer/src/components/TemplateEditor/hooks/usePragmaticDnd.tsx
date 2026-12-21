@@ -2,7 +2,12 @@ import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/ad
 import { extractClosestEdge } from "@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge";
 import { setDropping } from "@/components/ui/DropIndicatorPlaceholder/dropMotion";
 import { cancelDropSettle, prepareDropSettle } from "./dropSettle";
-import { startDragAutoScroll, stopDragAutoScroll, updateDragAutoScroll } from "./dragAutoScroll";
+import {
+  scrollContainerOf,
+  startDragAutoScroll,
+  stopDragAutoScroll,
+  updateDragAutoScroll,
+} from "./dragAutoScroll";
 import { defaultBlockquoteProps } from "@/components/extensions/Blockquote/Blockquote";
 import { defaultButtonProps } from "@/components/extensions/Button/Button";
 import { defaultColumnProps } from "@/components/extensions/Column/Column";
@@ -118,6 +123,22 @@ const caretPosInDroppedNode = (node: Node, pos: number): number | null => {
   return caret;
 };
 
+/**
+ * The block a drop on the bare editor lands ON (handleDrop inserts after it, -1 at the top):
+ * the one whose midpoint is nearest the pointer. `bounds` were measured at drag start;
+ * `shift` is how far the canvas content moved since (edge auto-scroll).
+ */
+export const dropIndexFromBounds = (bounds: DOMRect[], mouseY: number, shift = 0): number => {
+  const midpoint = (rect: DOMRect) => rect.top + shift + rect.height / 2;
+  let closest = 0;
+  bounds.forEach((rect, index) => {
+    if (Math.abs(mouseY - midpoint(rect)) < Math.abs(mouseY - midpoint(bounds[closest]))) {
+      closest = index;
+    }
+  });
+  return mouseY >= midpoint(bounds[closest]) ? closest : closest - 1;
+};
+
 interface ColumnDropData {
   type: "column-cell";
   columnId: string;
@@ -138,6 +159,8 @@ export const usePragmaticDnd = ({
 
   const cachedColumnBounds = useRef<DOMRect[]>([]);
   const cachedElementBounds = useRef<DOMRect[]>([]);
+  // Where the canvas was scrolled when the bounds were measured; edge auto-scroll moves it.
+  const cachedScroll = useRef<{ container: Element; top: number } | null>(null);
 
   const templateEditor = useAtomValue(templateEditorAtom);
   const setIsDragging = useSetAtom(isDraggingAtom);
@@ -933,31 +956,10 @@ export const usePragmaticDnd = ({
         const mouseY = input.clientY;
 
         if (cachedElementBounds.current.length > 0) {
-          // Find the element whose midpoint is closest to the mouse position
-          let closestIndex = 0;
-          let closestDistance = Infinity;
-
-          cachedElementBounds.current.forEach((bounds, index) => {
-            const midpoint = bounds.top + bounds.height / 2;
-            const distance = Math.abs(mouseY - midpoint);
-
-            if (distance < closestDistance) {
-              closestDistance = distance;
-              closestIndex = index;
-            }
-          });
-
-          // Check if mouse is above or below the closest element
-          const closestBounds = cachedElementBounds.current[closestIndex];
-          const closestMidpoint = closestBounds.top + closestBounds.height / 2;
-          const isBelow = mouseY >= closestMidpoint;
-
-          // Calculate "element to drop ON" (handleDrop will add +1 to insert after)
-          // - If below midpoint: drop ON this element (handleDrop adds +1 to insert after)
-          // - If above midpoint: drop ON previous element (handleDrop adds +1 to insert at current position)
-          //   Special case: if closestIndex is 0 and above, we want position 0, so use -1
-          //   (but -1 is invalid, so we'll use 0 and adjust handleDrop logic)
-          const dropOnIndex = isBelow ? closestIndex : closestIndex - 1;
+          const scrolled = cachedScroll.current;
+          const shift = scrolled ? scrolled.top - scrolled.container.scrollTop : 0;
+          // The block to drop ON (handleDrop inserts after it); -1 drops at the top.
+          const dropOnIndex = dropIndexFromBounds(cachedElementBounds.current, mouseY, shift);
 
           targetData = {
             ...targetData,
@@ -1029,6 +1031,8 @@ export const usePragmaticDnd = ({
           cachedElementBounds.current = elements.map((el) =>
             (el as HTMLElement).getBoundingClientRect()
           );
+          const container = activeEditor ? scrollContainerOf(activeEditor.view.dom) : null;
+          cachedScroll.current = container ? { container, top: container.scrollTop } : null;
         }
       },
 
