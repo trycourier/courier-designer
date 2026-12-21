@@ -39,9 +39,8 @@ describe("a date format the renderer cannot serve", () => {
     );
   });
 
-  it("blocks a z format with no time zone to read", () => {
-    // "Invalid time zone specified: [object Object]" — the hash lands there.
-    expect(blocked('[{{datetime-format data.h.ms "%H:%M z"}}]').message).toContain("time zone");
+  it("accepts a z format with no time zone, which the renderer labels UTC", () => {
+    expect(codes('[{{datetime-format data.h.ms "%H:%M z"}}]')).toEqual([]);
   });
 
   it("accepts a real zone, and a z format that has one", () => {
