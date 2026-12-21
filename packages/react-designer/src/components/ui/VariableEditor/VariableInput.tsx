@@ -220,7 +220,8 @@ export const VariableInput = React.forwardRef<HTMLDivElement, VariableInputProps
           // Base input styles
           "courier-flex courier-items-center courier-w-full courier-border-none",
           field
-            ? cn(INPUT_FIELD_CLASSES, "courier-min-h-8")
+            ? // `!`: `.variable-input-placeholder`'s 1px left padding is emitted after the utilities.
+              cn(INPUT_FIELD_CLASSES, "courier-min-h-8 !courier-pl-1.5")
             : "courier-rounded-md courier-bg-transparent courier-text-foreground courier-py-1",
           // Single-line input behavior - prevent wrapping, allow horizontal scroll
           "courier-overflow-x-auto courier-overflow-y-clip",

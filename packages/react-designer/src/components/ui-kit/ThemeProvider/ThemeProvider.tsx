@@ -1,9 +1,13 @@
 import { cn } from "@/lib";
+import { contrastRatio, parseCssColor } from "@/lib/utils/colorContrast";
 import type { ReactNode } from "react";
 import { forwardRef, useContext } from "react";
 import { ThemeContext } from "./ThemeContext";
 import type { Theme } from "./ThemeProvider.types";
 import { lightTheme, darkTheme } from "./ThemeProvider.types";
+
+/** WCAG's minimum for UI components and large text. */
+const MIN_BUTTON_CONTRAST = 3;
 
 interface ThemeProviderProps {
   children: ReactNode;
@@ -33,14 +37,15 @@ export const ThemeProvider = forwardRef<HTMLDivElement, ThemeProviderProps>(
             };
           }, {});
 
-    // A host that sets `primary` as a fill of its own (not the page background) keeps it on
-    // primary buttons, as before the restyle; otherwise they use foreground on background.
+    // Primary buttons draw foreground on background. A host pair that can't be read (the
+    // docs' white background under the dark scheme) gets the pre-refresh blue instead.
     if (typeof theme === "object" && typeof themeContextProps === "object") {
-      const { primary, primaryForeground, background } = themeContextProps;
-      if (theme.primary && primary?.toLowerCase() !== background?.toLowerCase()) {
+      const fg = parseCssColor(themeContextProps.foreground);
+      const bg = parseCssColor(themeContextProps.background);
+      if (fg && bg && contrastRatio(bg, fg) < MIN_BUTTON_CONTRAST) {
         Object.assign(cssVars, {
-          "--courier-button-primary": primary,
-          "--courier-button-primary-foreground": primaryForeground,
+          "--courier-button-primary": "#3b82f6",
+          "--courier-button-primary-foreground": "#ffffff",
         });
       }
     }

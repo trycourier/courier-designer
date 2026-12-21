@@ -221,6 +221,16 @@ describe("useCanvasTabNavigation", () => {
     expect(selectedId()).toBe("body");
   });
 
+  // Push, In-App and WhatsApp had no Escape of their own.
+  it("clears the selection on Escape, so Tab can then leave", () => {
+    select(1);
+    focusAt(5);
+    editor.view.dom.dispatchEvent(
+      new KeyboardEvent("keydown", { key: "Escape", bubbles: true, cancelable: true })
+    );
+    expect(selectedId()).toBeUndefined();
+  });
+
   it("lets Tab leave the editor after Escape cleared the selection", () => {
     (document.activeElement as HTMLElement | null)?.blur();
     store.set(selectedNodeAtom, null);

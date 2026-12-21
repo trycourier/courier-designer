@@ -1,5 +1,4 @@
 import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
-import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { MSTeamsCardTextOnly } from "./msteamsCardTextOnly";
 import { MSTeamsButtonLabelLock } from "./msteamsButtonLabelLock";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
@@ -428,20 +427,6 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
         templateEditor.off("transaction", updateSelection);
       };
     }, [templateEditor]);
-
-    useEffect(() => {
-      const handleKeyDown = (event: KeyboardEvent) => {
-        // Keys meant for the text menu, a popover or the host page.
-        if (shouldCanvasIgnoreKey(event)) return;
-        if (event.key === "Escape") {
-          setSelectedNode(null);
-          templateEditor?.commands.blur();
-        }
-      };
-
-      document.addEventListener("keydown", handleKeyDown);
-      return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [setSelectedNode, templateEditor]);
 
     useCanvasTabNavigation(templateEditor, selectedNode, setSelectedNode);
 

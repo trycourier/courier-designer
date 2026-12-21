@@ -113,6 +113,14 @@ describe("revealTemplateIssueAtom", () => {
     expect(store.get(channelAtom)).toBe("slack");
   });
 
+  it("still drops a channel the editor can't draw when there is no tab list", () => {
+    const store = createStore();
+    store.set(channelAtom, "email");
+    store.set(revealTemplateIssueAtom, issue({ channel: "webhook" }));
+    expect(store.get(channelAtom)).toBe("email");
+    expect(store.get(issueRevealRequestAtom)).toBeNull();
+  });
+
   it("gives each request its own nonce, so a repeated click goes again", () => {
     const store = createStore();
     store.set(enabledChannelsAtom, ["email", "slack"]);
@@ -178,7 +186,7 @@ describe("focusing a field", () => {
     document.body.innerHTML =
       '<div data-issue-field="href" id="hidden"></div><div data-issue-field="href" id="shown"></div>';
     visible(document.getElementById("shown")!);
-    expect(findIssueField("href")?.id).toBe("shown");
+    expect(findIssueField("href", () => document)?.id).toBe("shown");
   });
 
   // Two designers on the page, each with a button's sidebar open.
@@ -189,8 +197,8 @@ describe("focusing a field", () => {
     document.querySelectorAll<HTMLElement>("[data-issue-field]").forEach(visible);
     const second = document.getElementById("second")!;
 
-    expect(findIssueField("label", second)?.querySelector("input")?.id).toBe("b");
-    focusIssueFieldWhenReady("label", 0, second)();
+    expect(findIssueField("label", () => second)?.querySelector("input")?.id).toBe("b");
+    focusIssueFieldWhenReady("label", () => second, 0)();
     expect(document.activeElement?.id).toBe("b");
   });
 
@@ -202,8 +210,8 @@ describe("focusing a field", () => {
     const second = document.getElementById("second")!;
     visible(document.querySelector<HTMLElement>("[data-issue-field]")!);
 
-    expect(findIssueField("label", second)).toBeNull();
-    const stop = focusIssueFieldWhenReady("label", 3, () => second);
+    expect(findIssueField("label", () => second)).toBeNull();
+    const stop = focusIssueFieldWhenReady("label", () => second, 3);
     expect(document.activeElement?.id).not.toBe("a");
     stop();
   });
@@ -219,7 +227,7 @@ describe("focusing a field", () => {
     document.body.innerHTML =
       '<div data-issue-field="subject" id="subject"></div><div id="designer"></div>';
     visible(document.getElementById("subject")!);
-    expect(findIssueField("subject", document.getElementById("designer"))?.id).toBe("subject");
+    expect(findIssueField("subject", () => document.getElementById("designer"))?.id).toBe("subject");
   });
 
   it("focuses the input inside the wrapper, not a prefix button before it", () => {
@@ -273,7 +281,7 @@ describe("focusing a field", () => {
     const asked = vi.fn(() => visible(wrapper));
     host.addEventListener(REVEAL_ISSUE_FIELD_EVENT, asked);
 
-    focusIssueFieldWhenReady("cc", 5);
+    focusIssueFieldWhenReady("cc", () => document, 5);
     await new Promise((resolve) => setTimeout(resolve, 100));
 
     expect(asked).toHaveBeenCalledTimes(1);
@@ -321,7 +329,7 @@ describe("keeping the caret on a channel just opened", () => {
     document.body.innerHTML =
       '<div data-issue-field="subject"><input id="subject" /></div><textarea id="canvas"></textarea>';
     visible(document.querySelector<HTMLElement>("[data-issue-field]")!);
-    focusIssueFieldWhenReady("subject", 0);
+    focusIssueFieldWhenReady("subject", () => document, 0);
     document.getElementById("canvas")!.focus();
     runFrames();
     expect(document.activeElement?.id).toBe("subject");

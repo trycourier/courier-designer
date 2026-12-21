@@ -1,3 +1,4 @@
+import { CHANNELS } from "@/channels";
 import { setSelectedNodeAtom, selectedNodeAtom } from "@/components/ui/TextMenu/store";
 import { issueTarget, type IssueTarget } from "@/lib/utils/handlebars/issueTarget";
 import type { TemplateIssue } from "@/lib/utils/handlebars/templateIssues";
@@ -20,6 +21,9 @@ export const issueRevealRequestAtom = atom<IssueRevealRequest | null>(null);
 
 let nonce = 0;
 
+/** The channels `TemplateEditor` has a canvas for. */
+const DRAWN_CHANNELS = CHANNELS.map((c) => c.value);
+
 /**
  * Take the author to the place an issue is fixed: switch to its channel, select
  * its block and focus the input that holds the mistake. The channel's canvas
@@ -28,9 +32,9 @@ let nonce = 0;
 export const revealTemplateIssueAtom = atom(null, (get, set, issue: TemplateIssue) => {
   const channel = issue.channel as ChannelType;
   if (get(channelAtom) !== channel) {
-    // No canvas would take it: `template`, or a channel with no tab.
-    const enabled = get(enabledChannelsAtom);
-    if (issue.channel === "template" || (enabled && !enabled.includes(channel))) return;
+    // No canvas would take it: `template`, a channel the editor can't draw, or one with no tab.
+    const enabled = get(enabledChannelsAtom) ?? DRAWN_CHANNELS;
+    if (!enabled.includes(channel)) return;
     // As `useChannels().setChannel` does, so no sidebar of the old channel lingers.
     set(selectedNodeAtom, null);
     set(templateEditorAtom, null);
@@ -164,16 +168,15 @@ function centerInScroller(element: HTMLElement): void {
 export const REVEAL_ISSUE_FIELD_EVENT = "courier-reveal-issue-field";
 
 /** The revealing editor's root, read on each try: it is null until a switched-to channel mounts. */
-type RootSource = ParentNode | null | undefined | (() => ParentNode | null | undefined);
+type RootSource = () => ParentNode | null | undefined;
 
 /**
  * The field's wrappers in the revealing editor's root, then those a host renders outside
  * every editor (the subject, the HTML). Never another mounted editor's own field.
  */
-const fieldWrappers = (field: string, rootSource?: RootSource): HTMLElement[] => {
+const fieldWrappers = (field: string, rootSource: RootSource): HTMLElement[] => {
   const selector = `[data-issue-field="${field}"]`;
-  const root = typeof rootSource === "function" ? rootSource() : rootSource;
-  if (rootSource === undefined) return Array.from(document.querySelectorAll<HTMLElement>(selector));
+  const root = rootSource();
   const own = root ? Array.from(root.querySelectorAll<HTMLElement>(selector)) : [];
   const host = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(
     (element) => !element.closest(".theme-container")
@@ -182,7 +185,7 @@ const fieldWrappers = (field: string, rootSource?: RootSource): HTMLElement[] =>
 };
 
 /** The visible wrapper a form or host gave this field. */
-export const findIssueField = (field: string, root?: RootSource): HTMLElement | null =>
+export const findIssueField = (field: string, root: RootSource): HTMLElement | null =>
   fieldWrappers(field, root).find((element) => element.getClientRects().length > 0) ?? null;
 
 /** How long to wait for a just-mounted editor to hold the block, in frames. */
@@ -194,8 +197,8 @@ const FIELD_WAIT_FRAMES = 40;
 /** Focus a field once it is rendered; a sidebar form appears a render after the selection. */
 export function focusIssueFieldWhenReady(
   field: string,
-  frames = FIELD_WAIT_FRAMES,
-  root?: RootSource
+  root: RootSource,
+  frames = FIELD_WAIT_FRAMES
 ): () => void {
   let handle = 0;
   let asked = false;
@@ -354,7 +357,7 @@ export function useIssueReveal(channel: string, enabled: boolean): void {
             ? current.view.dom.closest(".theme-container")
             : null;
         };
-        pending.current = focusIssueFieldWhenReady(target.field, undefined, root);
+        pending.current = focusIssueFieldWhenReady(target.field, root);
       }
     },
     [content, editor, setSelectedNode, setWhatsappButton]

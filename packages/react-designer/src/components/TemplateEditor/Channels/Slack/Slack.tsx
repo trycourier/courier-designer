@@ -1,5 +1,4 @@
 import { useContentUpdateFilter } from "../../hooks/useContentUpdateFilter";
-import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { editorHoldsFocus } from "@/components/utils/editorFocus";
 import type { MessageRouting } from "@/components/Providers/store";
 import { isTemplateLoadingAtom } from "@/components/Providers/store";
@@ -415,20 +414,6 @@ const SlackComponent = forwardRef<HTMLDivElement, SlackProps>(
         templateEditor.off("transaction", updateSelection);
       };
     }, [templateEditor]);
-
-    useEffect(() => {
-      const handleKeyDown = (event: KeyboardEvent) => {
-        // Keys meant for the text menu, a popover or the host page.
-        if (shouldCanvasIgnoreKey(event)) return;
-        if (event.key === "Escape") {
-          setSelectedNode(null);
-          templateEditor?.commands.blur();
-        }
-      };
-
-      document.addEventListener("keydown", handleKeyDown);
-      return () => document.removeEventListener("keydown", handleKeyDown);
-    }, [setSelectedNode, templateEditor]);
 
     useCanvasTabNavigation(templateEditor, selectedNode, setSelectedNode);
 

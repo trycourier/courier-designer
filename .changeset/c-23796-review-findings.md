@@ -4,7 +4,7 @@
 
 Template designer fixes:
 
-- Revealing an issue no longer switches to a channel without a tab (one routing leaves out) or to `template`; requests no canvas can take are dropped. The tab list comes from the `useChannels` that passes `rendersTabs`; a host that draws its own tabs without it keeps the old behaviour, where any channel is switched to.
+- Revealing an issue no longer switches to a channel without a tab (one routing leaves out) or to `template`; requests no canvas can take are dropped. The tab list comes from the `useChannels` that passes `rendersTabs`; a host that draws its own tabs without it can reveal into any channel the editor draws.
 - Clicking body text in Email, WhatsApp, Push or SMS, or a WhatsApp button, no longer saves the template when nothing was edited, and in every channel content stored with its keys in a different order no longer counts as an edit (including Email's subject sync on open).
 - Tab on a control outside the canvas (channel tabs, toggles, buttons) moves focus as usual instead of selecting the next block, and Tab can leave a canvas that holds a single block.
 - The drag preview is styled for hosts that use `styles.scoped.css`.

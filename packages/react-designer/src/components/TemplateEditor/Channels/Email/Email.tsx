@@ -1,4 +1,3 @@
-import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { BrandEditorContentAtom, BrandEditorFormAtom } from "@/components/BrandEditor/store";
 import { MainLayout } from "@/components/ui/MainLayout";
 import { selectedNodeAtom, setNodeConfigAtom } from "@/components/ui/TextMenu/store";
@@ -371,23 +370,6 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
         cleanupTimeouts();
       };
     }, [cleanupTimeouts]);
-
-    useEffect(() => {
-      const handleKeyPress = (event: KeyboardEvent) => {
-        // Keys meant for the text menu, a popover or the host page.
-        if (shouldCanvasIgnoreKey(event)) return;
-
-        if (event.key === "Escape") {
-          setSelectedNode(null);
-          templateEditor?.commands.blur();
-        }
-      };
-
-      document.addEventListener("keydown", handleKeyPress);
-      return () => {
-        document.removeEventListener("keydown", handleKeyPress);
-      };
-    }, [templateEditor, setSelectedNode]);
 
     useCanvasTabNavigation(templateEditor, selectedNode, setSelectedNode);
 

@@ -258,16 +258,20 @@ describe("primary button colours", () => {
     return readCssVars(container.firstElementChild as HTMLElement);
   };
 
-  it("uses a host's own primary fill, as the docs' dark example sets it", () => {
+  // The docs' dark example: a white background under the dark scheme's near-white text.
+  it("falls back to blue when the host's foreground and background can't be told apart", () => {
     const vars = varsFor({ background: "#ffffff", primary: "#0f62fe" }, "dark");
-    expect(vars["--courier-button-primary"]).toBe("#0f62fe");
-    expect(vars["--courier-button-primary-foreground"]).toBe(darkTheme.primaryForeground);
+    expect(vars["--courier-button-primary"]).toBe("#3b82f6");
+    expect(vars["--courier-button-primary-foreground"]).toBe("#ffffff");
   });
 
-  it("falls back to foreground on background when primary is the page colour or unset", () => {
-    expect(varsFor({ background: "#ffffff", primary: "#FFFFFF" })).not.toHaveProperty(
+  // The Brand Editor docs' light example: the header is drawn in `primary`, so the button
+  // must not take it.
+  it("keeps foreground on background for a readable pair, whatever primary is", () => {
+    expect(varsFor({ background: "#ffffff", primary: "#0f62fe" }, "light")).not.toHaveProperty(
       "--courier-button-primary"
     );
-    expect(varsFor({ foreground: "#111111" })).not.toHaveProperty("--courier-button-primary");
+    expect(varsFor({ primary: "#F5F5F5" })).not.toHaveProperty("--courier-button-primary");
   });
+
 });

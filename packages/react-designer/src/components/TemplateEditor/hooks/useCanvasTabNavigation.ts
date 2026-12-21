@@ -87,8 +87,9 @@ export const moveCanvasSelection = (
 };
 
 /**
- * Tab and Shift+Tab move between the canvas's blocks. Lists keep them for indenting,
- * and form fields, the text menu and popovers keep their own Tab order.
+ * Tab and Shift+Tab move between the canvas's blocks, and Escape clears the selection.
+ * Lists keep Tab for indenting, and form fields, the text menu and popovers keep their
+ * own Tab order.
  */
 export const useCanvasTabNavigation = (
   editor: Editor | null | undefined,
@@ -121,7 +122,17 @@ export const useCanvasTabNavigation = (
         event.preventDefault();
       }
     };
+    // Escape drops the selection, so the next Tab leaves the editor.
+    const onEscape = (event: KeyboardEvent) => {
+      if (event.key !== "Escape" || shouldCanvasIgnoreKey(event)) return;
+      selection.current.setSelectedNode(null);
+      if (!editor.isDestroyed) editor.commands.blur();
+    };
     document.addEventListener("keydown", onKeyDown, true);
-    return () => document.removeEventListener("keydown", onKeyDown, true);
+    document.addEventListener("keydown", onEscape);
+    return () => {
+      document.removeEventListener("keydown", onKeyDown, true);
+      document.removeEventListener("keydown", onEscape);
+    };
   }, [editor]);
 };
