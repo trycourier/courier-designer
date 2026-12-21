@@ -373,3 +373,16 @@ describe("SortableItemWrapper drop rules", () => {
     container?.remove();
   });
 });
+
+describe("SortableItemWrapper block actions", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("puts the actions in the rail a channel can make them stick in", () => {
+    mount();
+
+    const panel = screen.getByRole("button", { name: "Delete" }).closest(".courier-actions-panel");
+    expect(panel?.parentElement).toHaveClass("courier-actions-rail");
+  });
+});
