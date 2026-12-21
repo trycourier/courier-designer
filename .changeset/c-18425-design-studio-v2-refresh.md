@@ -4,7 +4,7 @@
 
 Visual refresh to the "design studio v2" look. The editor looks different, so check any host styling that targets its internals. Prop, export and behaviour changes that came with it are listed in their own changesets.
 
-- New default `Theme` values (zinc neutrals, blue selection accent, 8px radius). Custom `theme` objects keep working. Primary buttons draw `foreground` on `background`. When a custom theme's pair is too close to read (below 3:1, such as a white `background` under `colorScheme="dark"`), they fall back to white on blue, as before the refresh. `primary` stays the header colour and is not used for buttons. The selection outline is the default blue for the colour scheme, not the theme's `accentForeground`.
+- New default `Theme` values (zinc neutrals, blue selection accent, 8px radius). Custom `theme` objects keep working. Primary buttons draw `foreground` on `background`. When a custom theme's pair is too close to read (below 3:1, such as a white `background` under `colorScheme="dark"`), they fall back to white on blue, as before the refresh. The check reads hex, `rgb()`, `hsl()` and named colours; `oklch()`, `lab()`, `color-mix()` and `var(...)` values skip it. `primary` stays the header colour and is not used for buttons. The selection outline is the default blue for the colour scheme, not the theme's `accentForeground`.
 - Restyled channel tabs, blocks library, block settings panel (label-left rows), conditional rendering editor, floating text toolbar, block action rail, drag handle and selection outline.
 - Phone, in-app and Slack frames restyled. The MS Teams canvas is unchanged.
 - The dotted canvas background is gone.

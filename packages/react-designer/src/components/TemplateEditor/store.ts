@@ -126,7 +126,8 @@ export const placedCanvasIssuesAtom = atom<{ channel: string; keys: string[] }>(
 
 /**
  * The channels that have a tab, as the tab-drawing `useChannels` resolves them. Null when
- * none publishes (a host drawing its own tabs without `rendersTabs`), so nothing is gated.
+ * none publishes (a host drawing its own tabs without `rendersTabs`); reveal then gates only
+ * on the channels `TemplateEditor` draws.
  */
 export const enabledChannelsAtom = atom<ChannelType[] | null>(null);
 

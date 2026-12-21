@@ -215,6 +215,8 @@ function App() {
 }
 ```
 
+Primary buttons (such as **Publish changes**) draw `foreground` on `background`. If those two colours are too close to read (contrast below 3:1, for example a white `background` with `colorScheme="dark"`), they fall back to white on blue. The check reads hex, `rgb()`, `hsl()` and named colours. Values it can't read (`oklch()`, `lab()`, `color-mix()`, `var(...)`) skip the fallback, so keep that pair readable yourself when you use them.
+
 ### Disabling Auto-save
 
 By default, the Courier Editor auto-saves content. To disable this feature, configure the provider as follows
