@@ -1,6 +1,13 @@
-import { describe, expect, it } from "vitest";
-import { swuDateTimeFormat } from "../sendwithus/dateHelpers";
+import type * as DateFns from "date-fns";
+import { parseISO } from "date-fns";
+import { describe, expect, it, vi } from "vitest";
+import { swuDateTimeFormat, swuIso8601ToTime } from "../sendwithus/dateHelpers";
 import { validateHandlebars } from "../validateHandlebars";
+
+vi.mock("date-fns", async (importOriginal) => {
+  const actual = await importOriginal<typeof DateFns>();
+  return { ...actual, parseISO: vi.fn(actual.parseISO) };
+});
 
 /**
  * Zone names and repeated tokens, as trycourier/backend's `swu_datetimeformat`
@@ -48,4 +55,32 @@ describe("a date format that names the time zone", () => {
 
 it("replaces every occurrence of a date token", () => {
   expect(swuDateTimeFormat(JULY, "%H:%M - %H:%M", "America/New_York")).toBe("12:00 - 12:00");
+});
+
+describe("an ISO time with no offset", () => {
+  // The renderer reads it as UTC. date-fns reads it in the machine's zone, and CI runs in UTC, so
+  // comparing output alone would pass there. Check that date-fns is always given a zone as well.
+  it.each([
+    ["2024-07-15T08:59:59", "2024-07-15T08:59:59Z"],
+    ["2024-07-15T08:59", "2024-07-15T08:59Z"],
+    ["2024-07-15 08:59:59", "2024-07-15T08:59:59Z"],
+    ["2024-07-15", "2024-07-15T00:00Z"],
+  ])("reads %s as UTC", (iso, utc) => {
+    vi.mocked(parseISO).mockClear();
+    expect(swuIso8601ToTime(iso)).toBe(Date.parse(utc));
+    expect(vi.mocked(parseISO).mock.calls.map(([value]) => value)).toEqual([utc]);
+  });
+
+  it("is previewed at the time that is sent", () => {
+    vi.mocked(parseISO).mockClear();
+    expect(swuDateTimeFormat("2024-07-15T08:59:59", "%H:%M %z")).toBe("08:59 UTC");
+    expect(swuDateTimeFormat("2024-07-15T08:59:59", "%H:%M", "America/New_York")).toBe("04:59");
+    for (const [value] of vi.mocked(parseISO).mock.calls)
+      expect(value).toBe("2024-07-15T08:59:59Z");
+  });
+
+  it("leaves a string that has an offset alone", () => {
+    expect(swuIso8601ToTime("2024-07-15T08:59:59+09:00")).toBe(Date.UTC(2024, 6, 14, 23, 59, 59));
+    expect(swuIso8601ToTime("2024-07-15T08:59:59-0330")).toBe(Date.UTC(2024, 6, 15, 12, 29, 59));
+  });
 });

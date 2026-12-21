@@ -43,6 +43,18 @@ const isISOString = (isoString: string) =>
     /(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d\.\d+)|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d:[0-5]\d)|(\d{4}-[01]\d-[0-3]\dT[0-2]\d:[0-5]\d)/
   );
 
+/**
+ * `parseISO`, reading a string with no `Z` or offset as UTC, as the renderer does. date-fns reads
+ * it in the machine's zone, which is UTC for the renderer and the author's own zone here.
+ */
+function parseSentISO(value: string): Date {
+  if (typeof value !== "string") return parseISO(value);
+  // Split where date-fns does.
+  const [date, time] = value.split(/[T ]/);
+  if (time && /[Z+-]/.test(time)) return parseISO(value);
+  return parseISO(`${date}T${time || "00:00"}Z`);
+}
+
 /** UTC offset in minutes for an Intl "shortOffset" name: "GMT" is 0, "GMT-4" is -240. */
 function offsetMinutes(dtf: Intl.DateTimeFormat, date: Date): number {
   const name = dtf.formatToParts(date).find((p) => p.type === "timeZoneName")?.value ?? "";
@@ -190,13 +202,13 @@ export function swuDateTimeFormat(time: number | string, input: string, timeZone
   const tzHours = match[2] ? parseInt(match[2], 10) : 0;
   const tzMins = match[3] ? parseInt(match[3], 10) : 0;
   const offsetMs = (tzHours * MS_HOUR + tzMins * MS_MIN) * op;
-  const date = addMilliseconds(parseISO(time), offsetMs);
+  const date = addMilliseconds(parseSentISO(time), offsetMs);
   const writtenOffset = zone === undefined && offsetMs !== 0 ? offsetName(offsetMs) : undefined;
   return formatIn(date, pattern, zone, writtenOffset);
 }
 
 export function swuIso8601ToTime(value: string) {
-  const date = parseISO(value);
+  const date = parseSentISO(value);
   if (!isValid(date)) throw new Error("swu_iso8601_to_time expects ISO-8601 formatted string");
   return date.getTime();
 }
