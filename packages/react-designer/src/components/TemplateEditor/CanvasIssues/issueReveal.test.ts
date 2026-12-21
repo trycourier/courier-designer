@@ -105,6 +105,14 @@ describe("revealTemplateIssueAtom", () => {
     }
   );
 
+  // A host drawing its own tabs without `rendersTabs` publishes no list.
+  it("switches without a tab list, as before tabs were checked", () => {
+    const store = createStore();
+    store.set(channelAtom, "email");
+    store.set(revealTemplateIssueAtom, issue({ channel: "slack" }));
+    expect(store.get(channelAtom)).toBe("slack");
+  });
+
   it("gives each request its own nonce, so a repeated click goes again", () => {
     const store = createStore();
     store.set(enabledChannelsAtom, ["email", "slack"]);
@@ -184,6 +192,27 @@ describe("focusing a field", () => {
     expect(findIssueField("label", second)?.querySelector("input")?.id).toBe("b");
     focusIssueFieldWhenReady("label", 0, second)();
     expect(document.activeElement?.id).toBe("b");
+  });
+
+  // The revealing editor's sidebar renders a frame after the selection.
+  it("waits for its own editor's field instead of taking another editor's", () => {
+    document.body.innerHTML =
+      '<div class="theme-container"><div data-issue-field="label"><input id="a"></div></div>' +
+      '<div class="theme-container" id="second"></div>';
+    const second = document.getElementById("second")!;
+    visible(document.querySelector<HTMLElement>("[data-issue-field]")!);
+
+    expect(findIssueField("label", second)).toBeNull();
+    const stop = focusIssueFieldWhenReady("label", 3, () => second);
+    expect(document.activeElement?.id).not.toBe("a");
+    stop();
+  });
+
+  it("waits while the switched-to channel has no editor yet", () => {
+    document.body.innerHTML =
+      '<div class="theme-container"><div data-issue-field="label"><input id="a"></div></div>';
+    visible(document.querySelector<HTMLElement>("[data-issue-field]")!);
+    expect(findIssueField("label", () => null)).toBeNull();
   });
 
   it("falls back to the page for a field the host renders outside the editor", () => {

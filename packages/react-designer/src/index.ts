@@ -186,6 +186,8 @@ export {
 /**
  * Issue click-through: `useRevealTemplateIssue()(issue)` switches to the
  * issue's channel, selects its block and focuses the input it is fixed in.
+ * Once a `useChannels({ rendersTabs: true })` is mounted, it only switches to
+ * channels that one draws a tab for, and drops other requests.
  * `issueTarget` says where that is; a host tags its own inputs (the email
  * subject, CC, …) with `data-issue-field` set to an `ISSUE_FIELD` value.
  */

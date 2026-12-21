@@ -2,9 +2,9 @@
 "@trycourier/react-designer": minor
 ---
 
-Visual refresh to the "design studio v2" look. No props, exports or behaviour change, but the editor looks different, so check any host styling that targets its internals.
+Visual refresh to the "design studio v2" look. The editor looks different, so check any host styling that targets its internals. Prop, export and behaviour changes that came with it are listed in their own changesets.
 
-- New default `Theme` values (zinc neutrals, blue selection accent, 8px radius). Custom `theme` objects keep working.
+- New default `Theme` values (zinc neutrals, blue selection accent, 8px radius). Custom `theme` objects keep working. Primary buttons draw `foreground` on `background`, unless the theme sets its own `primary` fill (one that isn't the page `background`), which they keep with `primaryForeground`. The selection outline is the default blue for the colour scheme, not the theme's `accentForeground`.
 - Restyled channel tabs, blocks library, block settings panel (label-left rows), conditional rendering editor, floating text toolbar, block action rail, drag handle and selection outline.
 - Phone, in-app and Slack frames restyled. The MS Teams canvas is unchanged.
 - The dotted canvas background is gone.

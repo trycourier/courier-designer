@@ -4,12 +4,12 @@
 
 Template designer fixes:
 
-- Revealing an issue no longer switches to a channel the editor can't show (one without a tab, such as a channel routing leaves out or one the designer doesn't support); requests no canvas can take are dropped.
+- Revealing an issue no longer switches to a channel without a tab (one routing leaves out) or to `template`; requests no canvas can take are dropped. The tab list comes from the `useChannels` that passes `rendersTabs`; a host that draws its own tabs without it keeps the old behaviour, where any channel is switched to.
 - Clicking body text in Email, WhatsApp, Push or SMS, or a WhatsApp button, no longer saves the template when nothing was edited, and in every channel content stored with its keys in a different order no longer counts as an edit (including Email's subject sync on open).
 - Tab on a control outside the canvas (channel tabs, toggles, buttons) moves focus as usual instead of selecting the next block, and Tab can leave a canvas that holds a single block.
 - The drag preview is styled for hosts that use `styles.scoped.css`.
 - Edge auto-scroll keeps working after the canvas unmounts in the middle of a drag.
-- With several editors on the page, revealing an issue focuses the field in the editor that revealed it.
+- With several editors on the page, revealing an issue focuses the field in the editor that revealed it, waiting for that editor's sidebar to render instead of taking another editor's field. Fields a host renders outside every editor (subject, HTML) are still found.
 - Block action buttons (clear formatting, duplicate, delete) have tooltips, and duplicate uses a copy-with-plus icon so it no longer reads as copy.
 - Dropping any block that holds text (a list, a button, a blockquote) puts the cursor in its text, as text and heading blocks already did.
 - The drag preview no longer shows square corners behind its rounded card in Chrome.

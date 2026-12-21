@@ -28,8 +28,9 @@ let nonce = 0;
 export const revealTemplateIssueAtom = atom(null, (get, set, issue: TemplateIssue) => {
   const channel = issue.channel as ChannelType;
   if (get(channelAtom) !== channel) {
-    // No canvas would take it: `template`, a channel the editor can't draw, or one with no tab.
-    if (!get(enabledChannelsAtom).includes(channel)) return;
+    // No canvas would take it: `template`, or a channel with no tab.
+    const enabled = get(enabledChannelsAtom);
+    if (issue.channel === "template" || (enabled && !enabled.includes(channel))) return;
     // As `useChannels().setChannel` does, so no sidebar of the old channel lingers.
     set(selectedNodeAtom, null);
     set(templateEditorAtom, null);
@@ -162,18 +163,26 @@ function centerInScroller(element: HTMLElement): void {
  */
 export const REVEAL_ISSUE_FIELD_EVENT = "courier-reveal-issue-field";
 
+/** The revealing editor's root, read on each try: it is null until a switched-to channel mounts. */
+type RootSource = ParentNode | null | undefined | (() => ParentNode | null | undefined);
+
 /**
- * The field's wrappers in the revealing editor's `root`, as several editors can be
- * mounted; else on the whole page, where a host renders some (the subject, the HTML).
+ * The field's wrappers in the revealing editor's root, then those a host renders outside
+ * every editor (the subject, the HTML). Never another mounted editor's own field.
  */
-const fieldWrappers = (field: string, root?: ParentNode | null): HTMLElement[] => {
+const fieldWrappers = (field: string, rootSource?: RootSource): HTMLElement[] => {
   const selector = `[data-issue-field="${field}"]`;
+  const root = typeof rootSource === "function" ? rootSource() : rootSource;
+  if (rootSource === undefined) return Array.from(document.querySelectorAll<HTMLElement>(selector));
   const own = root ? Array.from(root.querySelectorAll<HTMLElement>(selector)) : [];
-  return own.length ? own : Array.from(document.querySelectorAll<HTMLElement>(selector));
+  const host = Array.from(document.querySelectorAll<HTMLElement>(selector)).filter(
+    (element) => !element.closest(".theme-container")
+  );
+  return [...own, ...host];
 };
 
 /** The visible wrapper a form or host gave this field. */
-export const findIssueField = (field: string, root?: ParentNode | null): HTMLElement | null =>
+export const findIssueField = (field: string, root?: RootSource): HTMLElement | null =>
   fieldWrappers(field, root).find((element) => element.getClientRects().length > 0) ?? null;
 
 /** How long to wait for a just-mounted editor to hold the block, in frames. */
@@ -186,7 +195,7 @@ const FIELD_WAIT_FRAMES = 40;
 export function focusIssueFieldWhenReady(
   field: string,
   frames = FIELD_WAIT_FRAMES,
-  root?: ParentNode | null
+  root?: RootSource
 ): () => void {
   let handle = 0;
   let asked = false;
@@ -300,6 +309,9 @@ export function useIssueReveal(channel: string, enabled: boolean): void {
 
   const pending = useRef<() => void>();
   useEffect(() => () => pending.current?.(), []);
+  // The field lookup runs over later frames, when a switched-to channel's editor exists.
+  const editorRef = useRef(editor);
+  editorRef.current = editor;
 
   const reveal = useCallback(
     (issue: TemplateIssue, framesLeft = BLOCK_WAIT_FRAMES): void => {
@@ -336,7 +348,12 @@ export function useIssueReveal(channel: string, enabled: boolean): void {
         if (!target.field) pending.current = keepCaret(editor, select);
       }
       if (target.field) {
-        const root = editor?.isDestroyed ? null : editor?.view.dom.closest(".theme-container");
+        const root = () => {
+          const current = editorRef.current;
+          return current && !current.isDestroyed
+            ? current.view.dom.closest(".theme-container")
+            : null;
+        };
         pending.current = focusIssueFieldWhenReady(target.field, undefined, root);
       }
     },
