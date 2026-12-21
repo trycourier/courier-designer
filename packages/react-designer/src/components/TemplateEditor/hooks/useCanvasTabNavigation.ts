@@ -4,21 +4,16 @@ import { useEffect, useRef } from "react";
 import { shouldCanvasIgnoreKey } from "@/components/utils/designerKeyTarget";
 import { selectCanvasBlock } from "./canvasSelection";
 
-/**
- * Whether the key belongs to a form field, a sidebar form, a chip's own editable, or
- * another editor on the page (a host's subject line), which keeps its own Tab order.
- */
+/** Whether the key belongs to a form field, a chip's own editable, or another editor (a host's subject). */
 const isKeyForField = (event: KeyboardEvent, canvas: Element): boolean => {
   const active = document.activeElement;
   if (
     active instanceof HTMLInputElement ||
     active instanceof HTMLTextAreaElement ||
-    active instanceof HTMLSelectElement ||
-    active?.closest("[data-sidebar-form]")
+    active instanceof HTMLSelectElement
   ) {
     return true;
   }
-  // A variable or expression chip is edited in its own contenteditable inside the canvas.
   const origin = event.composedPath?.()[0] ?? event.target;
   const editable = origin instanceof Element ? origin.closest('[contenteditable="true"]') : null;
   if (!editable) return false;
@@ -111,11 +106,13 @@ export const useCanvasTabNavigation = (
       if (editor.isDestroyed || !editor.isEditable) return;
       // Under the loading cover: the canvas isn't shown yet.
       if (editor.view.dom?.closest?.("[inert]")) return;
-      // Channel tabs, sidebar toggles and other controls keep the browser's Tab order.
-      const active = document.activeElement;
-      if (active && active !== document.body && !editor.view.dom.contains(active)) return;
-      if (shouldCanvasIgnoreKey(event) || isKeyForField(event, editor.view.dom)) return;
       const { selectedNode, setSelectedNode } = selection.current;
+      // Controls outside the canvas keep the browser's Tab order. Focus is on `body` while a
+      // non-text block is selected; with nothing selected (after Escape) Tab leaves the editor.
+      const active = document.activeElement;
+      const onBody = !active || active === document.body;
+      if (onBody ? !selectedNode && !editor.isFocused : !editor.view.dom.contains(active)) return;
+      if (shouldCanvasIgnoreKey(event) || isKeyForField(event, editor.view.dom)) return;
       if (listTakesKey(editor, selectedNode, event.shiftKey)) return;
       // Captured ahead of the editor: its list keymap mustn't act on a moved key, and its
       // paragraph keymap would trap one with nowhere to go (a single block).

@@ -221,6 +221,14 @@ describe("useCanvasTabNavigation", () => {
     expect(selectedId()).toBe("body");
   });
 
+  it("lets Tab leave the editor after Escape cleared the selection", () => {
+    (document.activeElement as HTMLElement | null)?.blur();
+    store.set(selectedNodeAtom, null);
+
+    expect(press(false, document.body).defaultPrevented).toBe(false);
+    expect(selectedId()).toBeUndefined();
+  });
+
   // Caret in the text, so the event reaches the editor and its paragraph Tab keymap.
   it("lets Tab leave a canvas with a single block", () => {
     editor.commands.setContent({
