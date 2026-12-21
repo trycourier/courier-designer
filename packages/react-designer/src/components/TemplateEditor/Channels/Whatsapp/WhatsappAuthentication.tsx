@@ -72,7 +72,7 @@ export const WhatsappAuthenticationMessage = ({
   );
 };
 
-/** A number field that saves a whole number in range a second after typing stops, or on blur; anything else stays local, flagged. */
+/** A number field that saves a whole number in range a second after typing stops, or on blur or unmount; anything else stays local, flagged. */
 const BoundedNumber = ({
   value,
   min,
@@ -95,22 +95,29 @@ const BoundedNumber = ({
   const onValidRef = useRef(onValid);
   onValidRef.current = onValid;
   const timer = useRef<ReturnType<typeof setTimeout>>();
+  const pending = useRef<number>();
 
   useEffect(() => setText(String(value)), [value]);
 
   const parsed = Number(text);
   const valid = /^\d+$/.test(text) && parsed >= min && parsed <= max;
 
+  const saveNow = () => {
+    clearTimeout(timer.current);
+    const next = pending.current;
+    pending.current = undefined;
+    if (next !== undefined) onValidRef.current(next);
+  };
+
   useEffect(() => {
-    if (!valid || parsed === value) return;
-    timer.current = setTimeout(() => onValidRef.current(parsed), 1000);
+    pending.current = valid && parsed !== value ? parsed : undefined;
+    if (pending.current === undefined) return;
+    timer.current = setTimeout(saveNow, 1000);
     return () => clearTimeout(timer.current);
   }, [value, valid, parsed]);
 
-  const saveNow = () => {
-    clearTimeout(timer.current);
-    if (valid && parsed !== value) onValidRef.current(parsed);
-  };
+  // React fires no blur when a focused input is removed, so save what's pending on unmount.
+  useEffect(() => () => saveNow(), []);
 
   return (
     <div className="courier-flex courier-flex-col courier-gap-1">

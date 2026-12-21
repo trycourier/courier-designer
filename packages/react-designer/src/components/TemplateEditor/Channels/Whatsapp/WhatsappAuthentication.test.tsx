@@ -80,6 +80,37 @@ describe("WhatsappAuthenticationLayout", () => {
     expect(onChange).toHaveBeenCalledTimes(1);
   });
 
+  it("saves a pending value when the field goes away before the second is up", () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <WhatsappAuthenticationLayout settings={{ codeExpirationMinutes: 10 }} onChange={onChange} />
+    );
+
+    fireEvent.change(screen.getByLabelText("Code expiry in minutes"), {
+      target: { value: "45" },
+    });
+    unmount();
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith({ codeExpirationMinutes: 45 });
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("saves nothing on unmount when nothing is pending", () => {
+    const onChange = vi.fn();
+    const { unmount } = render(
+      <WhatsappAuthenticationLayout settings={{ codeExpirationMinutes: 10 }} onChange={onChange} />
+    );
+
+    fireEvent.change(screen.getByLabelText("Code expiry in minutes"), {
+      target: { value: "999" },
+    });
+    unmount();
+    expect(onChange).not.toHaveBeenCalled();
+  });
+
   it("doesn't restart the wait when the parent re-renders", () => {
     vi.useFakeTimers();
     const onChange = vi.fn();
