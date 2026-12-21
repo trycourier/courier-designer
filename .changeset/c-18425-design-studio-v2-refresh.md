@@ -8,6 +8,7 @@ Visual refresh to the "design studio v2" look. The editor looks different, so ch
 - Restyled channel tabs, blocks library, block settings panel (label-left rows), conditional rendering editor, floating text toolbar, block action rail, drag handle and selection outline.
 - Phone, in-app and Slack frames restyled. The MS Teams canvas is unchanged.
 - The dotted canvas background is gone.
+- The SMS bubble sits a little lower in the phone, so the floating variable button opens above it instead of over the character count.
 - The email canvas no longer keeps a vertical scrollbar after its content shrinks (the issue gutter overlay was sized to its own previous height).
 - `IPhoneFrame`, `SMSEditor` and `PushEditor` take `size="large"` for the design-size phone (640px wide, scaled lock screen, SMS bubble and push card). The default size is unchanged.
 - `InboxEditor` takes `size="large"` for the design-size Inbox (600px card, "Inbox" header with filter, expand and overflow icons, 24px text and action).

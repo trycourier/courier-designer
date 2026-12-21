@@ -848,7 +848,9 @@
   --courier-sms-corner-h: calc(32.67px * var(--courier-sms-scale));
   --courier-sms-tail: calc(12.41px * var(--courier-sms-scale));
 
-  @apply courier-relative courier-flex courier-flex-col courier-text-secondary-foreground courier-mr-14 courier-mt-10 courier-mb-2;
+  /* Top margin leaves the floating text menu (42px + 12px gap) room above the first line,
+     so it doesn't flip below onto the character count. */
+  @apply courier-relative courier-flex courier-flex-col courier-text-secondary-foreground courier-mr-14 courier-mt-14 courier-mb-2;
   /* The tail's tip lines up with the character count below. */
   margin-left: calc(1.5rem + var(--courier-sms-tail));
   padding-block: calc(21.76px * var(--courier-sms-scale));
@@ -1360,7 +1362,7 @@
 .courier-iphone-large {
   .courier-sms-editor {
     --courier-sms-scale: 1;
-    @apply courier-mr-20 courier-mt-8 courier-mb-4;
+    @apply courier-mr-20 courier-mt-12 courier-mb-4;
     margin-left: calc(2rem + var(--courier-sms-tail));
 
     .ProseMirror > .react-renderer {
