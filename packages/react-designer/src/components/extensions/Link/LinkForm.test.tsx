@@ -288,7 +288,7 @@ describe("LinkForm", () => {
       // Outline variant has border-border class
       expect(openLinkButton.className).toContain("!courier-border-border");
       // Primary variant fills with the foreground token
-      expect(saveButton.className).toContain("courier-bg-foreground");
+      expect(saveButton.className).toContain("var(--courier-button-primary,var(--foreground))");
     });
   });
 

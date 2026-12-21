@@ -126,9 +126,9 @@
   }
 }
 
-/* The email body stays white in dark mode, where the dark accent-foreground fades out. */
+/* The email body stays white in dark mode, where the light dark-mode blue fades out. */
 .dark .courier-email-editor {
-  --courier-selection-color: var(--accent);
+  --courier-selection-color: #1e3a8a;
 }
 
 /* An image file held over an empty image block. */

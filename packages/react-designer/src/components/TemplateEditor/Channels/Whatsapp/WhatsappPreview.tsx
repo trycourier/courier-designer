@@ -1,10 +1,7 @@
-import { ExtensionKit } from "@/components/extensions/extension-kit";
-import { selectedNodeAtom } from "@/components/ui/TextMenu/store";
-import { convertElementalToTiptap } from "@/lib/utils";
+import type { ExtensionKitOptions } from "@/components/extensions/extension-kit";
 import type { ElementalNode } from "@/types/elemental.types";
-import { useSetAtom } from "jotai";
 import { useMemo } from "react";
-import { PreviewCanvas } from "../readOnlyPreview";
+import { noop, PreviewCanvas, usePreviewContent, usePreviewExtensions } from "../readOnlyPreview";
 import type { IPhoneFrameSize } from "../../IPhoneFrame";
 import { WhatsappConfig } from "./Whatsapp";
 import { WhatsappEditor } from "./WhatsappEditor";
@@ -25,7 +22,9 @@ export interface WhatsappPreviewProps {
   className?: string;
 }
 
-const noop = () => undefined;
+// Module-level, so the preview extensions stay stable across renders.
+const TEXT_MARKS: ExtensionKitOptions["textMarks"] = { underline: "disabled" };
+const EXTRA = [WhatsappHeaderFirst, WhatsappFlatLists];
 
 /** A WhatsApp message drawn read-only in the editor's phone, from its Elemental alone. */
 export const WhatsappPreview = ({
@@ -34,35 +33,17 @@ export const WhatsappPreview = ({
   size = "default",
   className,
 }: WhatsappPreviewProps) => {
-  const setSelectedNode = useSetAtom(selectedNodeAtom);
-
-  const { content, header, actions } = useMemo(() => {
+  const extensions = usePreviewExtensions(TEXT_MARKS, EXTRA);
+  const { header, actions, editorElements } = useMemo(() => {
     const source = { elements: [{ type: "channel" as const, channel: "whatsapp", elements }] };
     const header = getWhatsappHeader(source);
     return {
       header,
       actions: getWhatsappActions(source),
-      content: convertElementalToTiptap({
-        version: "2022-01-01",
-        elements: [
-          { type: "channel", channel: "whatsapp", elements: toEditorElements(elements, header) },
-        ],
-      }),
+      editorElements: toEditorElements(elements, header),
     };
   }, [elements]);
-
-  const extensions = useMemo(
-    () => [
-      ...ExtensionKit({
-        setSelectedNode,
-        shouldHandleClick: () => false,
-        textMarks: { underline: "disabled" },
-      }),
-      WhatsappHeaderFirst,
-      WhatsappFlatLists,
-    ],
-    [setSelectedNode]
-  );
+  const content = usePreviewContent("whatsapp", editorElements, extensions);
 
   return (
     <PreviewCanvas colorScheme={colorScheme} className={className}>

@@ -194,7 +194,8 @@ export const EmailLayout = ({
                   }
                   onFocus={() => setSelectedNode(null)}
                   // The ui-kit Input's look, plus a focus ring, so it reads as a field.
-                  className="!courier-bg-secondary courier-rounded-lg courier-px-2 courier-text-sm courier-flex-1 courier-min-w-0 focus-within:courier-ring-2 focus-within:courier-ring-ring"
+                  field
+                  className="courier-flex-1 courier-min-w-0 focus-within:courier-ring-2 focus-within:courier-ring-ring"
                   placeholder="Write subject..."
                   data-testid="email-subject-input"
                   readOnly={effectiveReadOnly}

@@ -1,4 +1,5 @@
 import { variablesEnabledAtom } from "@/components/TemplateEditor/store";
+import { INPUT_FIELD_CLASSES } from "@/components/ui-kit/Input/Input";
 import { cn } from "@/lib/utils";
 import TiptapDocument from "@tiptap/extension-document";
 import TiptapParagraph from "@tiptap/extension-paragraph";
@@ -217,7 +218,10 @@ export const VariableInput = React.forwardRef<HTMLDivElement, VariableInputProps
         className={cn(
           "variable-input-placeholder variable-editor-container variable-input-no-scrollbar",
           // Base input styles
-          "courier-flex courier-items-center courier-w-full courier-rounded-md courier-border-none courier-bg-transparent courier-text-foreground courier-py-1",
+          "courier-flex courier-items-center courier-w-full courier-border-none",
+          field
+            ? cn(INPUT_FIELD_CLASSES, "courier-min-h-8")
+            : "courier-rounded-md courier-bg-transparent courier-text-foreground courier-py-1",
           // Single-line input behavior - prevent wrapping, allow horizontal scroll
           "courier-overflow-x-auto courier-overflow-y-clip",
           "[&_.tiptap]:courier-whitespace-nowrap [&_.tiptap]:courier-flex-nowrap",
@@ -227,8 +231,6 @@ export const VariableInput = React.forwardRef<HTMLDivElement, VariableInputProps
           (disabled || readOnly) && "courier-cursor-default [&_*]:courier-cursor-default",
           disabled && "courier-opacity-50",
           "[&_.tiptap]:courier-outline-none [&_.tiptap]:courier-border-none",
-          field &&
-            "courier-min-h-8 !courier-rounded-lg !courier-bg-secondary !courier-text-secondary-foreground !courier-p-1.5 courier-text-base md:courier-text-sm",
           className
         )}
         style={{

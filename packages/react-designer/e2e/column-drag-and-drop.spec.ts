@@ -87,11 +87,11 @@ test.describe("Column Drag and Drop", () => {
       return result;
     });
 
-    // Top-level: a 48px strip immediately left of the block, handle out in it.
+    // Top-level: a 48px strip immediately left of the block, handle 24px out in it.
     expect(probe.top.content).toBe('""');
     expect(probe.top.width).toBe("48px");
     expect(probe.top.left).toBe("-48px");
-    expect(probe.topHandleLeft).toBe("-48px");
+    expect(probe.topHandleLeft).toBe("-24px");
 
     // Nested: no strip at all, and the handle keeps its `-8px` in-row default.
     expect(probe.nested.content).toBe("none");

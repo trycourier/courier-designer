@@ -73,4 +73,28 @@ describe("WhatsappPreview", () => {
 
     expect(container.querySelector(".theme-container")).toHaveClass("dark", "host");
   });
+  it("draws {{…}} as written and keeps a message with an underline run", () => {
+    render(
+      <WhatsappPreview
+        elements={[
+          {
+            type: "text",
+            elements: [
+              { type: "string", content: "Hi {{name}} " },
+              { type: "string", content: "soon", underline: true },
+            ],
+          } as unknown as ElementalNode,
+        ]}
+      />
+    );
+
+    const doc = lastProps().content as { content: Array<{ content?: Array<{ type: string }> }> };
+    expect(blockTexts(doc).join("")).toContain("{{name}}");
+    expect(blockTexts(doc).join("")).toContain("soon");
+    expect(doc.content.flatMap((block) => block.content ?? []).map((n) => n.type)).not.toContain(
+      "variable"
+    );
+    // Underline is off on WhatsApp; an unknown mark would make Tiptap drop the whole document.
+    expect(JSON.stringify(doc)).not.toContain('"underline"');
+  });
 });
