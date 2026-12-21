@@ -1,6 +1,6 @@
 import { Input, Label, Switch } from "@/components/ui-kit";
 import { Copy } from "lucide-react";
-import { useEffect, useState } from "react";
+import { useEffect, useRef, useState } from "react";
 import type { IPhoneFrameSize } from "../../IPhoneFrame";
 import { WhatsappMessageTime, WhatsappPhone } from "./WhatsappPhone";
 import { VariableChipIcon } from "@/components/ui/VariableEditor/shared";
@@ -72,7 +72,7 @@ export const WhatsappAuthenticationMessage = ({
   );
 };
 
-/** A number field that saves a whole number in range a second after typing stops; anything else stays local, flagged. */
+/** A number field that saves a whole number in range a second after typing stops, or on blur; anything else stays local, flagged. */
 const BoundedNumber = ({
   value,
   min,
@@ -91,6 +91,10 @@ const BoundedNumber = ({
   label: string;
 }) => {
   const [text, setText] = useState(String(value));
+  // A ref, so a parent re-render (a new inline onValid) doesn't restart the timer.
+  const onValidRef = useRef(onValid);
+  onValidRef.current = onValid;
+  const timer = useRef<ReturnType<typeof setTimeout>>();
 
   useEffect(() => setText(String(value)), [value]);
 
@@ -99,9 +103,14 @@ const BoundedNumber = ({
 
   useEffect(() => {
     if (!valid || parsed === value) return;
-    const timer = setTimeout(() => onValid(parsed), 1000);
-    return () => clearTimeout(timer);
-  }, [text, value, valid, parsed, onValid]);
+    timer.current = setTimeout(() => onValidRef.current(parsed), 1000);
+    return () => clearTimeout(timer.current);
+  }, [value, valid, parsed]);
+
+  const saveNow = () => {
+    clearTimeout(timer.current);
+    if (valid && parsed !== value) onValidRef.current(parsed);
+  };
 
   return (
     <div className="courier-flex courier-flex-col courier-gap-1">
@@ -114,6 +123,7 @@ const BoundedNumber = ({
         disabled={disabled}
         endAdornment={<span className="courier-text-xs courier-text-muted-foreground">{unit}</span>}
         onChange={(event) => setText(event.target.value)}
+        onBlur={saveNow}
       />
       {!valid && (
         <p className="courier-m-0 courier-text-xs courier-text-destructive">

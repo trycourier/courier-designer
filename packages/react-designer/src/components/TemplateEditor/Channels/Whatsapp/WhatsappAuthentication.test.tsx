@@ -1,8 +1,12 @@
 import { act, fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { WhatsappAuthenticationLayout } from "./WhatsappAuthentication";
 
 describe("WhatsappAuthenticationLayout", () => {
+  afterEach(() => {
+    vi.useRealTimers();
+  });
+
   it("draws WhatsApp's message for the defaults: security sentence on, no expiry", () => {
     render(<WhatsappAuthenticationLayout settings={{}} />);
     const message = screen.getByTestId("whatsapp-authentication-message");
@@ -53,7 +57,49 @@ describe("WhatsappAuthenticationLayout", () => {
     act(() => vi.advanceTimersByTime(1));
     expect(onChange).toHaveBeenCalledTimes(1);
     expect(onChange).toHaveBeenLastCalledWith({ codeExpirationMinutes: 90 });
-    vi.useRealTimers();
+  });
+
+  it("saves a valid value at once when the field loses focus, and only once", () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    render(
+      <WhatsappAuthenticationLayout settings={{ codeExpirationMinutes: 10 }} onChange={onChange} />
+    );
+    const input = screen.getByLabelText("Code expiry in minutes");
+
+    fireEvent.change(input, { target: { value: "45" } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith({ codeExpirationMinutes: 45 });
+
+    act(() => vi.advanceTimersByTime(1000));
+    expect(onChange).toHaveBeenCalledTimes(1);
+
+    fireEvent.change(input, { target: { value: "999" } });
+    fireEvent.blur(input);
+    expect(onChange).toHaveBeenCalledTimes(1);
+  });
+
+  it("doesn't restart the wait when the parent re-renders", () => {
+    vi.useFakeTimers();
+    const onChange = vi.fn();
+    const { rerender } = render(
+      <WhatsappAuthenticationLayout settings={{ codeExpirationMinutes: 10 }} onChange={onChange} />
+    );
+
+    fireEvent.change(screen.getByLabelText("Code expiry in minutes"), {
+      target: { value: "20" },
+    });
+    act(() => vi.advanceTimersByTime(600));
+    rerender(
+      <WhatsappAuthenticationLayout
+        settings={{ codeExpirationMinutes: 10 }}
+        onChange={(next) => onChange(next)}
+      />
+    );
+    act(() => vi.advanceTimersByTime(400));
+    expect(onChange).toHaveBeenCalledTimes(1);
+    expect(onChange).toHaveBeenLastCalledWith({ codeExpirationMinutes: 20 });
   });
 
   it("removes the lifetime when turned off", () => {
