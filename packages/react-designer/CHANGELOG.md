@@ -1,5 +1,86 @@
 # @trycourier/react-designer
 
+## 0.15.0
+
+### Minor Changes
+
+- a204953: Prop and behaviour changes that ship with the design studio v2 refresh:
+
+  - `TemplateProvider` takes `renderBlockConditions`, which renders the body of each block's "Conditional rendering" section in place of the built-in condition editor, for hosts with their own condition builder. It reads and writes the block's `if` as is.
+  - Email in code mode (raw HTML) now reports `rejected-variable` warnings for variables the host's validator rejects, in the base HTML and in each locale's HTML, as the visual editor already did.
+  - The SMS editor shows the message's character count (variables count as written, `{{name}}`) instead of its segment count.
+  - Tab and Shift+Tab move between blocks in the Slack, MS Teams, In-App, Push and WhatsApp canvases, as they already did in Email. Lists keep Tab for indenting and form fields keep their own Tab order. Escape clears the selection in all six (Push, In-App and WhatsApp had no Escape before), so the next Tab leaves the editor.
+
+- a204953: Visual refresh to the "design studio v2" look. The editor looks different, so check any host styling that targets its internals. Prop, export and behaviour changes that came with it are listed in their own changesets.
+
+  - New default `Theme` values (zinc neutrals, blue selection accent, 8px radius). Custom `theme` objects keep working. Primary buttons draw `foreground` on `background`. When a custom theme's pair is too close to read (below 3:1, such as a white `background` under `colorScheme="dark"`), they fall back to white on blue, as before the refresh. The check reads hex, `rgb()`, `hsl()` and named colours; `oklch()`, `lab()`, `color-mix()` and `var(...)` values skip it. `primary` stays the header colour and is not used for buttons. The selection outline is the default blue for the colour scheme, not the theme's `accentForeground`.
+  - Restyled channel tabs, blocks library, block settings panel (label-left rows), conditional rendering editor, floating text toolbar, block action rail, drag handle and selection outline.
+  - Phone, in-app and Slack frames restyled. The MS Teams canvas is unchanged.
+  - The dotted canvas background is gone.
+  - The SMS bubble sits a little lower in the phone, so the floating variable button opens above it instead of over the character count.
+  - The email canvas no longer keeps a vertical scrollbar after its content shrinks (the issue gutter overlay was sized to its own previous height).
+  - `IPhoneFrame`, `SMSEditor` and `PushEditor` take `size="large"` for the design-size phone (640px wide, scaled lock screen, SMS bubble and push card). The default size is unchanged.
+  - `InboxEditor` takes `size="large"` for the design-size Inbox (600px card, "Inbox" header with filter, expand and overflow icons, 24px text and action).
+  - `Email` draws a loaded template's content on mount instead of waiting 100ms, so switching to the email channel no longer blanks the canvas.
+
+- a204953: Add `useFlushPendingEdits`, which writes every edit still waiting in an editor's debounce (email body and subject, sidebar forms) into the template content and returns that content. A host calls it before leaving the editor, so an edit typed just before navigating away reaches its save instead of being dropped when the editor unmounts.
+- a204953: Signal an image upload as a user edit once it is written. The editor measures an uploaded image (or an image URL typed in the sidebar) after it loads, so the write can land seconds after the click or drop that started it. It now dispatches `USER_EDIT_EVENT` (`"courier-designer:user-edit"`, exported) on `document` right after that write, so a host that saves only content changes following a user action saves the image even when it loads slowly.
+- a204953: New template issues, issue click-through and canvas selection exports.
+
+  - Two new issue codes, both warnings: `push-too-large` (a push whose title and body pass APNs' 4 KB limit, base or translated) and `low-contrast-text` (text colour too close to the background it is drawn on). `useTemplateIssues` and `collectTemplateIssues` can now return them, and `HandlebarsIssueCode` includes them, so TypeScript code that maps every code (a `Record<HandlebarsIssueCode, …>` or an exhaustive `switch`) needs the two new cases. `collectTemplateIssues` takes an optional `brandColors` map so brand colour refs are judged for contrast; `TemplateIssue` has an optional `path` for issues on nested blocks.
+  - Issue click-through: `useRevealTemplateIssue()(issue)` switches to the issue's channel, selects its block and focuses the input it is fixed in. `issueTarget(issue, content)` says where that is; a host tags its own inputs (subject, CC, …) with `data-issue-field` set to an `ISSUE_FIELD` value. Also exported: `revealTemplateIssueAtom`, `issueRevealRequestAtom`, `REVEAL_ISSUE_FIELD_EVENT`, and the `IssueFieldKey` and `IssueTarget` types.
+  - `selectCanvasBlock` and `clearCanvasSelection` select or clear a block on the canvas from host code.
+  - Types now exported: `ElementalCondition`, `ElementalConditionGroup`, `ElementalConditionExpression`, `ElementalConditionOperator`, `ElementalIfCondition`, `BlockConditionsRenderProps`, `RenderBlockConditions`, `LoadingRenderProps`, `RenderLoading`.
+  - The In-App entry in `CHANNELS` is labelled "In-App" (was "In-app"). Code that matches channels by label should match by `value` instead.
+
+- a204953: Email: a new `coverHeaderWhileLoading` prop lets a host's loading gate cover the toolbar too. While the loading overlay covers the whole editor, everything behind it is inert (no focus, Tab or typing reaches it), and the editor's autofocus waits until the overlay lifts.
+- a204953: Add a `renderLoading` prop to `TemplateProvider`. When set, the editor's loading overlay renders it instead of the spinner, so a host can show a skeleton of its own layout while a template loads. It receives `coversHeader`, which says whether the overlay also covers the toolbar. The overlay keeps its position and lifetime; without the prop nothing changes.
+- a204953: Add read-only channel previews for hosts that only have a message's final content, drawn exactly as the editor's canvas draws them and with no `TemplateProvider` or template needed: `SMSPreview` (`text`) and `PushPreview` (`title`, `body`), which take the editor's phone `size` (including `"large"`); `SlackPreview` and `MSTeamsPreview` (`elements`, with `format` for Teams' Adaptive card), which take the channel's Elemental. `WhatsappPreview` now takes `size` and `className` too. Final values are drawn literally, so `{{…}}` stays text, and formatting a channel can't show is dropped rather than blanking the message. `IPhoneFrame` (and its `IPhoneFrameSize`), `SlackFrame` and `MSTeamsFrame` are exported, and `MSTeamsEditor` takes an optional `format` that overrides the template's.
+- a204953: WhatsApp: `WhatsappEditor` and `WhatsappAuthenticationMessage` take a `size` prop. `size="large"` draws the design-size phone with WhatsApp's chat around the message: business header, date chip, Meta's notice, a tailed bubble with its time, and the composer. Template buttons now use WhatsApp's blue, and the dark theme uses WhatsApp's chat colours.
+
+  The WhatsApp channel's render props gain `clearSelection`, as Slack and Teams have, so a host can deselect on a click outside the blocks; it also clears a selected button. Selecting a button now drops the text block's selection.
+
+### Patch Changes
+
+- a204953: Match the block panels and SMS bubble to the design: the List panel has a Loops section with help text, an Enabled Yes/No control and a Data path field (the stored loop path is unchanged); the HTML panel is titled "Custom code" with a full-width "Expand" button and a wider line-number gutter; an empty SMS bubble prompts "Write message...".
+- a204953: Template designer fixes:
+
+  - Revealing an issue no longer switches to a channel without a tab (one routing leaves out) or to `template`; requests no canvas can take are dropped. The tab list comes from the `useChannels` that passes `rendersTabs`; a host that draws its own tabs without it can reveal into any channel the editor draws.
+  - Clicking body text in Email, WhatsApp, Push or SMS, or a WhatsApp button, no longer saves the template when nothing was edited, and in every channel content stored with its keys in a different order no longer counts as an edit (including Email's subject sync on open).
+  - Tab on a control outside the canvas (channel tabs, toggles, buttons) moves focus as usual instead of selecting the next block, and Tab can leave a canvas that holds a single block.
+  - The drag preview is styled for hosts that use `styles.scoped.css`.
+  - Edge auto-scroll keeps working after the canvas unmounts in the middle of a drag.
+  - With several editors on the page, revealing an issue focuses the field in the editor that revealed it, waiting for that editor's sidebar to render instead of taking another editor's field. Fields a host renders outside every editor (subject, HTML) are still found.
+  - Block action buttons (clear formatting, duplicate, delete) have tooltips, and duplicate uses a copy-with-plus icon so it no longer reads as copy.
+  - Dropping any block that holds text (a list, a button, a blockquote) puts the cursor in its text, as text and heading blocks already did.
+  - The drag preview no longer shows square corners behind its rounded card in Chrome.
+  - An empty text block in an editable canvas shows a dashed outline that turns to the focus colour on hover, so every channel shows where to type.
+  - The built-in subject field takes the ui-kit input look with a focus ring.
+  - The In-App preview header drops its filter and expand icons, and `InboxEditor` takes an optional `renderPreview` that, while read-only, renders the message (title, body, actions) in place of the built-in preview, so a host can show it in its real Inbox component.
+  - The Email, Slack and MS Teams side panels drop their inner wrapper's horizontal padding, so panel content ends on the sidebar's own 12px keyline in every channel.
+  - The design-size In-App canvas (`InboxEditor size="large"`) is now the 400px panel the Inbox component draws — its header, unread dot, "Now" time, title and body type and action buttons, in light and dark — instead of a phone outline, and stays editable inline.
+  - While a host renders the preview through `renderPreview`, `InboxEditor` no longer draws its own frame around it, and each action in the message carries its `style` so the Inbox draws the look the author picked.
+  - A host-rendered In-App preview spans the preview pane instead of the 400px panel width.
+  - Link fields (button, image, In-App action, Slack and Teams button, WhatsApp button) are single-line inputs, so a long URL scrolls sideways instead of wrapping.
+  - The In-App canvas header uses the Inbox tray icon the Inbox component draws beside its feed title.
+  - `useChannels` takes `rendersTabs`: only the instance that draws the channel tabs sets which channels an issue can reveal, so another `useChannels` with a longer list (a settings panel) no longer lets a reveal switch to a channel without a tab.
+  - `VariableInput` takes `field` to draw the filled box the ui-kit Input has; the In-App action URLs, the Slack and Teams button link and the WhatsApp button link use it, so those single-line link fields show as fields again.
+
+- a204953: Keep the empty image drop zone light on the email body when the host passes a dark `theme` object, and show the image block's Width setting once, under "Block layout".
+- a204953: Opening an email template no longer flashes a selected block. The editor's own load-time caret (initial content and autofocus) used to select the first or last text block, showing its settings panel and floating text toolbar for about 100ms before a timer cleared it. Those selections are now ignored; a selection the user makes is handled as before.
+- fef50ca: Show list-item translations in the localized preview. Studio saves an unformatted list-item translation as `content` on the locale, and the preview kept the item's English `elements`, so a French preview showed English bullets while the send was correct. The preview now swaps the translation into the item's text the same way the send does, keeping nested sub-lists, and a locale with `elements` still takes precedence.
+- a204953: Clicking a block in the In-App, Slack or Teams editor no longer rewrites the template. Marking the clicked block as selected changes the document, and those channels re-converted it on every change, which stored plain Slack and Teams text in the rich shape and triggered a save without an edit. Updates that only mark the selection are now ignored, unless a content edit came before them (a host that debounces `onUpdate` may only pass that last update on).
+- a204953: Smoother block drag and drop. The "Release here" slot opens and closes its height (a Teams button ghost its width), so the blocks around it slide instead of jumping, and its edge only flips once the pointer is clearly past a block's middle. After a drop the moved blocks slide into place and the dropped block shows a short ring. A picked-up block dims gently, and the canvas scrolls when a drag nears its top or bottom edge. With `prefers-reduced-motion: reduce` everything is instant, as before; auto-scroll stays.
+
+  While a block is dragged, every block on the canvas shows a faint dashed frame, so you can see where one block ends and the next begins, and the block the drop lands on turns solid. The "Release here" slot lines up with those frames, and a Teams button ghost matches a button's frame.
+
+- 7430910: WhatsApp testing feedback fixes:
+
+  - Canvas issues: the summary badge lines up with the first block that is drawn, so a WhatsApp template with an image header (which hides its header line) still shows its warnings badge beside the message.
+  - Block actions: the panel now sits in a `courier-actions-rail` wrapper that adds no box by default; WhatsApp turns it into a full-height rail so the buttons follow the scroll down a long body block instead of staying at its middle.
+  - WhatsApp authentication options: the code expiry and message lifetime fields save a valid value one second after typing stops, or as soon as the field loses focus or is removed, instead of on every keystroke. Out-of-range values are still never saved; the field keeps them with its error.
+  - Editor clicks: clicking a paragraph or heading puts the caret where the click landed. Before, after a content reload (for example switching a WhatsApp header to Image and back to Text) the caret stayed at the end of the document, so typing in the header went to the body's last line.
+
 ## 0.14.1
 
 ### Patch Changes
