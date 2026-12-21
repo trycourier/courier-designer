@@ -1231,76 +1231,79 @@ export const SortableItem = forwardRef<HTMLDivElement, SortableItemProps>(
           <div ref={contentRef} className="courier-flex-1 courier-grow draggable-content-wrapper">
             {children}
           </div>
-          <div
-            data-no-drag-preview
-            className={cn(
-              "courier-actions-panel courier-absolute courier-right-[-44px] courier-p-1 courier-rounded-xl courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000] [&>span]:courier-block",
-              dragging && "!courier-hidden"
-            )}
-          >
-            {node?.type.name !== "imageBlock" &&
-              node?.type.name !== "divider" &&
-              node?.type.name !== "spacer" &&
-              node?.type.name !== "button" &&
-              node?.type.name !== "column" &&
-              node?.type.name !== "customCode" &&
-              node?.type.name !== "jsonnet" && (
-                <>
-                  <Tooltip title="Clear formatting" tippyOptions={{ placement: "right" }}>
-                    <button
-                      className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
-                      onMouseDown={(e) => {
-                        e.preventDefault();
-                        e.stopPropagation();
-                      }}
-                      onClick={(e) => {
-                        e.stopPropagation();
-                        removeFormatting();
-                      }}
-                      aria-label="Clear formatting"
-                      tabIndex={-1}
-                    >
-                      <RemoveFormattingIcon color="currentColor" />
-                    </button>
-                  </Tooltip>
-                  <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
-                </>
+          {/* No box of its own unless a channel's CSS makes it a full-height rail the panel sticks in. */}
+          <div className="courier-actions-rail">
+            <div
+              data-no-drag-preview
+              className={cn(
+                "courier-actions-panel courier-absolute courier-right-[-44px] courier-p-1 courier-rounded-xl courier-border courier-border-border courier-bg-background courier-shadow-md courier-hidden courier-items-center courier-justify-center courier-z-50 hover:courier-z-[100000] [&>span]:courier-block",
+                dragging && "!courier-hidden"
               )}
-            <Tooltip title="Duplicate" tippyOptions={{ placement: "right" }}>
-              <button
-                className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  duplicateNode();
-                }}
-                aria-label="Duplicate"
-                tabIndex={-1}
-              >
-                <CopyPlus strokeWidth={2} />
-              </button>
-            </Tooltip>
-            <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
-            <Tooltip title="Delete" tippyOptions={{ placement: "right" }}>
-              <button
-                className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-red-50 courier-text-red-500 hover:courier-bg-red-100 dark:courier-bg-red-500/15 dark:courier-text-red-400 dark:hover:courier-bg-red-500/25 [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
-                onMouseDown={(e) => {
-                  e.preventDefault();
-                  e.stopPropagation();
-                }}
-                onClick={(e) => {
-                  e.stopPropagation();
-                  deleteNode();
-                }}
-                aria-label="Delete"
-                tabIndex={-1}
-              >
-                <BinIcon color="currentColor" />
-              </button>
-            </Tooltip>
+            >
+              {node?.type.name !== "imageBlock" &&
+                node?.type.name !== "divider" &&
+                node?.type.name !== "spacer" &&
+                node?.type.name !== "button" &&
+                node?.type.name !== "column" &&
+                node?.type.name !== "customCode" &&
+                node?.type.name !== "jsonnet" && (
+                  <>
+                    <Tooltip title="Clear formatting" tippyOptions={{ placement: "right" }}>
+                      <button
+                        className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                        onMouseDown={(e) => {
+                          e.preventDefault();
+                          e.stopPropagation();
+                        }}
+                        onClick={(e) => {
+                          e.stopPropagation();
+                          removeFormatting();
+                        }}
+                        aria-label="Clear formatting"
+                        tabIndex={-1}
+                      >
+                        <RemoveFormattingIcon color="currentColor" />
+                      </button>
+                    </Tooltip>
+                    <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
+                  </>
+                )}
+              <Tooltip title="Duplicate" tippyOptions={{ placement: "right" }}>
+                <button
+                  className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-secondary courier-text-foreground hover:courier-bg-muted [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    duplicateNode();
+                  }}
+                  aria-label="Duplicate"
+                  tabIndex={-1}
+                >
+                  <CopyPlus strokeWidth={2} />
+                </button>
+              </Tooltip>
+              <div className="courier-h-1 courier-w-1 courier-shrink-0" aria-hidden />
+              <Tooltip title="Delete" tippyOptions={{ placement: "right" }}>
+                <button
+                  className="courier-w-7 courier-h-7 courier-flex courier-items-center courier-justify-center courier-rounded-md courier-bg-red-50 courier-text-red-500 hover:courier-bg-red-100 dark:courier-bg-red-500/15 dark:courier-text-red-400 dark:hover:courier-bg-red-500/25 [&_svg]:courier-w-3.5 [&_svg]:courier-h-3.5"
+                  onMouseDown={(e) => {
+                    e.preventDefault();
+                    e.stopPropagation();
+                  }}
+                  onClick={(e) => {
+                    e.stopPropagation();
+                    deleteNode();
+                  }}
+                  aria-label="Delete"
+                  tabIndex={-1}
+                >
+                  <BinIcon color="currentColor" />
+                </button>
+              </Tooltip>
+            </div>
           </div>
         </div>
 

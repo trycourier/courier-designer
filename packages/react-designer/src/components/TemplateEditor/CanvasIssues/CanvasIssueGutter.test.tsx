@@ -562,6 +562,41 @@ describe("where the summary pill sits in Studio's nesting", () => {
     expect(Number.parseFloat(anchor.style.top)).toBeLessThan(170);
   });
 
+  it("sits level with the first block drawn when the first one is hidden", () => {
+    // WhatsApp with an image header: the header line is the first block, hidden.
+    const { mount, dom } = studioTree();
+    (dom.children[0] as HTMLElement).style.display = "none";
+    rect(dom.children[0], 0, 0, 0, 0);
+    rect(dom.children[1], 409, 33, 740, 290);
+    const store = createStore();
+    store.set(templateEditorContentAtom, {
+      ...content,
+      elements: [{ ...content.elements[0], channel: "sms" }],
+    } as unknown as ElementalContent);
+    store.set(templateEditorAtom, {
+      view: { dom },
+      on: () => undefined,
+      off: () => undefined,
+    } as unknown as Editor);
+
+    render(
+      <Provider store={store}>
+        <CanvasIssueGutter channel="sms" mode="summary" />
+      </Provider>,
+      { container: mount }
+    );
+    const wrapper = screen.getByTestId("canvas-issue-gutter");
+    rect(wrapper, 49, 1183, 65, 1640);
+    fireEvent(window, new Event("resize"));
+
+    const anchor = screen
+      .getByTestId("canvas-issue-summary")
+      .closest("[data-testid='canvas-issue-anchor']") as HTMLElement;
+    // The second block's rest position, 409, minus the gutter's 49: about 360.
+    expect(Number.parseFloat(anchor.style.top)).toBeGreaterThan(350);
+    expect(Number.parseFloat(anchor.style.top)).toBeLessThan(370);
+  });
+
   it("stays where it is when the box is scrolled", () => {
     const { mount, dom, scroller } = studioTree();
     const store = createStore();
