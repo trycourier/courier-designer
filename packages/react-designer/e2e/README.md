@@ -21,36 +21,28 @@ This directory contains comprehensive end-to-end tests for the template loading 
 
 4. **`template-test-utils.ts`** - Shared utilities and mock data for template loading tests
 
-5. **`debug-page.spec.ts`** - Debug test for troubleshooting page loading issues
+5. **`00-sanity-check.spec.ts`** - Runs first and checks the test infrastructure (mocked API, dev server, an editor renders). Use it to troubleshoot page loading issues
 
 ## Prerequisites
 
 ### Environment Variables
 
-The editor-dev app requires the following environment variables to be set. Create a `.env` file in `apps/editor-dev/` with these values:
+The tests run against the `apps/editor-dev` app and mock the API responses, so no real credentials are needed. From the repository root, use the same dummy settings as the CI e2e job:
 
 ```bash
-# Required for template loading
-VITE_API_URL=https://api.courier.com/graphql
-VITE_JWT_TOKEN=your_jwt_token_here
-VITE_TENANT_ID=your_tenant_id
-VITE_TEMPLATE_ID=your_template_id
-VITE_CLIENT_KEY=your_client_key
-
+cp apps/editor-dev/.env.test apps/editor-dev/.env
 ```
 
-### For Testing Only
-
-If you want to run tests without real API credentials, you can use mock values:
+That sets:
 
 ```bash
-# Mock values for testing
-VITE_API_URL=https://mock-api.example.com/graphql
-VITE_JWT_TOKEN=mock_jwt_token
-VITE_TENANT_ID=test-tenant-123
-VITE_TEMPLATE_ID=test-template-456
-VITE_CLIENT_KEY=mock_client_key
+VITE_API_URL="https://api.courier.com/client/q"
+VITE_TEMPLATE_ID="test-template"
+VITE_TENANT_ID="test-tenant"
+VITE_JWT_TOKEN="test-token"
 ```
+
+To point the dev app at a real workspace instead, start from `apps/editor-dev/.env.example` and fill in a designer JWT, tenant ID and template ID. The API URL defaults to `https://api.courier.com/client/q`.
 
 ## Running the Tests
 
@@ -71,16 +63,9 @@ VITE_CLIENT_KEY=mock_client_key
 
 3. **Set up environment variables** (see above)
 
-4. **Start the development server:**
-   ```bash
-   cd ../../apps/editor-dev
-   pnpm dev
-   ```
-   The server should start on http://localhost:5173
+Playwright starts the `apps/editor-dev` dev server on http://localhost:5173 itself (`webServer` in `playwright.config.ts`) and reuses one that is already running.
 
 ### Running Tests
-
-In a new terminal:
 
 ```bash
 cd packages/react-designer
@@ -103,17 +88,11 @@ pnpm exec playwright show-report
 
 ### Debug Mode
 
-If tests are failing, use the debug test to see what's happening:
+If tests are failing, run the sanity check first. It logs the API calls it sees and whether an editor rendered:
 
 ```bash
-pnpm test:e2e debug-page.spec.ts
+pnpm test:e2e 00-sanity-check.spec.ts --reporter=list
 ```
-
-This will:
-
-- Take screenshots of the page state
-- Log detailed information about elements found
-- Show what content is actually loaded
 
 ## Test Architecture
 
@@ -189,12 +168,11 @@ const templateData = {
 
    - Check that environment variables are set
    - Verify the dev server is running on port 5173
-   - Run the debug test to see what's actually on the page
+   - Run `00-sanity-check.spec.ts` to see whether an editor renders at all
 
 2. **"Server error 401"**
 
-   - Check that VITE_JWT_TOKEN is set and valid
-   - Verify VITE_CLIENT_KEY is correct
+   - Check that VITE_JWT_TOKEN is set (any value works with mocked tests; a real run needs a valid designer JWT)
 
 3. **"No template content appears"**
    - Check VITE_TENANT_ID and VITE_TEMPLATE_ID values
@@ -209,8 +187,8 @@ curl -I http://localhost:5173
 # Check environment variables
 cd apps/editor-dev && printenv | grep VITE
 
-# Run debug test
-pnpm test:e2e debug-page.spec.ts --reporter=list
+# Run the sanity check
+pnpm test:e2e 00-sanity-check.spec.ts --reporter=list
 
 # View test traces
 pnpm exec playwright show-trace test-results/[test-name]/trace.zip

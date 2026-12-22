@@ -15,7 +15,20 @@ export type ButtonVariant =
 
 export type ButtonSize = "medium" | "small" | "xs" | "icon" | "iconSmall";
 
-export const buttonVariants = cva(
+/**
+ * The options `buttonVariants` takes. Spelled out rather than inferred from `cva`, whose
+ * inferred type names `class-variance-authority/types` in the published declarations. That
+ * subpath only resolves through cva's `exports` map, so consumers on `moduleResolution: "node"`
+ * could not typecheck it.
+ */
+export interface ButtonVariantOptions {
+  variant?: ButtonVariant | null;
+  size?: ButtonSize | null;
+  active?: boolean | null;
+  disabled?: boolean | null;
+}
+
+export const buttonVariants: (options?: ButtonVariantOptions) => string = cva(
   "courier-flex courier-group courier-items-center courier-justify-center courier-border courier-border-transparent courier-gap-2 courier-text-sm courier-font-medium courier-tracking-[-0.2px] courier-rounded-lg disabled:courier-opacity-50 aria-disabled:courier-opacity-50 aria-disabled:courier-cursor-default courier-whitespace-nowrap courier-outline-none",
   {
     variants: {

@@ -273,5 +273,4 @@ describe("primary button colours", () => {
     );
     expect(varsFor({ primary: "#F5F5F5" })).not.toHaveProperty("--courier-button-primary");
   });
-
 });

@@ -1,5 +1,5 @@
 import { mergeAttributes, Node } from "@tiptap/core";
-import { splitListItem, liftListItem, sinkListItem, wrapInList } from "prosemirror-schema-list";
+import { splitListItem, liftListItem, sinkListItem, wrapInList } from "@tiptap/pm/schema-list";
 import { v4 as uuidv4 } from "uuid";
 import { generateNodeIds } from "../../utils";
 import type { ListItemProps } from "./ListItem.types";

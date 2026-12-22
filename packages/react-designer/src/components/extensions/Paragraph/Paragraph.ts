@@ -1,9 +1,9 @@
 import type { Editor } from "@tiptap/core";
 import TiptapParagraph from "@tiptap/extension-paragraph";
 import { mergeAttributes, ReactNodeViewRenderer } from "@tiptap/react";
-import type { Transaction } from "prosemirror-state";
-import { TextSelection, NodeSelection, Plugin, PluginKey } from "prosemirror-state";
-import { keymap } from "prosemirror-keymap";
+import type { Transaction } from "@tiptap/pm/state";
+import { TextSelection, NodeSelection, Plugin, PluginKey } from "@tiptap/pm/state";
+import { keymap } from "@tiptap/pm/keymap";
 import { generateNodeIds } from "../../utils";
 import { defaultTextBlockProps, TextBlockComponentNode } from "../TextBlock";
 import { v4 as uuidv4 } from "uuid";

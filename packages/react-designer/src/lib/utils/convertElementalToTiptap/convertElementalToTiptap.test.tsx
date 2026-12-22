@@ -1274,7 +1274,7 @@ describe("convertElementalToTiptap", () => {
       borderRadius: 0,
       borderColor: "transparent",
     });
-    expect(result.content[0].attrs.id).toBeDefined();
+    expect(result.content[0].attrs?.id).toBeDefined();
   });
 
   it("should convert group node with styling properties", () => {
@@ -1309,7 +1309,7 @@ describe("convertElementalToTiptap", () => {
       borderRadius: 8,
       borderColor: "#ff0000",
     });
-    expect(result.content[0].attrs.id).toBeDefined();
+    expect(result.content[0].attrs?.id).toBeDefined();
   });
 
   it("should handle multiple elements", () => {

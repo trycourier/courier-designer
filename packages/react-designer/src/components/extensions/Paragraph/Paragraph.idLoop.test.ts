@@ -2,7 +2,7 @@ import { Editor } from "@tiptap/core";
 import { Document } from "@tiptap/extension-document";
 import { History } from "@tiptap/extension-history";
 import { Text } from "@tiptap/extension-text";
-import { TextSelection } from "prosemirror-state";
+import { TextSelection } from "@tiptap/pm/state";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { Paragraph } from "./Paragraph";
 

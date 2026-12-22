@@ -12,11 +12,12 @@ import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
 import { Color } from "../Color/Color";
 import { Link } from "./Link";
 import { LinkBubble } from "./LinkBubble";
+import type * as TiptapReact from "@tiptap/react";
 
 let editor: Editor;
 
 vi.mock("@tiptap/react", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@tiptap/react")>();
+  const actual = await importOriginal<typeof TiptapReact>();
   return { ...actual, useCurrentEditor: () => ({ editor }) };
 });
 

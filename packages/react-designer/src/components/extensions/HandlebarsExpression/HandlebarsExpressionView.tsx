@@ -1,7 +1,7 @@
 import { cn } from "@/lib";
 import type { NodeViewProps } from "@tiptap/core";
 import { NodeViewWrapper } from "@tiptap/react";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection } from "@tiptap/pm/state";
 import { createPortal } from "react-dom";
 import { VariableAutocomplete } from "@/components/ui/VariableEditor/VariableAutocomplete";
 import React, { useCallback, useEffect, useMemo, useRef, useState } from "react";

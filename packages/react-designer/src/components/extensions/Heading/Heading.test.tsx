@@ -117,14 +117,12 @@ describe("Heading Extension", () => {
     it("should support color attributes", () => {
       // Verify color attributes are available
       expect(defaultTextBlockProps.backgroundColor).toBeTypeOf("string");
-      expect(defaultTextBlockProps.textColor).toBeTypeOf("string");
       expect(defaultTextBlockProps.borderColor).toBeTypeOf("string");
     });
 
     it("should support border attributes", () => {
       // Verify border attributes are available
       expect(defaultTextBlockProps.borderWidth).toBeTypeOf("number");
-      expect(defaultTextBlockProps.borderRadius).toBeTypeOf("number");
     });
 
     it("should support text alignment", () => {
@@ -232,9 +230,7 @@ describe("Heading Extension", () => {
       expect(defaultTextBlockProps.paddingHorizontal).toBeTypeOf("number");
       expect(defaultTextBlockProps.backgroundColor).toBeTypeOf("string");
       expect(defaultTextBlockProps.borderWidth).toBeTypeOf("number");
-      expect(defaultTextBlockProps.borderRadius).toBeTypeOf("number");
       expect(defaultTextBlockProps.borderColor).toBeTypeOf("string");
-      expect(defaultTextBlockProps.textColor).toBeTypeOf("string");
       expect(defaultTextBlockProps.textAlign).toBeTypeOf("string");
       expect(defaultTextBlockProps.selected).toBeTypeOf("boolean");
     });

@@ -4,11 +4,11 @@ import { Provider, createStore } from "jotai";
 import { dropIndexFromBounds, usePragmaticDnd } from "./usePragmaticDnd";
 import {
   isDraggingAtom,
-  templateEditorAtom,
   templateEditorContentAtom,
   blockPresetsAtom,
   blockDefaultsAtom,
 } from "../store";
+import type { VisibleBlockItem } from "../store";
 import { selectedNodeAtom } from "@/components/ui/TextMenu/store";
 import type { Editor } from "@tiptap/react";
 import { monitorForElements } from "@atlaskit/pragmatic-drag-and-drop/element/adapter";
@@ -22,7 +22,7 @@ import {
 
 // Mock pragmatic-drag-and-drop
 vi.mock("@atlaskit/pragmatic-drag-and-drop/element/adapter", () => ({
-  monitorForElements: vi.fn(({ onDragStart, onDrop }) => {
+  monitorForElements: vi.fn(() => {
     // Return cleanup function
     return () => {};
   }),
@@ -52,14 +52,14 @@ const createMockEditor = (): Partial<Editor> => {
     content: {
       size: 0,
     },
-    descendants: vi.fn((callback) => {
+    descendants: vi.fn((_callback) => {
       // Mock implementation
       return true;
     }),
     nodeAt: vi.fn(() => null),
-    resolve: vi.fn((pos) => ({
+    resolve: vi.fn((_pos) => ({
       depth: 0,
-      index: (depth: number) => 0,
+      index: (_depth: number) => 0,
     })),
   };
 
@@ -308,7 +308,7 @@ describe("usePragmaticDnd", () => {
           usePragmaticDnd({
             items: { Sidebar: [], Editor: ["test-id"] },
             setItems,
-            editor: mockEditorWithContent as Editor,
+            editor: mockEditorWithContent as unknown as Editor,
           }),
         {
           wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
@@ -478,7 +478,7 @@ describe("usePragmaticDnd", () => {
           usePragmaticDnd({
             items: { Sidebar: [], Editor: [] },
             setItems: vi.fn(),
-            editor: editorWithCommands as Editor,
+            editor: editorWithCommands as unknown as Editor,
           }),
         {
           wrapper: ({ children }) => <Provider store={store}>{children}</Provider>,
@@ -653,7 +653,7 @@ describe("usePragmaticDnd", () => {
 
     it("should use block defaults from atom", () => {
       store.set(blockDefaultsAtom, {
-        button: { borderRadius: "4px", backgroundColor: "#007bff" },
+        button: { borderRadius: 4, backgroundColor: "#007bff" },
         image: { width: 600, align: "center" },
       });
 
@@ -765,7 +765,7 @@ describe("usePragmaticDnd", () => {
               callback(mockNode as any, 0, null);
               return true;
             }),
-            resolve: vi.fn((pos) => ({
+            resolve: vi.fn((_pos) => ({
               depth: 0,
               index: () => 0,
             })),
@@ -797,7 +797,7 @@ describe("usePragmaticDnd", () => {
           ...mockEditor.state!,
           doc: {
             ...mockEditor.state!.doc,
-            nodeAt: vi.fn((pos) => ({
+            nodeAt: vi.fn((_pos) => ({
               type: { name: "imageBlock" },
               attrs: { id: "new-id-after-rerender" },
             })),
@@ -845,7 +845,7 @@ describe("usePragmaticDnd", () => {
     });
 
     it("should support selection for different node types", () => {
-      const nodeTypes = ["image", "button", "divider", "text", "heading"];
+      const nodeTypes: VisibleBlockItem[] = ["image", "button", "divider", "text", "heading"];
 
       nodeTypes.forEach((nodeType) => {
         const { result } = renderHook(

@@ -5,6 +5,12 @@ import path from "path";
 // Load environment variables from .env file
 dotenv.config({ path: path.resolve(process.cwd(), ".env") });
 
+// Default for providers rendered without an `apiUrl` prop. Published builds get
+// it from the API_URL secret in .github/workflows/publish-npm.yml; this fallback
+// keeps a local `pnpm build` the same instead of baking in "" ("Missing API
+// URL" from every request). Set API_URL (env or .env) to build against another API.
+const DEFAULT_API_URL = "https://api.courier.com/client/q";
+
 // Shared build configuration
 const getSharedConfig = (externalDeps = []) => ({
   entryPoints: ["src/index.ts"],
@@ -27,7 +33,7 @@ const getSharedConfig = (externalDeps = []) => ({
   plugins: getPlugins(),
   define: {
     "process.env.NODE_ENV": '"production"',
-    "process.env.API_URL": JSON.stringify(process.env.API_URL || ""),
+    "process.env.API_URL": JSON.stringify(process.env.API_URL || DEFAULT_API_URL),
     global: "window",
   },
   banner: {

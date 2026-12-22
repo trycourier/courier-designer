@@ -27,7 +27,6 @@ const variableValidation: VariableValidationConfig = {
     `"${name}" must start with profile., data., or context. and include a field name`,
 };
 
-
 /**
  * References resolved by the enclosing block, loaded as stored content.
  *
@@ -40,8 +39,14 @@ const variableValidation: VariableValidationConfig = {
 const BLOCK_SCOPE_CASES: [string, string][] = [
   ["each-array-objects", "{{#each data.items}}{{this.name}} x{{this.qty}}; {{/each}}"],
   ["each-bare-this", "{{#each data.tags}}[{{this}}]{{/each}}"],
-  ["each-index-first-last", "{{#each data.items}}{{@index}}{{this.name}}{{#unless @last}}, {{/unless}}{{/each}}"],
-  ["if-inside-each", '{{#each data.items}}{{#if (condition this.qty ">" 1)}}{{this.name}}{{/if}}{{/each}}'],
+  [
+    "each-index-first-last",
+    "{{#each data.items}}{{@index}}{{this.name}}{{#unless @last}}, {{/unless}}{{/each}}",
+  ],
+  [
+    "if-inside-each",
+    '{{#each data.items}}{{#if (condition this.qty ">" 1)}}{{this.name}}{{/if}}{{/each}}',
+  ],
   ["inc-with-index", "{{#each data.items}}{{inc @index}}. {{this.name}}{{/each}}"],
   ["with-block", "{{#with data.order}}Order {{id}} is {{status}}{{/with}}"],
   ["with-nested", "{{#with data.billing}}{{#with plan}}{{name}} {{seats}}{{/with}}{{/with}}"],

@@ -242,9 +242,9 @@ describe("font_size / line_height round-trip", () => {
       expect(result).toMatchObject({
         elements: [{ type: "string", content: "text" }],
       });
-      expect((result as { elements: Record<string, unknown>[] }).elements[0]).not.toHaveProperty(
-        "font_size"
-      );
+      expect(
+        (result as unknown as { elements: Record<string, unknown>[] }).elements[0]
+      ).not.toHaveProperty("font_size");
     });
   });
 

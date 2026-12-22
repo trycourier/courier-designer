@@ -93,6 +93,7 @@ interface MockEditor {
         size: number;
         forEach: (callback: (node: MockNode, offset: number, index: number) => void) => void;
       };
+      descendants?: (callback: (node: MockNode, pos: number) => boolean | void) => void;
     };
     selection: {
       $from?: {
@@ -108,6 +109,7 @@ interface MockEditor {
         dataset: { id: string };
         getBoundingClientRect: () => { top: number; height: number };
       }>;
+      querySelector?: (selector: string) => unknown;
     };
     dispatch: () => void;
     state: {
@@ -190,7 +192,7 @@ const mockBlockDefaults = {};
 
 // Mock Jotai store
 vi.mock("jotai", async () => {
-  const actual = await vi.importActual("jotai");
+  const actual = await vi.importActual<Record<string, unknown>>("jotai");
   return {
     ...actual,
     useAtom: vi.fn((atom) => {
@@ -858,7 +860,9 @@ describe("Email Component", () => {
     });
 
     it("draws a loaded template's content on the first render (channel switch)", () => {
-      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+      const mockRender = vi.fn((_props: unknown) => (
+        <div data-testid="custom-render">Custom Render</div>
+      ));
 
       render(
         <Email
@@ -874,7 +878,9 @@ describe("Email Component", () => {
     });
 
     it("still waits before drawing default content while the value may be in flight", () => {
-      const mockRender = vi.fn(() => <div data-testid="custom-render">Custom Render</div>);
+      const mockRender = vi.fn((_props: unknown) => (
+        <div data-testid="custom-render">Custom Render</div>
+      ));
 
       render(
         <Email

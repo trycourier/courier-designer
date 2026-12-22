@@ -38,14 +38,16 @@ describe("listSchema - loop field validation", () => {
     (loop) => {
       const result = listSchema.safeParse({ ...baseValid, loop });
       expect(result.success).toBe(true);
-    },
+    }
   );
 
   it("should reject path not starting with a supported root", () => {
     const result = listSchema.safeParse({ ...baseValid, loop: "items" });
     expect(result.success).toBe(false);
     if (!result.success) {
-      expect(result.error.issues[0].message).toBe("Path must start with data, profile, refs, or $.");
+      expect(result.error.issues[0].message).toBe(
+        "Path must start with data, profile, refs, or $."
+      );
     }
   });
 

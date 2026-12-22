@@ -11,10 +11,27 @@ import { NavLink, Outlet } from "react-router-dom";
  */
 export const HARNESS_VARIABLES = {
   data: {
-    user: { firstName: "ada", lastName: "Lovelace", email: "ada@example.com", isAdmin: true, locale: "en-US" },
-    order: { id: "A-1042", status: "shipped", total: 128.5, itemCount: 3, discount: 0,
-      note: "Leave at the front door please", shippedAt: "2026-09-15T00:00:00Z", shippedTs: 1789430400 },
-    items: [ { name: "Keyboard", qty: 1, price: 89.5 }, { name: "Mouse", qty: 2, price: 19.5 } ],
+    user: {
+      firstName: "ada",
+      lastName: "Lovelace",
+      email: "ada@example.com",
+      isAdmin: true,
+      locale: "en-US",
+    },
+    order: {
+      id: "A-1042",
+      status: "shipped",
+      total: 128.5,
+      itemCount: 3,
+      discount: 0,
+      note: "Leave at the front door please",
+      shippedAt: "2026-09-15T00:00:00Z",
+      shippedTs: 1789430400,
+    },
+    items: [
+      { name: "Keyboard", qty: 1, price: 89.5 },
+      { name: "Mouse", qty: 2, price: 19.5 },
+    ],
     tags: ["beta", "vip"],
     emptyList: [],
     profile: { plan: "pro", seats: 12 },

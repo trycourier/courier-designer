@@ -13,7 +13,7 @@ describe("InboxActionComponent alignment", () => {
 
   it.each(["left", "center", "right"] as const)("stays left when the node says %s", (align) => {
     const { container } = render(
-      <InboxActionComponent actionStyle="button" align={align}>
+      <InboxActionComponent label="Track package" actionStyle="button" align={align}>
         Track package
       </InboxActionComponent>
     );
@@ -27,6 +27,7 @@ describe("InboxActionComponent alignment", () => {
   it("stays left in preview mode too, where the link wrapper also carried it", () => {
     const { container } = render(
       <InboxActionComponent
+        label="Track package"
         actionStyle="button"
         align="center"
         link="https://example.com"

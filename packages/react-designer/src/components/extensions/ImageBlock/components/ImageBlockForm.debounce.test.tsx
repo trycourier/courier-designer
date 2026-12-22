@@ -83,7 +83,7 @@ describe("ImageBlockForm debounce behavior", () => {
     const { result, unmount } = renderHook(() => {
       const debounceTimerRef = useRef<NodeJS.Timeout | null>(null);
 
-      const handleSourcePathChange = useCallback((value: string) => {
+      const handleSourcePathChange = useCallback((_value: string) => {
         if (debounceTimerRef.current) {
           clearTimeout(debounceTimerRef.current);
         }

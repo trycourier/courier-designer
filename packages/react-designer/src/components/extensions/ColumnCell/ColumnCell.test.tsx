@@ -123,21 +123,21 @@ describe("ColumnCell Extension", () => {
     });
 
     it("should default width to 50", () => {
-      const nodeType = (editor = createColumnEditor());
+      editor = createColumnEditor();
       const schema = editor.schema.nodes.columnCell;
-      expect(schema.defaultAttrs?.width ?? 50).toBe(50);
+      expect(schema.spec.attrs?.width?.default).toBe(50);
     });
 
     it("should default index to 0", () => {
       editor = createColumnEditor();
       const schema = editor.schema.nodes.columnCell;
-      expect(schema.defaultAttrs?.index ?? 0).toBe(0);
+      expect(schema.spec.attrs?.index?.default).toBe(0);
     });
 
     it("should default isEditorMode to false", () => {
       editor = createColumnEditor();
       const schema = editor.schema.nodes.columnCell;
-      expect(schema.defaultAttrs?.isEditorMode ?? false).toBe(false);
+      expect(schema.spec.attrs?.isEditorMode?.default).toBe(false);
     });
 
     it("should default backgroundColor to transparent", () => {

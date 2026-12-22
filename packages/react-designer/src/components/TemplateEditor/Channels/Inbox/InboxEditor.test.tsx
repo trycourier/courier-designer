@@ -72,7 +72,7 @@ vi.mock("@tiptap/react", () => ({
 }));
 
 vi.mock("jotai", async () => {
-  const actual = await vi.importActual("jotai");
+  const actual = await vi.importActual<Record<string, unknown>>("jotai");
   return {
     ...actual,
     useAtom: vi.fn(),
@@ -114,7 +114,7 @@ vi.mock("./Inbox", () => ({
 }));
 
 vi.mock("../../../ui-kit/Icon", async () => {
-  const actual = await vi.importActual("../../../ui-kit/Icon");
+  const actual = await vi.importActual<Record<string, unknown>>("../../../ui-kit/Icon");
   return {
     ...actual,
     InboxIcon: vi.fn(() => <div data-testid="inbox-icon">InboxIcon</div>),
