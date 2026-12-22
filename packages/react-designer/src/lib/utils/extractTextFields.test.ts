@@ -388,3 +388,29 @@ describe("extractTextFields - nested lists", () => {
     expect(parentString.locales).toBeUndefined();
   });
 });
+
+describe("several blocks for one channel", () => {
+  const content = {
+    version: "2022-01-01",
+    elements: [
+      { type: "channel", channel: "email", elements: [{ type: "text", content: "A" }] },
+      { type: "channel", channel: "email", elements: [{ type: "text", content: "B" }] },
+    ],
+  } as ElementalContent;
+
+  it("lists only the first block's fields", () => {
+    expect(extractTextFields(content).map((f) => f.content)).toEqual(["A"]);
+  });
+
+  it("writes translations to the first block only", () => {
+    const plain = updateLocaleTranslation(content, "email.0.content", "de", "Hallo");
+    const rich = updateLocaleTranslationWithElements(content, "email.0.content", "de", [
+      { type: "string", content: "Hallo" },
+    ]);
+
+    for (const updated of [plain, rich]) {
+      expect((updated.elements[0] as any).elements[0].locales.de).toBeDefined();
+      expect(updated.elements[1]).toBe(content.elements[1]);
+    }
+  });
+});

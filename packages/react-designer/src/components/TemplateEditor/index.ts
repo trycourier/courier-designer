@@ -1,6 +1,7 @@
 import { Email, Inbox, MSTeams, Push, Slack, SMS, Whatsapp } from "./Channels";
 export { BrandFooter } from "@/components/BrandEditor/Editor/BrandFooter";
 export { useChannels, getChannelDefaults } from "./Channels";
+export { useRemovesSeveralBlocks } from "./Channels/ChannelBlocksNotice";
 export { default as EmailEditor } from "./Channels/Email/EmailEditor";
 export * from "./TemplateEditor";
 

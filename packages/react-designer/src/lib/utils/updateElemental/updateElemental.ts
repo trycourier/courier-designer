@@ -1,4 +1,8 @@
-import type { ElementalContent, ElementalNode } from "../../../types/elemental.types";
+import type {
+  ElementalChannelNode,
+  ElementalContent,
+  ElementalNode,
+} from "../../../types/elemental.types";
 
 // New interfaces for updateElemental options
 interface ElementalChannelSpecificProps {
@@ -9,6 +13,16 @@ interface ElementalChannelSpecificProps {
 export interface UpdateElementalOptions {
   elements?: ElementalNode[]; // The content elements (optional for channels like Push that use raw)
   channel?: string | ElementalChannelSpecificProps;
+}
+
+/** Every top-level block for a channel. The editors show and change only the first. */
+export function channelBlocks(
+  content: ElementalContent | null | undefined,
+  channel: string
+): ElementalChannelNode[] {
+  return (content?.elements ?? []).filter(
+    (el): el is ElementalChannelNode => el.type === "channel" && el.channel === channel
+  );
 }
 
 // Utility function to update an ElementalContent document
@@ -53,12 +67,10 @@ export function updateElemental(
         };
 
         let shouldUpdateThisChannel = false;
-        if (targetChannelName) {
-          if (existingChannel.channel === targetChannelName) {
-            shouldUpdateThisChannel = true;
-          }
-        } else if (!channelHandled) {
-          shouldUpdateThisChannel = true;
+        // Only the first block is on the canvas; later ones for the same channel stay as stored.
+        if (!channelHandled) {
+          shouldUpdateThisChannel =
+            !targetChannelName || existingChannel.channel === targetChannelName;
         }
 
         if (shouldUpdateThisChannel) {

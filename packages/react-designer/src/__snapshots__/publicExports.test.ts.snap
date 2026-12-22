@@ -190,6 +190,7 @@ exports[`public API surface > should export a stable set of named symbols from t
   "useMSTeamsFormat",
   "useMSTeamsSidebarHasDetails",
   "useNodeAttributes",
+  "useRemovesSeveralBlocks",
   "useRevealTemplateIssue",
   "useTemplateActions",
   "useTemplateIssues",

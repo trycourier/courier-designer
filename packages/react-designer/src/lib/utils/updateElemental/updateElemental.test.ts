@@ -481,7 +481,7 @@ describe("updateElemental", () => {
       expect(newChannel.elements).not.toEqual([createTextElement("wrong")]); // And elements should not be overridden
     });
 
-    it("should handle multiple channels with same name by updating all matching channels", () => {
+    it("should update only the first of several blocks for the same channel", () => {
       const firstEmailChannel = createChannel("email", [createTextElement("First")]);
       const secondEmailChannel = createChannel("email", [createTextElement("Second")]);
       const doc = createElementalDoc([firstEmailChannel, secondEmailChannel]);
@@ -498,12 +498,8 @@ describe("updateElemental", () => {
         channel: "email",
         elements: [createTextElement("Updated")],
       });
-      // When channel name is specified, ALL matching channels get updated
-      expect(result.elements[1]).toMatchObject({
-        type: "channel",
-        channel: "email",
-        elements: [createTextElement("Updated")],
-      });
+      // The editor never shows the second block, so it must come back as stored.
+      expect(result.elements[1]).toBe(secondEmailChannel);
     });
 
     it("should update only the first channel when no specific channel is targeted", () => {
