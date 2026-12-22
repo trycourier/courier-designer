@@ -1,9 +1,10 @@
 {
   "$schema": "https://turbo.build/schema.json",
-  "globalDependencies": ["**/.env.*local"],
+  "globalDependencies": ["**/.env.*local", "packages/react-designer/.env"],
   "pipeline": {
     "build": {
       "dependsOn": ["^build"],
+      "env": ["API_URL"],
       "outputs": ["dist/**"]
     },
     "lint": {
