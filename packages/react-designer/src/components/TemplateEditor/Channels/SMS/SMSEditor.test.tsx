@@ -20,6 +20,9 @@ const mockEditor = {
   view: {
     dispatch: vi.fn(),
   },
+  getText: vi.fn(() => "Hello"),
+  on: vi.fn(),
+  off: vi.fn(),
 };
 
 vi.mock("@tiptap/react", () => ({
@@ -30,6 +33,7 @@ vi.mock("@tiptap/react", () => ({
     autofocus,
     onUpdate,
     immediatelyRender,
+    editorContainerProps,
     children,
   }: {
     content?: TiptapDoc;
@@ -38,9 +42,11 @@ vi.mock("@tiptap/react", () => ({
     autofocus?: boolean;
     onUpdate?: ({ editor }: { editor: unknown }) => void;
     immediatelyRender?: boolean;
+    editorContainerProps?: { className?: string };
     children?: React.ReactNode;
   }) => (
     <div
+      className={editorContainerProps?.className}
       data-testid="editor-provider"
       data-content={JSON.stringify(content)}
       data-extensions={extensions?.length || 0}
@@ -125,6 +131,14 @@ describe("SMSEditor Component", () => {
 
   afterEach(() => {
     vi.restoreAllMocks();
+  });
+
+  describe("Character count", () => {
+    it("shows the message length below the bubble", () => {
+      render(<SMSEditor {...defaultProps} />);
+      const count = screen.getByText("5 characters");
+      expect(count).toHaveClass("courier-sms-character-count");
+    });
   });
 
   describe("Component Rendering", () => {

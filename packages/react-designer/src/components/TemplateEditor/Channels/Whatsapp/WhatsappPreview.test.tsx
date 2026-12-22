@@ -53,11 +53,47 @@ describe("WhatsappPreview", () => {
     expect(lastProps().header).toEqual({ type: "image", src: "https://x.com/p.png" });
   });
 
+  it("draws the phone at the size the host asks for, the default one otherwise", () => {
+    render(<WhatsappPreview elements={[{ type: "text", content: "Hi" }]} />);
+    expect(lastProps().size).toBe("default");
+
+    render(<WhatsappPreview elements={[{ type: "text", content: "Hi" }]} size="large" />);
+    expect(lastProps().size).toBe("large");
+  });
+
   it("takes the host's colour scheme, as the editor does", () => {
     const { container } = render(
-      <WhatsappPreview elements={[{ type: "text", content: "Hi" }]} colorScheme="dark" />
+      <WhatsappPreview
+        elements={[{ type: "text", content: "Hi" }]}
+        colorScheme="dark"
+        className="host"
+      />
     );
 
-    expect(container.querySelector(".theme-container")).toHaveClass("dark");
+    expect(container.querySelector(".theme-container")).toHaveClass("dark", "host");
+  });
+  it("draws {{…}} as written and keeps a message with an underline run", () => {
+    render(
+      <WhatsappPreview
+        elements={[
+          {
+            type: "text",
+            elements: [
+              { type: "string", content: "Hi {{name}} " },
+              { type: "string", content: "soon", underline: true },
+            ],
+          } as unknown as ElementalNode,
+        ]}
+      />
+    );
+
+    const doc = lastProps().content as { content: Array<{ content?: Array<{ type: string }> }> };
+    expect(blockTexts(doc).join("")).toContain("{{name}}");
+    expect(blockTexts(doc).join("")).toContain("soon");
+    expect(doc.content.flatMap((block) => block.content ?? []).map((n) => n.type)).not.toContain(
+      "variable"
+    );
+    // Underline is off on WhatsApp; an unknown mark would make Tiptap drop the whole document.
+    expect(JSON.stringify(doc)).not.toContain('"underline"');
   });
 });

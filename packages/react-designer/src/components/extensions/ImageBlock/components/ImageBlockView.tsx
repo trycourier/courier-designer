@@ -1,20 +1,25 @@
 import { cn } from "@/lib/utils";
 import type { NodeViewProps } from "@tiptap/react";
 import { useSetAtom } from "jotai";
-import React, { useCallback, useEffect, useRef, useState } from "react";
+import React, { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { templateErrorAtom } from "../../../Providers/store";
 import { useImageUpload } from "../../../Providers/useImageUpload";
+import { Button } from "@/components/ui-kit/Button";
 import { Loader } from "../../../ui/Loader/Loader";
 import { SortableItemWrapper } from "../../../ui/SortableItemWrapper";
 import { setSelectedNodeAtom } from "../../../ui/TextMenu/store";
 import type { ImageBlockProps } from "../ImageBlock.types";
 import { safeGetPos, safeGetNodeAtPos } from "../../../utils";
 import { isBlankImageSrc } from "@/lib/utils/image";
+import { signalUserEdit } from "@/lib/utils/userEdit";
 import { hasHandlebars } from "@/lib/utils/handlebars/segmentText";
 import { useBrandColorResolver } from "@/lib/utils/brandColors";
 
 // Allowed image types (excludes SVG for email compatibility)
 const allowedImageTypes = ["image/png", "image/jpeg", "image/gif", "image/webp"];
+
+// What Courier's image upload stores: PNG, JPEG or GIF, at most 5 MB decoded.
+export const DEFAULT_IMAGE_UPLOAD_HINT = "PNG, JPG or GIF up to 5MB";
 
 export const ImageBlockComponent: React.FC<
   ImageBlockProps & {
@@ -26,6 +31,8 @@ export const ImageBlockComponent: React.FC<
     allowedTypes?: string[];
     /** A drop held files but none of an allowed type. */
     onFileRejected?: () => void;
+    /** The muted types/size line under the empty state's title. */
+    uploadHint?: string;
     width: number;
   }
 > = ({
@@ -39,6 +46,7 @@ export const ImageBlockComponent: React.FC<
   onFileSelect,
   allowedTypes = allowedImageTypes,
   onFileRejected,
+  uploadHint = DEFAULT_IMAGE_UPLOAD_HINT,
 }) => {
   const [isDragging, setIsDragging] = useState(false);
   const [isImageLoading, setIsImageLoading] = useState(true);
@@ -47,9 +55,13 @@ export const ImageBlockComponent: React.FC<
   const imgRef = useRef<HTMLImageElement>(null);
   const resolveColor = useBrandColorResolver();
 
-  useEffect(() => {
+  // A cached image is complete as soon as its src is set, but its load event
+  // lands a frame later: without this check every remount (the preview, a
+  // channel switch) flashed the grey 4:3 loading box over the image.
+  useLayoutEffect(() => {
     if (sourcePath) {
-      setIsImageLoading(true);
+      const img = imgRef.current;
+      setIsImageLoading(!(img?.complete && img.naturalWidth > 0));
       setHasLoadError(false);
     }
   }, [sourcePath]);
@@ -136,12 +148,14 @@ export const ImageBlockComponent: React.FC<
   }, []);
 
   if (isBlankImageSrc(sourcePath)) {
+    // Spans, not divs: the canvas draws hover borders on a node element's child divs.
     return (
       <div
         className={cn(
-          "courier-w-full node-element courier-empty-image courier-h-[160px] courier-bg-gray-100 courier-rounded-md courier-flex courier-flex-row courier-items-center courier-justify-center courier-cursor-pointer courier-transition-colors courier-flex-1 courier-text-center courier-flex-wrap courier-content-center courier-p-4",
-          isDragging && "courier-border-primary courier-bg-gray-50"
+          "courier-w-full node-element courier-empty-image courier-min-h-[160px] courier-aspect-[16/9] courier-bg-secondary courier-text-foreground courier-rounded-xl courier-flex courier-flex-col courier-items-center courier-justify-center courier-gap-1 courier-p-6 courier-text-center courier-transition-colors",
+          isDragging && "courier-empty-image-dragging"
         )}
+        data-dragging={isDragging || undefined}
         onDragOver={handleDragOver}
         onDragEnter={handleDragEnter}
         onDragLeave={handleDragLeave}
@@ -152,15 +166,20 @@ export const ImageBlockComponent: React.FC<
           <Loader className="courier-w-8 courier-h-8" />
         ) : (
           <>
-            <span className="courier-text-sm courier-pointer-events-none courier-inline-block">
-              Drag and drop image, or&#160;
+            <span className="courier-text-sm courier-font-medium courier-pointer-events-none">
+              Drag &amp; drop image here
             </span>
-            <button
-              className="courier-underline courier-font-medium courier-inline-block courier-text-sm"
+            <span className="courier-text-xs courier-text-muted-foreground courier-pointer-events-none">
+              {uploadHint}
+            </span>
+            <Button
+              type="button"
+              variant="outline"
+              className="courier-mt-3"
               onClick={handleBrowseClick}
             >
-              Browse
-            </button>
+              Browse images
+            </Button>
           </>
         )}
         <input
@@ -383,6 +402,8 @@ export const ImageBlockView = (props: NodeViewProps) => {
               imageNaturalWidth: img.naturalWidth,
             })
             .run();
+          // Measuring waits on the image GET, so this write can land long after the drop.
+          signalUserEdit();
         }
       } catch (error) {
         console.error("Error uploading image:", error);

@@ -1,5 +1,5 @@
 import { fireEvent, render, screen } from "@testing-library/react";
-import { describe, expect, it, vi } from "vitest";
+import { afterEach, describe, expect, it, vi } from "vitest";
 import { ImageBlockComponent } from "./ImageBlockView";
 
 vi.mock("@/lib/utils/brandColors", () => ({
@@ -55,7 +55,7 @@ describe("an image whose source cannot load here", () => {
   it("still shows the drop target for a blank source", () => {
     render(<ImageBlockComponent {...props} sourcePath="" />);
     expect(screen.queryByTestId("image-unresolved")).toBeNull();
-    expect(screen.getByText("Browse")).toBeTruthy();
+    expect(screen.getByRole("button", { name: "Browse images" })).toBeTruthy();
   });
 });
 
@@ -73,5 +73,36 @@ describe("the placeholder's width", () => {
   it("is full width when the block is", () => {
     render(<ImageBlockComponent {...props} width={100} sourcePath="{{data.hero}}" />);
     expect(screen.getByTestId("image-unresolved").style.maxWidth).toBe("100%");
+  });
+});
+
+describe("an image the browser already holds", () => {
+  const stubCached = (cached: boolean) => {
+    vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(cached);
+    vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(cached ? 1288 : 0);
+  };
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
+
+  // Opening the preview remounted every image block, and each flashed the grey
+  // loading box for a frame or more before its (cached) load event arrived.
+  it("shows at once, with no loading box", () => {
+    stubCached(true);
+    const { container } = render(
+      <ImageBlockComponent {...props} sourcePath="https://example.com/hero.png" />
+    );
+    expect(container.querySelector(".courier-aspect-\\[4\\/3\\]")).toBeNull();
+    expect(container.querySelector("img")?.className).not.toContain("courier-invisible");
+  });
+
+  it("keeps the loading box while an uncached image loads", () => {
+    stubCached(false);
+    const { container } = render(
+      <ImageBlockComponent {...props} sourcePath="https://example.com/hero.png" />
+    );
+    expect(container.querySelector(".courier-aspect-\\[4\\/3\\]")).not.toBeNull();
+    fireEvent.load(container.querySelector("img") as HTMLImageElement);
+    expect(container.querySelector(".courier-aspect-\\[4\\/3\\]")).toBeNull();
   });
 });

@@ -2,6 +2,7 @@ import { atom } from "jotai";
 import type { ElementalContent } from "@/types/elemental.types";
 import type { VariableValidationConfig } from "@/types/validation.types";
 import type { Editor } from "@tiptap/react";
+import type { ChannelType } from "@/store";
 import { EMAIL_EDITOR_FONT_FAMILY } from "@/lib/constants/email-editor-tiptap-styles";
 
 export const subjectAtom = atom<string | null>(null);
@@ -122,6 +123,13 @@ export const placedCanvasIssuesAtom = atom<{ channel: string; keys: string[] }>(
   channel: "",
   keys: [],
 });
+
+/**
+ * The channels that have a tab, as the tab-drawing `useChannels` resolves them. Null when
+ * none publishes (a host drawing its own tabs without `rendersTabs`); reveal then gates only
+ * on the channels `TemplateEditor` draws.
+ */
+export const enabledChannelsAtom = atom<ChannelType[] | null>(null);
 
 export const templateEditorAtom = atom<Editor | null>(null);
 export const brandEditorAtom = atom<Editor | null>(null);

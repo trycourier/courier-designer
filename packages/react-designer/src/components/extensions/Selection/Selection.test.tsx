@@ -6,7 +6,7 @@ import { Text } from "@tiptap/extension-text";
 import { History } from "@tiptap/extension-history";
 import { Heading } from "@tiptap/extension-heading";
 import { Blockquote } from "@tiptap/extension-blockquote";
-import { Selection } from "./Selection";
+import { Selection, SelectionPlugin } from "./Selection";
 
 describe("Selection Component", () => {
   let editor: Editor;
@@ -165,6 +165,42 @@ describe("Selection Component", () => {
       const result = editor.chain().updateSelectionState(null).run();
 
       expect(result).toBe(true);
+    });
+  });
+
+  describe("Clicking a block", () => {
+    const doc = {
+      type: "doc",
+      content: [
+        { type: "heading", attrs: { level: 1 }, content: [{ type: "text", text: "Header" }] },
+        { type: "paragraph", content: [{ type: "text", text: "Body" }] },
+      ],
+    };
+    const click = (pos: number, shiftKey = false) => {
+      const plugin = SelectionPlugin.get(editor.state)!;
+      const target = editor.view.dom.querySelector("h1")!;
+      return plugin.props.handleClick!.call(plugin, editor.view, pos, {
+        target,
+        shiftKey,
+      } as unknown as MouseEvent);
+    };
+
+    it("puts the caret where the click landed, not where a reload left it", () => {
+      editor.commands.setContent(doc);
+      editor.commands.setTextSelection(editor.state.doc.content.size - 1);
+
+      expect(click(3)).toBe(true);
+      expect(editor.state.selection.from).toBe(3);
+      expect(editor.state.selection.empty).toBe(true);
+    });
+
+    it("leaves a Shift-click to extend the selection", () => {
+      editor.commands.setContent(doc);
+      const end = editor.state.doc.content.size - 1;
+      editor.commands.setTextSelection(end);
+
+      click(3, true);
+      expect(editor.state.selection.from).toBe(end);
     });
   });
 

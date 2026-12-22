@@ -33,6 +33,7 @@ const PostSkeleton = () => (
   </div>
 );
 
+/** A Teams channel post (an earlier post, app avatar, name and time) around a message body. */
 export const MSTeamsFrame = ({ children, className, format = "text" }: MSTeamsFrameProps) => {
   return (
     <div

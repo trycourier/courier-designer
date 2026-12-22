@@ -12,47 +12,56 @@ import { useAtomValue, useSetAtom } from "jotai";
 import { CircleX, TriangleAlert } from "lucide-react";
 import { useCallback, useEffect, useLayoutEffect, useRef, useState } from "react";
 import { placedCanvasIssuesAtom, templateEditorAtom, templateEditorContentAtom } from "../store";
+import { useIssueReveal, useRevealTemplateIssue } from "./issueReveal";
+import { selectedNodeAtom } from "@/components/ui/TextMenu/store";
+import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 
 /**
- * One severity palette, read by the pill and by the tooltip's labels, so the
- * two cannot drift. Fixed values rather than theme tokens: the canvas is always
- * light whatever the surrounding app is set to, and these are the colours the
- * chips already use.
+ * Severity lives in the icon's theme colour; the pill and tooltip themselves
+ * are neutral surfaces, so they read the same on a light or dark canvas.
  */
 const SEVERITY = {
-  blocking: {
-    label: "Error",
-    tooltipLabel: "Compile error:",
-    text: "#991b1b",
-    background: "#fef2f2",
-    backgroundHover: "#fee2e2",
-    border: "#fecaca",
-    icon: "#dc2626",
-    tooltipText: "#dc2626",
-  },
-  warning: {
-    label: "Warning",
-    tooltipLabel: "Warning:",
-    text: "#92400e",
-    background: "#fffbeb",
-    backgroundHover: "#fef3c7",
-    border: "#fde68a",
-    icon: "#d97706",
-    tooltipText: "#b45309",
-  },
+  blocking: { label: "Error", Icon: CircleX, tone: "courier-text-destructive" },
+  warning: { label: "Warning", Icon: TriangleAlert, tone: "courier-text-warning" },
 } as const satisfies Record<TemplateIssueSeverity, unknown>;
+
+const PILL_CLASSES = cn(
+  "courier-inline-flex courier-items-center courier-gap-1.5 courier-h-6 courier-px-2",
+  "courier-rounded-md courier-border courier-border-border courier-bg-popover courier-shadow-sm",
+  "courier-text-xs courier-leading-4 courier-font-medium courier-text-popover-foreground",
+  "courier-max-w-full courier-pointer-events-auto hover:courier-bg-secondary",
+  "focus-visible:courier-outline-none focus-visible:courier-ring-2 focus-visible:courier-ring-ring"
+);
+
+const PillContent = ({
+  issues,
+  severity,
+}: {
+  issues: TemplateIssue[];
+  severity: TemplateIssueSeverity;
+}) => {
+  const { Icon, tone } = SEVERITY[severity];
+  const { label, message } = pillSummary(issues);
+  return (
+    <>
+      <Icon size={12} className={cn("courier-shrink-0", tone)} />
+      <span className="courier-shrink-0">{label}</span>
+      {message && (
+        <span className="courier-truncate courier-font-normal courier-text-muted-foreground">
+          {message}
+        </span>
+      )}
+    </>
+  );
+};
 
 /** Space between the email body and the pill, and the widest a pill may get. */
 const GUTTER_GAP = 12;
 const PILL_MAX_WIDTH = 200;
 /** The pill's own height, which is what it is centred by. */
-const PILL_HEIGHT = 20;
+const PILL_HEIGHT = 24;
 /** Beyond this many issues the tooltip scrolls rather than growing. */
 const TOOLTIP_SCROLL_AFTER = 6;
-/** Where a block lands under the top of its box when a pill sends you to it. */
-const GO_TO_BLOCK_INSET = 8;
-/** How long the block stays outlined afterwards. */
-const GO_TO_BLOCK_HOLD_MS = 1200;
 
 /**
  * What the pill says.
@@ -167,39 +176,110 @@ export function scrollParentOf(element: HTMLElement | null): HTMLElement | null 
 /** Nothing narrower than this is worth a pill; below it, we go inside. */
 const PILL_MIN_WIDTH = 96;
 
+/** A selected block's actions panel sits this far past the block's right edge (`right-[-44px]`), plus a gap. */
+const ACTIONS_CLEARANCE = 52;
+
+/**
+ * Room a canvas without a side margin (Slack) keeps clear right of its blocks,
+ * for the actions panel and the pill. Published as `--courier-issue-lane` on the
+ * gutter edge while the gutter is on; a channel opts in by padding with it.
+ */
+export const ISSUE_LANE_WIDTH = 220;
+
 /**
  * Where a pill goes, given the room beside the canvas.
  *
  * The email canvas has a wide margin to its right and the pills sit in it. The
  * phone mock-ups — SMS, Push, In-app — are centred in a wide pane and have the
- * same room. A canvas that fills its pane does not, and rather than draw pills
- * a few pixels wide the gutter moves INSIDE, right-aligned over the block: the
- * layout still does not shift, and the pill is still beside the line it is
- * about.
+ * same room. A canvas that fills its pane does not, so the gutter moves INSIDE,
+ * right-aligned (`alignEnd`). When the blocks end short of the frame
+ * (`contentRight`, see `ISSUE_LANE_WIDTH`), the pill keeps to that lane, clear
+ * of the selection frame and its actions panel; otherwise it goes over the block.
  */
 export function gutterPlacement({
   wrapperLeft,
   wrapperWidth,
   bodyRight,
+  contentRight,
 }: {
   wrapperLeft: number;
   wrapperWidth: number;
   bodyRight: number;
-}): { left: number; maxWidth: number; inside: boolean } {
-  const outsideLeft = bodyRight - wrapperLeft + GUTTER_GAP;
+  /** Where the blocks end, when that is short of `bodyRight`. */
+  contentRight?: number;
+}): { left: number; maxWidth: number; inside: boolean; alignEnd: boolean; overBlock: boolean } {
+  // Past the body, and past a selected block's actions panel where it pokes out of a
+  // thin body padding (email with a 20px frame).
+  const clearOf =
+    contentRight === undefined
+      ? bodyRight
+      : Math.max(bodyRight, contentRight + ACTIONS_CLEARANCE - GUTTER_GAP);
+  const outsideLeft = clearOf - wrapperLeft + GUTTER_GAP;
   const room = wrapperWidth - outsideLeft - GUTTER_GAP;
   if (room >= PILL_MIN_WIDTH) {
     // `room` already leaves a gap at the far edge, so a pill can never reach
     // whatever sits beyond the canvas — a sidebar, most often.
-    return { left: outsideLeft, maxWidth: Math.min(PILL_MAX_WIDTH, room), inside: false };
+    return {
+      left: outsideLeft,
+      maxWidth: Math.min(PILL_MAX_WIDTH, room),
+      inside: false,
+      alignEnd: false,
+      overBlock: false,
+    };
   }
 
+  const laneRight = bodyRight - wrapperLeft - GUTTER_GAP;
+  if (contentRight !== undefined) {
+    const lane = laneRight - (contentRight - wrapperLeft + ACTIONS_CLEARANCE);
+    if (lane >= PILL_MIN_WIDTH) {
+      const width = Math.min(PILL_MAX_WIDTH, lane);
+      return {
+        left: laneRight - width,
+        maxWidth: width,
+        inside: true,
+        alignEnd: true,
+        overBlock: false,
+      };
+    }
+  }
+
+  // End at the blocks' edge so a pill beside a selected neighbour stays off its actions panel.
+  const overRight =
+    contentRight === undefined ? laneRight : Math.min(laneRight, contentRight - wrapperLeft);
   const width = Math.min(PILL_MAX_WIDTH, Math.max(PILL_MIN_WIDTH, wrapperWidth - GUTTER_GAP * 2));
   return {
-    left: Math.max(GUTTER_GAP, bodyRight - wrapperLeft - width - GUTTER_GAP),
+    left: Math.max(GUTTER_GAP, overRight - width),
     maxWidth: width,
     inside: true,
+    alignEnd: true,
+    overBlock: true,
   };
+}
+
+/** The top-level block holding `node` (itself or a descendant), by its `id`; -1 if none. */
+export function topLevelIndexOf(
+  editor: { state: { doc: ProseMirrorNode } } | null | undefined,
+  node: ProseMirrorNode | null
+): number {
+  const id = node?.attrs?.id;
+  if (!editor || !id) return -1;
+  let index = -1;
+  editor.state.doc.forEach((child, _offset, i) => {
+    if (index !== -1) return;
+    if (child.attrs.id === id) index = i;
+    else
+      child.descendants((inner) => {
+        if (inner.attrs.id === id) index = i;
+        return index === -1;
+      });
+  });
+  return index;
+}
+
+/** Where the editor's blocks end: its box less its right padding. */
+export function contentRightOf(editorDom: HTMLElement): number {
+  const paddingRight = Number.parseFloat(getComputedStyle(editorDom).paddingRight) || 0;
+  return editorDom.getBoundingClientRect().right - paddingRight;
 }
 
 /**
@@ -266,10 +346,13 @@ const IssueList = ({
   entries,
   onGo,
   onHover,
+  located = true,
 }: {
   entries: LocatedIssue[];
-  /** Absent in the per-block list, where every entry is that one block. */
+  /** Takes the author to the entry's input; absent where the pill itself does. */
   onGo?: (entry: LocatedIssue) => void;
+  /** Off in the per-block list, where every entry is that one block. */
+  located?: boolean;
   onHover?: (entry: LocatedIssue | null) => void;
 }) => {
   const scrolls = entries.length > TOOLTIP_SCROLL_AFTER;
@@ -290,22 +373,24 @@ const IssueList = ({
         )}
       >
         {entries.map(({ issue, blockIndex }, index) => {
+          const { Icon, label: severityLabel, tone } = SEVERITY[issue.severity];
           const body = (
             <>
-              <span
-                className={cn(
-                  "courier-text-xs courier-font-semibold",
-                  issue.severity === "blocking"
-                    ? "courier-issue-label-error"
-                    : "courier-issue-label-warning"
+              <span className="courier-flex courier-items-center courier-gap-1.5 courier-text-xs courier-font-medium">
+                <Icon size={12} className={cn("courier-shrink-0", tone)} />
+                {severityLabel}
+                {onGo && located && (
+                  <span className="courier-font-normal courier-text-muted-foreground">
+                    · {issueLocation(issue, blockIndex)}
+                  </span>
                 )}
-              >
-                {onGo ? `${issueLocation(issue, blockIndex)} · ` : ""}
-                {SEVERITY[issue.severity].tooltipLabel}
               </span>
-              <span className="courier-text-xs">{issue.message}</span>
+              {/* Indented past the icon, so the text lines up under the label. */}
+              <span className="courier-pl-[18px] courier-text-xs courier-font-normal courier-text-muted-foreground">
+                {issue.message}
+              </span>
               {issue.raw && (
-                <span className="courier-text-[11px] courier-font-mono courier-break-all courier-opacity-70">
+                <span className="courier-pl-[18px] courier-text-[11px] courier-font-mono courier-font-normal courier-break-all courier-text-muted-foreground">
                   {issue.raw}
                 </span>
               )}
@@ -320,7 +405,7 @@ const IssueList = ({
               onMouseEnter={() => onHover?.({ issue, blockIndex })}
               onMouseLeave={() => onHover?.(null)}
               onClick={() => onGo({ issue, blockIndex })}
-              className="courier-flex courier-flex-col courier-gap-0.5 courier-text-left hover:courier-opacity-80"
+              className="courier-flex courier-flex-col courier-gap-0.5 courier--mx-1.5 courier-px-1.5 courier-py-1 courier-rounded-md courier-text-left hover:courier-bg-secondary"
             >
               {body}
             </button>
@@ -359,17 +444,12 @@ const EdgeCount = ({
   <div
     data-testid={`canvas-issue-edge-${direction}`}
     className={cn(
-      "courier-absolute courier-inline-flex courier-items-center courier-gap-1 courier-h-5",
-      "courier-px-1.5 courier-rounded-full courier-border courier-text-[11px]",
-      "courier-leading-4 courier-font-medium courier-pointer-events-none"
+      "courier-absolute courier-inline-flex courier-items-center courier-gap-1 courier-h-6 courier-px-2",
+      "courier-rounded-md courier-border courier-border-border courier-bg-popover courier-shadow-sm",
+      "courier-text-xs courier-leading-4 courier-font-medium courier-text-muted-foreground",
+      "courier-pointer-events-none"
     )}
-    style={{
-      top,
-      left,
-      color: SEVERITY.blocking.text,
-      backgroundColor: SEVERITY.blocking.background,
-      borderColor: SEVERITY.blocking.border,
-    }}
+    style={{ top, left }}
   >
     {direction === "above" ? "↑" : "↓"} {count} {count === 1 ? "issue" : "issues"}
   </div>
@@ -402,9 +482,6 @@ const SummaryPill = ({
   const severity: TemplateIssueSeverity = issues.some((issue) => issue.severity === "blocking")
     ? "blocking"
     : "warning";
-  const palette = SEVERITY[severity];
-  const Icon = severity === "blocking" ? CircleX : TriangleAlert;
-  const { label, message } = pillSummary(issues);
   const firstError = entries.find((entry) => entry.issue.severity === "blocking") ?? entries[0];
 
   return (
@@ -431,29 +508,9 @@ const SummaryPill = ({
           data-severity={severity}
           aria-label={pillAriaLabel(issues)}
           onClick={() => onGo(firstError)}
-          className={cn(
-            "courier-inline-flex courier-items-center courier-gap-1 courier-h-5 courier-px-1.5",
-            "courier-rounded-full courier-border courier-text-[11px] courier-leading-4",
-            "courier-font-medium courier-max-w-full courier-pointer-events-auto",
-            "focus-visible:courier-outline-none focus-visible:courier-ring-2",
-            "focus-visible:courier-ring-offset-1"
-          )}
-          style={
-            {
-              color: palette.text,
-              backgroundColor: palette.background,
-              borderColor: palette.border,
-              "--tw-ring-color": palette.icon,
-            } as React.CSSProperties
-          }
+          className={PILL_CLASSES}
         >
-          <Icon size={12} color={palette.icon} className="courier-shrink-0" />
-          <span className="courier-shrink-0">{label}</span>
-          {message && (
-            <span className="courier-truncate courier-font-normal courier-opacity-80">
-              {message}
-            </span>
-          )}
+          <PillContent issues={issues} severity={severity} />
         </button>
       </Tooltip>
     </div>
@@ -509,6 +566,9 @@ export const CanvasIssueGutter = ({
   const [notes, setNotes] = useState<PlacedNote[]>([]);
   const [height, setHeight] = useState<number | undefined>(undefined);
   const [maxWidth, setMaxWidth] = useState<number>(PILL_MAX_WIDTH);
+  const [alignEnd, setAlignEnd] = useState(false);
+  const [overBlock, setOverBlock] = useState(false);
+  const selectedNode = useAtomValue(selectedNodeAtom);
   const setPlaced = useSetAtom(placedCanvasIssuesAtom);
   const [windowRect, setWindowRect] = useState<{ top: number; bottom: number } | undefined>(
     undefined
@@ -523,7 +583,14 @@ export const CanvasIssueGutter = ({
       return;
     }
 
-    setHeight(gutterHeight(wrapper.offsetParent as HTMLElement | null));
+    // Measured without the overlay: it is sized to the scroll height, so it would
+    // otherwise keep that height after the content shrinks, and the canvas
+    // scrolls through empty space.
+    const host = wrapper.offsetParent as HTMLElement | null;
+    const display = wrapper.style.display;
+    wrapper.style.display = "none";
+    setHeight(gutterHeight(host));
+    wrapper.style.display = display;
 
     const blocks = canvasIssuesByBlock(
       issues,
@@ -543,9 +610,13 @@ export const CanvasIssueGutter = ({
       wrapperLeft: wrapperBox.left,
       wrapperWidth: wrapperBox.width,
       bodyRight: bodyBox.right,
+      // Summary mode (SMS, Push) has no actions panel to keep clear of.
+      contentRight: mode === "blocks" ? contentRightOf(body) : undefined,
     });
     const left = placement.left;
     setMaxWidth(placement.maxWidth);
+    setAlignEnd(placement.alignEnd);
+    setOverBlock(placement.overBlock);
 
     const placed = blocks.flatMap((block) => {
       // The document's top-level nodes are the blocks, in order.
@@ -599,7 +670,10 @@ export const CanvasIssueGutter = ({
     // One pill for the whole box, level with its first line and OUTSIDE the
     // scroller, so it stays put as the box scrolls.
     if (mode === "summary" && placed.length) {
-      const first = body.children[0] as HTMLElement | undefined;
+      // The first block drawn: WhatsApp hides its header line when the header is an image.
+      const first = Array.from(body.children).find(
+        (child) => getComputedStyle(child).display !== "none"
+      ) as HTMLElement | undefined;
       const lineHeight = first ? Number.parseFloat(getComputedStyle(first).lineHeight) : NaN;
       const firstLine = Number.isFinite(lineHeight) && lineHeight > 0 ? lineHeight : PILL_HEIGHT;
       // Where the first block sits with the box scrolled to the top. Adding
@@ -642,6 +716,16 @@ export const CanvasIssueGutter = ({
     };
   }, [editor, enabled, place]);
 
+  // Only while pills can show: preview, history and hosts without the gutter keep the full width.
+  useLayoutEffect(() => {
+    if (!enabled || !editor || editor.isDestroyed || mode !== "blocks") return;
+    const edge = bodyEdgeElement(editor.view.dom as HTMLElement);
+    edge.style.setProperty("--courier-issue-lane", `${ISSUE_LANE_WIDTH}px`);
+    return () => {
+      edge.style.removeProperty("--courier-issue-lane");
+    };
+  }, [editor, enabled, mode]);
+
   /** Mark the block itself while its pill has the pointer or the focus. */
   const markBlock = useCallback(
     (blockIndex: number, severity: TemplateIssueSeverity | null) => {
@@ -655,38 +739,21 @@ export const CanvasIssueGutter = ({
     [editor]
   );
 
-  /** Enter, or a click, takes the caret to the block the pill is about. */
-  const goToBlock = useCallback(
-    (blockIndex: number, severity: TemplateIssueSeverity = "blocking") => {
-      if (!editor) return;
-      let position = 1;
-      for (let index = 0; index < blockIndex; index++) {
-        position += editor.state.doc.child(index).nodeSize;
-      }
-      editor.chain().focus().setTextSelection(position).scrollIntoView().run();
-
-      // Put the block just below the top of its own box rather than wherever
-      // `scrollIntoView` leaves it, and hold the outline long enough to be seen
-      // after the eye has travelled from the pill.
-      const block = (editor.view.dom as HTMLElement).children[blockIndex] as
-        | HTMLElement
-        | undefined;
-      if (!block) return;
-      const scroller = scrollParentOf(block);
-      if (scroller) {
-        const offset = block.getBoundingClientRect().top - scroller.getBoundingClientRect().top;
-        scroller.scrollTop += offset - GO_TO_BLOCK_INSET;
-      }
-      markBlock(blockIndex, severity);
-      window.setTimeout(() => markBlock(blockIndex, null), GO_TO_BLOCK_HOLD_MS);
-    },
-    [editor, markBlock]
-  );
+  // A click goes to the exact input the issue is fixed in (`issueTarget`).
+  useIssueReveal(channel, enabled);
+  const reveal = useRevealTemplateIssue();
 
   const edgeLeft = notes[0]?.left ?? GUTTER_GAP;
-  const visible = windowRect
-    ? notes.filter((note) => note.blockBottom > windowRect.top && note.blockTop < windowRect.bottom)
-    : notes;
+  // A pill drawn over its block would sit on the selection frame and actions panel, so
+  // it steps aside while that block is selected (the header still lists the issue).
+  const selectedIndex = overBlock ? topLevelIndexOf(editor, selectedNode) : -1;
+  const visible = (
+    windowRect
+      ? notes.filter(
+          (note) => note.blockBottom > windowRect.top && note.blockTop < windowRect.bottom
+        )
+      : notes
+  ).filter((note) => note.blockIndex !== selectedIndex);
 
   const edges: EdgeCounts | undefined = windowRect
     ? {
@@ -715,7 +782,7 @@ export const CanvasIssueGutter = ({
           left={summary.left}
           maxWidth={maxWidth}
           entries={orderedForList(notes)}
-          onGo={(entry) => goToBlock(entry.blockIndex, entry.issue.severity)}
+          onGo={(entry) => reveal(entry.issue)}
           onHover={(entry) => {
             if (entry) markBlock(entry.blockIndex, entry.issue.severity);
             else notes.forEach((note) => markBlock(note.blockIndex, null));
@@ -729,9 +796,6 @@ export const CanvasIssueGutter = ({
         <EdgeCount count={edges.below} direction="below" top={edges.belowTop} left={edgeLeft} />
       ) : null}
       {(mode === "summary" ? [] : visible).map((note) => {
-        const palette = SEVERITY[note.severity];
-        const Icon = note.severity === "blocking" ? CircleX : TriangleAlert;
-        const { label, message } = pillSummary(note.issues);
         return (
           // The pill is placed by THIS div, not by the one the tooltip wraps.
           // `Tooltip` anchors Tippy to a span it puts around its child, and a
@@ -740,13 +804,26 @@ export const CanvasIssueGutter = ({
           <div
             key={note.blockIndex}
             data-testid="canvas-issue-anchor"
-            className="courier-absolute courier-pointer-events-none"
-            style={{ top: note.top, left: note.left, maxWidth }}
+            className={cn(
+              "courier-absolute courier-pointer-events-none",
+              // Inside the canvas the pill hugs the right edge of its lane. Not flex: that
+              // would size Tooltip's span to the pill's content and let a long one overflow
+              // left over the block; inline, the pill's `max-w-full` is the lane's width.
+              alignEnd && "courier-text-right"
+            )}
+            style={{
+              top: note.top,
+              left: note.left,
+              maxWidth,
+              width: alignEnd ? maxWidth : undefined,
+            }}
           >
             <Tooltip
               title={
                 <IssueList
                   entries={note.issues.map((issue) => ({ issue, blockIndex: note.blockIndex }))}
+                  onGo={note.issues.length > 1 ? (entry) => reveal(entry.issue) : undefined}
+                  located={false}
                 />
               }
               tippyOptions={{
@@ -755,11 +832,17 @@ export const CanvasIssueGutter = ({
                 placement: "bottom-end",
                 popperOptions: {
                   modifiers: [
-                    { name: "flip", options: { fallbackPlacements: ["top-end", "left-start"] } },
+                    {
+                      name: "flip",
+                      options: {
+                        fallbackPlacements: alignEnd ? ["top-end"] : ["top-end", "left-start"],
+                      },
+                    },
                   ],
                 },
                 offset: [0, 6],
-                maxWidth: 320,
+                // In a lane, no wider than the lane, so it never covers the block's actions panel.
+                maxWidth: alignEnd ? maxWidth : 320,
                 // So a snippet can be selected and copied.
                 interactive: true,
               }}
@@ -769,40 +852,14 @@ export const CanvasIssueGutter = ({
                 data-testid="canvas-issue-note"
                 data-severity={note.severity}
                 aria-label={pillAriaLabel(note.issues)}
-                onMouseEnter={(event) => {
-                  event.currentTarget.style.backgroundColor = palette.backgroundHover;
-                  markBlock(note.blockIndex, note.severity);
-                }}
-                onMouseLeave={(event) => {
-                  event.currentTarget.style.backgroundColor = palette.background;
-                  markBlock(note.blockIndex, null);
-                }}
+                onMouseEnter={() => markBlock(note.blockIndex, note.severity)}
+                onMouseLeave={() => markBlock(note.blockIndex, null)}
                 onFocus={() => markBlock(note.blockIndex, note.severity)}
                 onBlur={() => markBlock(note.blockIndex, null)}
-                onClick={() => goToBlock(note.blockIndex)}
-                className={cn(
-                  "courier-inline-flex courier-items-center courier-gap-1 courier-h-5 courier-px-1.5",
-                  "courier-rounded-full courier-border courier-text-[11px] courier-leading-4",
-                  "courier-font-medium courier-max-w-full courier-pointer-events-auto",
-                  "focus-visible:courier-outline-none focus-visible:courier-ring-2",
-                  "focus-visible:courier-ring-offset-1"
-                )}
-                style={
-                  {
-                    color: palette.text,
-                    backgroundColor: palette.background,
-                    borderColor: palette.border,
-                    "--tw-ring-color": palette.icon,
-                  } as React.CSSProperties
-                }
+                onClick={() => reveal(note.issues[0])}
+                className={PILL_CLASSES}
               >
-                <Icon size={12} color={palette.icon} className="courier-shrink-0" />
-                <span className="courier-shrink-0">{label}</span>
-                {message && (
-                  <span className="courier-truncate courier-font-normal courier-opacity-80">
-                    {message}
-                  </span>
-                )}
+                <PillContent issues={note.issues} severity={note.severity} />
               </button>
             </Tooltip>
           </div>

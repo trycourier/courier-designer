@@ -1,6 +1,6 @@
 import { Button, Divider, Label, Tabs, TabsList, TabsTrigger } from "@/components/ui-kit";
 import { FormHeader } from "@/components/ui/FormHeader";
-import { VariableInput, VariableTextarea } from "@/components/ui/VariableEditor";
+import { VariableInput } from "@/components/ui/VariableEditor";
 import {
   pendingAutoSaveAtom,
   templateEditorAtom,
@@ -20,6 +20,7 @@ import {
   setWhatsappActions,
   setWhatsappHeader,
 } from "./whatsappContent";
+import { ISSUE_FIELD } from "@/lib/utils/handlebars/issueTarget";
 
 const Note = ({ label, children }: { label: string; children: React.ReactNode }) => (
   <div className="courier-flex courier-flex-col courier-gap-1">
@@ -68,22 +69,27 @@ const WhatsappButtonForm = ({ index }: { index: number }) => {
       <form data-sidebar-form key={index}>
         <h4 className="courier-text-sm courier-font-medium courier-mb-3">Label</h4>
         {/* Literal: Meta refuses a variable in a label, or keeps it as braces */}
-        <VariableInput
-          literal
-          className="courier-min-h-[44px] !courier-items-start !courier-bg-secondary !courier-text-secondary-foreground !courier-p-1.5 courier-text-base md:courier-text-sm"
-          value={action.content}
-          placeholder="Enter button text"
-          onChange={(value) => update({ content: value })}
-        />
+        <div data-issue-field={ISSUE_FIELD.label}>
+          <VariableInput
+            literal
+            className="courier-min-h-[44px] !courier-items-start !courier-bg-secondary !courier-text-secondary-foreground !courier-p-1.5 courier-text-base md:courier-text-sm"
+            value={action.content}
+            placeholder="Enter button text"
+            onChange={(value) => update({ content: value })}
+          />
+        </div>
         <Hint>Up to 25 characters, no variables.</Hint>
         <Divider className="courier-mt-6 courier-mb-4" />
         <h4 className="courier-text-sm courier-font-medium courier-mb-3">Link</h4>
-        <VariableTextarea
-          value={action.href}
-          placeholder="https://example.com"
-          onChange={(value) => update({ href: value })}
-          showToolbar
-        />
+        <div data-issue-field={ISSUE_FIELD.href}>
+          <VariableInput
+            field
+            value={action.href}
+            placeholder="https://example.com"
+            onChange={(value) => update({ href: value })}
+            showToolbar
+          />
+        </div>
         <Hint>One variable, only at the end.</Hint>
       </form>
     </div>

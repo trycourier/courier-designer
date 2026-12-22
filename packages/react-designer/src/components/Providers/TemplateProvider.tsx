@@ -21,6 +21,11 @@ import {
   variableValidationAtom,
 } from "../TemplateEditor/store";
 import type { VariableValidationConfig } from "@/types/validation.types";
+import {
+  BlockConditionsRendererContext,
+  type RenderBlockConditions,
+} from "../ui/Conditions/BlockConditionsSlot";
+import { LoadingRendererContext, type RenderLoading } from "../ui/MainLayout/LoadingRenderer";
 
 // Use Jotai's useStore to access the current store instance (for multi-instance support)
 // Annotated so the emitted declaration names jotai's public store type instead
@@ -85,6 +90,17 @@ type TemplateProviderProps = BasicProviderProps & {
    * @default true
    */
   renderToaster?: boolean;
+  /**
+   * Renders the body of each block's "Conditional rendering" section in place
+   * of the built-in condition editor, for hosts with their own condition
+   * builder. It reads and writes the block's `if` as is.
+   */
+  renderBlockConditions?: RenderBlockConditions;
+  /**
+   * Renders the editor's loading overlay in place of its spinner, e.g. a
+   * skeleton of the host's layout. The overlay keeps its position and lifetime.
+   */
+  renderLoading?: RenderLoading;
 };
 
 // Internal component that uses atoms
@@ -103,6 +119,8 @@ const TemplateProviderContext: React.FC<TemplateProviderProps> = ({
   emailFormattingEnabled = false,
   previewPanelEnabled = true,
   renderToaster = true,
+  renderBlockConditions,
+  renderLoading,
 }) => {
   const [, setApiUrl] = useAtom(apiUrlAtom);
   const [, setToken] = useAtom(tokenAtom);
@@ -200,7 +218,11 @@ const TemplateProviderContext: React.FC<TemplateProviderProps> = ({
 
   return (
     <UploadImageContext.Provider value={uploadImage || null}>
-      {children}
+      <BlockConditionsRendererContext.Provider value={renderBlockConditions ?? null}>
+        <LoadingRendererContext.Provider value={renderLoading ?? null}>
+          {children}
+        </LoadingRendererContext.Provider>
+      </BlockConditionsRendererContext.Provider>
     </UploadImageContext.Provider>
   );
 };

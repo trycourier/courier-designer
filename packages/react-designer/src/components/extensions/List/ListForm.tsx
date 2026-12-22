@@ -4,17 +4,14 @@ import {
   FormControl,
   FormField,
   FormItem,
-  FormLabel,
   FormMessage,
   Input,
-  Switch,
   Tabs,
   TabsList,
   TabsTrigger,
   Textarea,
 } from "@/components/ui-kit";
 import { PaddingHorizontalIcon, PaddingVerticalIcon } from "@/components/ui-kit/Icon";
-import { ExternalLink } from "lucide-react";
 import { zodResolver } from "@hookform/resolvers/zod";
 import type { Node as ProseMirrorNode } from "@tiptap/pm/model";
 import type { Editor } from "@tiptap/react";
@@ -23,6 +20,7 @@ import { useCallback, useEffect, useRef, useState } from "react";
 import { useForm } from "react-hook-form";
 import type { z } from "zod";
 import { useNodeAttributes } from "../../hooks";
+import { SettingsRow, SettingsSectionTitle } from "../../ui/SettingsRow";
 import { FormHeader } from "../../ui/FormHeader";
 import { emailFormattingEnabledAtom } from "../../TemplateEditor/store";
 import { defaultListProps } from "./List";
@@ -31,6 +29,7 @@ import { ConditionsSection } from "../../ui/Conditions";
 import { TypographyFields } from "../shared/TypographyFields";
 import { useInheritedTypography } from "../../TemplateEditor/hooks/useInheritedTypography";
 import type { ElementalIfCondition } from "@/types/conditions.types";
+import { ISSUE_FIELD } from "@/lib/utils/handlebars/issueTarget";
 
 interface ListFormProps {
   element?: ProseMirrorNode;
@@ -110,12 +109,12 @@ export const ListForm = ({
           updateNodeAttributes(form.getValues());
         }}
       >
-        <h4 className="courier-text-sm courier-font-medium courier-mb-3">Type</h4>
+        <SettingsSectionTitle>Type</SettingsSectionTitle>
         <FormField
           control={form.control}
           name="listType"
           render={({ field }) => (
-            <FormItem className={minimalMode ? "" : "courier-mb-4"}>
+            <FormItem className="courier-mb-4">
               <FormControl>
                 <div
                   onPointerDown={(e) => e.stopPropagation()}
@@ -164,13 +163,13 @@ export const ListForm = ({
               </>
             )}
             <Divider className="courier-mb-4" />
-            <h4 className="courier-text-sm courier-font-medium courier-mb-3">Padding</h4>
-            <div className="courier-flex courier-flex-row courier-gap-3 courier-mb-4">
+            <SettingsSectionTitle>Padding</SettingsSectionTitle>
+            <SettingsRow label="Padding" className="courier-mb-2">
               <FormField
                 control={form.control}
                 name="paddingHorizontal"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="courier-flex-1 courier-min-w-0">
                     <FormControl>
                       <Input
                         startAdornment={<PaddingHorizontalIcon />}
@@ -187,7 +186,7 @@ export const ListForm = ({
                 control={form.control}
                 name="paddingVertical"
                 render={({ field }) => (
-                  <FormItem>
+                  <FormItem className="courier-flex-1 courier-min-w-0">
                     <FormControl>
                       <Input
                         startAdornment={<PaddingVerticalIcon />}
@@ -200,85 +199,101 @@ export const ListForm = ({
                   </FormItem>
                 )}
               />
-            </div>
+            </SettingsRow>
             <div data-courier-feature="list-loops">
-              <Divider className="courier-mb-4" />
-              <div className="courier-pb-4">
+              <Divider className="courier-mt-4 courier-mb-4" />
+              <SettingsSectionTitle className="courier-mb-1">Loops</SettingsSectionTitle>
+              <p className="courier-text-xs courier-text-muted-foreground courier-mb-4 courier-leading-relaxed">
+                Use <span className="courier-text-foreground">{"$.item"}</span> to reference each
+                item in the loop (e.g. {"$.item.name"}).{" "}
+                <a
+                  href="https://www.courier.com/docs/platform/content/elemental/control-flow#loop"
+                  target="_blank"
+                  rel="noopener noreferrer"
+                  className="courier-block courier-mt-1 courier-text-muted-foreground hover:courier-text-foreground courier-underline courier-underline-offset-2"
+                >
+                  Learn more
+                </a>
+              </p>
+              <SettingsRow label="Enabled" className="courier-mb-2">
                 <FormField
                   control={form.control}
                   name="loop"
                   render={({ field }) => (
-                    <FormItem className="courier-flex courier-flex-row courier-items-center courier-justify-between">
-                      <FormLabel className="!courier-m-0 !courier-text-foreground">
-                        Loop on
-                      </FormLabel>
+                    <FormItem className="courier-flex-1 courier-min-w-0">
                       <FormControl>
-                        <Switch
-                          checked={loopEnabled}
-                          onCheckedChange={(checked) => {
-                            setLoopEnabled(!!checked);
-                            if (!checked) {
-                              field.onChange("");
+                        <div
+                          onPointerDown={(e) => e.stopPropagation()}
+                          onClick={(e) => e.stopPropagation()}
+                        >
+                          <Tabs
+                            value={loopEnabled ? "yes" : "no"}
+                            onValueChange={(value) => {
+                              const enabled = value === "yes";
+                              setLoopEnabled(enabled);
+                              // "No" clears the stored path; "Yes" stores nothing until one is typed.
+                              if (!enabled) {
+                                field.onChange("");
+                                form.clearErrors("loop");
+                                updateNodeAttributes({
+                                  ...form.getValues(),
+                                  loop: "",
+                                });
+                              }
+                            }}
+                          >
+                            <TabsList className="courier-w-full" aria-label="Loop enabled">
+                              <TabsTrigger value="yes" className="courier-flex-1">
+                                Yes
+                              </TabsTrigger>
+                              <TabsTrigger value="no" className="courier-flex-1">
+                                No
+                              </TabsTrigger>
+                            </TabsList>
+                          </Tabs>
+                        </div>
+                      </FormControl>
+                    </FormItem>
+                  )}
+                />
+              </SettingsRow>
+              {loopEnabled && (
+                <SettingsRow label="Data path" className="courier-mb-4">
+                  <FormField
+                    control={form.control}
+                    name="loop"
+                    render={({ field }) => (
+                      <FormItem
+                        className="courier-flex-1 courier-min-w-0"
+                        data-issue-field={ISSUE_FIELD.loop}
+                      >
+                        <FormControl>
+                          <Textarea
+                            aria-label="Data path"
+                            placeholder="data.items"
+                            autoResize
+                            value={field.value || ""}
+                            onChange={(e) => {
+                              const value = e.target.value;
+                              field.onChange(value);
+                              form.clearErrors("loop");
+                              triggerLoopValidation();
                               updateNodeAttributes({
                                 ...form.getValues(),
-                                loop: "",
+                                loop: value,
                               });
-                            }
-                          }}
-                          className="!courier-m-0"
-                        />
-                      </FormControl>
-                    </FormItem>
-                  )}
-                />
-              </div>
-              {loopEnabled && (
-                <FormField
-                  control={form.control}
-                  name="loop"
-                  render={({ field }) => (
-                    <FormItem className="courier-mb-4">
-                      <FormLabel className="!courier-text-foreground">Data path</FormLabel>
-                      <FormControl>
-                        <Textarea
-                          placeholder="data.items"
-                          autoResize
-                          value={field.value || ""}
-                          onChange={(e) => {
-                            const value = e.target.value;
-                            field.onChange(value);
-                            form.clearErrors("loop");
-                            triggerLoopValidation();
-                            updateNodeAttributes({
-                              ...form.getValues(),
-                              loop: value,
-                            });
-                          }}
-                        />
-                      </FormControl>
-                      {form.formState.errors.loop ? (
-                        <p className="courier-text-[0.8rem] courier-font-medium courier-text-[#DC2626]">
-                          {String(form.formState.errors.loop.message)}
-                        </p>
-                      ) : null}
-                    </FormItem>
-                  )}
-                />
-              )}
-              {loopEnabled && (
-                <p className="courier-text-xs courier-text-muted-foreground courier-mb-3 courier-leading-relaxed">
-                  Use <span className="courier-text-foreground">{"$.item"}</span> to reference each
-                  item in the loop (e.g. {"$.item.name"}).
-                  <a
-                    href="https://www.courier.com/docs/platform/content/elemental/control-flow#loop"
-                    target="_blank"
-                    rel="noopener noreferrer"
-                    className="courier-inline-flex courier-items-center courier-gap-0.5 courier-text-muted-foreground hover:courier-text-foreground courier-underline courier-underline-offset-2"
-                  >
-                    Learn more about loops
-                    <ExternalLink className="courier-h-3 courier-w-3" />
-                  </a>
-                </p>
+                            }}
+                          />
+                        </FormControl>
+                        {form.formState.errors.loop ? (
+                          <p className="courier-text-[0.8rem] courier-font-medium courier-text-[#DC2626]">
+                            {String(form.formState.errors.loop.message)}
+                          </p>
+                        ) : null}
+                      </FormItem>
+                    )}
+                  />
+                </SettingsRow>
               )}
             </div>
           </>

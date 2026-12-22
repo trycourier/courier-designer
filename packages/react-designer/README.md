@@ -219,8 +219,8 @@ function App() {
         secondaryForeground: "#171717",
         accent: "#E5F3FF",
         accentForeground: "#1D4ED8",
-        destructive: "#292929",
-        destructiveForeground: "#FF3363",
+        destructive: "#FF3363",
+        destructiveForeground: "#ffffff",
         ring: "#80849D",
         radius: "6px",
       }}
@@ -228,6 +228,8 @@ function App() {
   );
 }
 ```
+
+Primary buttons (such as **Publish changes**) draw `foreground` on `background`. If those two colours are too close to read (contrast below 3:1, for example a white `background` with `colorScheme="dark"`), they fall back to white on blue. The check reads hex, `rgb()`, `hsl()` and named colours. Values it can't read (`oklch()`, `lab()`, `color-mix()`, `var(...)`) skip the fallback, so keep that pair readable yourself when you use them.
 
 ### Disabling Auto-save
 

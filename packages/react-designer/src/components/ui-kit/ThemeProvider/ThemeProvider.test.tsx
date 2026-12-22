@@ -247,3 +247,30 @@ describe("useTheme", () => {
     expect(result.current).toEqual({ ...lightTheme, ...overrides });
   });
 });
+
+describe("primary button colours", () => {
+  const varsFor = (theme: Theme, colorScheme?: "light" | "dark") => {
+    const { container } = render(
+      <ThemeProvider theme={theme} colorScheme={colorScheme}>
+        <span>x</span>
+      </ThemeProvider>
+    );
+    return readCssVars(container.firstElementChild as HTMLElement);
+  };
+
+  // The docs' dark example: a white background under the dark scheme's near-white text.
+  it("falls back to blue when the host's foreground and background can't be told apart", () => {
+    const vars = varsFor({ background: "#ffffff", primary: "#0f62fe" }, "dark");
+    expect(vars["--courier-button-primary"]).toBe("#3b82f6");
+    expect(vars["--courier-button-primary-foreground"]).toBe("#ffffff");
+  });
+
+  // The Brand Editor docs' light example: the header is drawn in `primary`, so the button
+  // must not take it.
+  it("keeps foreground on background for a readable pair, whatever primary is", () => {
+    expect(varsFor({ background: "#ffffff", primary: "#0f62fe" }, "light")).not.toHaveProperty(
+      "--courier-button-primary"
+    );
+    expect(varsFor({ primary: "#F5F5F5" })).not.toHaveProperty("--courier-button-primary");
+  });
+});

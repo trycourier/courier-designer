@@ -73,6 +73,8 @@ const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
       tooltip,
       tooltipShortcut,
       onMouseDown,
+      onClick,
+      disabled,
       "aria-label": ariaLabel,
       ...rest
     },
@@ -98,6 +100,10 @@ const ToolbarButton = forwardRef<HTMLButtonElement, ToolbarButtonProps>(
         buttonSize={buttonSize}
         ref={ref}
         onMouseDown={handleMouseDown}
+        // Not native `disabled`: a disabled button ignores the mousedown above, so a click
+        // on it blurs the editor, which closes the toolbar and strands its tooltip.
+        aria-disabled={disabled || undefined}
+        onClick={disabled ? undefined : onClick}
         // An icon button's only name is its tooltip, which screen readers never see.
         aria-label={ariaLabel ?? tooltip}
         {...rest}

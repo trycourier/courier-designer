@@ -1,6 +1,7 @@
 import { describe, it, expect, vi, beforeEach, afterEach, type Mock } from "vitest";
 import { render, screen, fireEvent, waitFor } from "@testing-library/react";
 import EmailEditor from "./EmailEditor";
+import { LayoutCoveredContext } from "@/components/ui/MainLayout/LoadingRenderer";
 import type { ElementalContent } from "@/types";
 
 // Mock all external dependencies - these must be declared before vi.mock calls
@@ -204,6 +205,7 @@ vi.mock("@tiptap/pm/state", () => ({
 
 // Mock conversion utilities
 vi.mock("@/lib", () => ({
+  isSameContent: (a: unknown, b: unknown) => JSON.stringify(a) === JSON.stringify(b),
   convertTiptapToElemental: vi.fn(),
   convertElementalToTiptap: vi.fn(),
   updateElemental: vi.fn(),
@@ -405,14 +407,99 @@ describe("EmailEditor", () => {
         (globalThis as { __mockEditorProviderProps?: Record<string, unknown> })
           .__mockEditorProviderProps;
 
-      it("takes focus on mount by default", () => {
+      const onCreate = () =>
+        (providerProps()?.onCreate as (p: { editor: unknown }) => void)({
+          editor: mockEditorInstance,
+        });
+
+      // Tiptap's autofocus scrolls the canvas to the selection, hiding the gap
+      // under the subject bar; the editor focuses itself without scrolling.
+      it("takes focus on mount by default, without scrolling the canvas", () => {
         render(<EmailEditor />);
-        expect(providerProps()).toMatchObject({ editable: true, autofocus: true });
+        expect(providerProps()).toMatchObject({ editable: true, autofocus: false });
+        mockEditorInstance.commands.focus.mockClear();
+        onCreate();
+        expect(mockEditorInstance.commands.focus).toHaveBeenCalledWith("start", {
+          scrollIntoView: false,
+        });
       });
 
       it("does not take focus on mount when autofocus is false", () => {
         render(<EmailEditor autofocus={false} />);
         expect(providerProps()).toMatchObject({ editable: true, autofocus: false });
+        mockEditorInstance.commands.focus.mockClear();
+        onCreate();
+        expect(mockEditorInstance.commands.focus).not.toHaveBeenCalled();
+      });
+
+      // The load-time caret used to select the first block, flashing its
+      // sidebar and text toolbar until a timer cleared it.
+      it("does not select a block for the autofocus caret, but does for a later one", () => {
+        render(<EmailEditor />);
+        const onSelectionUpdate = providerProps()?.onSelectionUpdate as (p: {
+          editor: unknown;
+        }) => void;
+        const paragraph = { type: { name: "paragraph" }, attrs: {} };
+        const editorAtParagraph = {
+          ...mockEditorInstance,
+          state: {
+            selection: {
+              $anchor: { depth: 1, node: () => paragraph },
+              $head: { marks: () => [] },
+            },
+          },
+        };
+        mockEditorInstance.commands.focus.mockImplementationOnce(() =>
+          onSelectionUpdate({ editor: editorAtParagraph })
+        );
+        mockSetSelectedNode.mockClear();
+        onCreate();
+        expect(mockSetSelectedNode).not.toHaveBeenCalledWith(paragraph);
+
+        onSelectionUpdate({ editor: editorAtParagraph });
+        expect(mockSetSelectedNode).toHaveBeenCalledWith(paragraph);
+      });
+
+      // Behind the loading cover the editor is inert and a focus is dropped.
+      it("waits for the loading cover to lift before taking focus", () => {
+        const { rerender } = render(
+          <LayoutCoveredContext.Provider value={true}>
+            <EmailEditor />
+          </LayoutCoveredContext.Provider>
+        );
+        mockEditorInstance.commands.focus.mockClear();
+        onCreate();
+        expect(mockEditorInstance.commands.focus).not.toHaveBeenCalled();
+
+        rerender(
+          <LayoutCoveredContext.Provider value={false}>
+            <EmailEditor />
+          </LayoutCoveredContext.Provider>
+        );
+        expect(mockEditorInstance.commands.focus).toHaveBeenCalledTimes(1);
+        expect(mockEditorInstance.commands.focus).toHaveBeenCalledWith("start", {
+          scrollIntoView: false,
+        });
+      });
+
+      it("leaves a focus the user gave elsewhere during the cover alone", () => {
+        const { rerender } = render(
+          <LayoutCoveredContext.Provider value={true}>
+            <EmailEditor />
+            <input data-testid="elsewhere" />
+          </LayoutCoveredContext.Provider>
+        );
+        mockEditorInstance.commands.focus.mockClear();
+        onCreate();
+        screen.getByTestId("elsewhere").focus();
+
+        rerender(
+          <LayoutCoveredContext.Provider value={false}>
+            <EmailEditor />
+            <input data-testid="elsewhere" />
+          </LayoutCoveredContext.Provider>
+        );
+        expect(mockEditorInstance.commands.focus).not.toHaveBeenCalled();
       });
 
       it("never takes focus when read-only, even with autofocus on", () => {

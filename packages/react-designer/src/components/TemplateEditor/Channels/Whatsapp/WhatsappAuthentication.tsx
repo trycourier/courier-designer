@@ -1,7 +1,8 @@
 import { Input, Label, Switch } from "@/components/ui-kit";
 import { Copy } from "lucide-react";
-import { useEffect, useState } from "react";
-import { IPhoneFrame } from "../../IPhoneFrame";
+import { useEffect, useRef, useState } from "react";
+import type { IPhoneFrameSize } from "../../IPhoneFrame";
+import { WhatsappMessageTime, WhatsappPhone } from "./WhatsappPhone";
 import { VariableChipIcon } from "@/components/ui/VariableEditor/shared";
 
 /** An authentication template's settings, as the host stores them. Unset fields are WhatsApp's defaults. */
@@ -30,12 +31,16 @@ const LIFETIME = { min: 30, max: 900, initial: 600 };
 export const WhatsappAuthenticationMessage = ({
   settings = {},
   codeVariable = "data.code",
-}: Pick<WhatsappAuthenticationProps, "settings" | "codeVariable">) => {
+  size = "default",
+}: Pick<WhatsappAuthenticationProps, "settings" | "codeVariable"> & {
+  /** `large` is the design-size phone with WhatsApp's chat around the message. */
+  size?: IPhoneFrameSize;
+}) => {
   const security = settings.securityRecommendation ?? true;
   const expiry = settings.codeExpirationMinutes;
 
   return (
-    <IPhoneFrame screenClassName="courier-whatsapp-screen">
+    <WhatsappPhone size={size}>
       <div className="courier-whatsapp-message" data-testid="whatsapp-authentication-message">
         <div className="courier-whatsapp-editor courier-whatsapp-authentication-bubble">
           <p className="courier-m-0">
@@ -54,6 +59,7 @@ export const WhatsappAuthenticationMessage = ({
               Expires in {expiry} {expiry === 1 ? "minute" : "minutes"}.
             </p>
           )}
+          {size === "large" && <WhatsappMessageTime />}
         </div>
         <div className="courier-whatsapp-buttons">
           <div className="courier-whatsapp-button">
@@ -62,11 +68,11 @@ export const WhatsappAuthenticationMessage = ({
           </div>
         </div>
       </div>
-    </IPhoneFrame>
+    </WhatsappPhone>
   );
 };
 
-/** A number field that reports only whole numbers within its range; anything else stays local, flagged. */
+/** A number field that saves a whole number in range a second after typing stops, or on blur or unmount; anything else stays local, flagged. */
 const BoundedNumber = ({
   value,
   min,
@@ -85,11 +91,33 @@ const BoundedNumber = ({
   label: string;
 }) => {
   const [text, setText] = useState(String(value));
+  // A ref, so a parent re-render (a new inline onValid) doesn't restart the timer.
+  const onValidRef = useRef(onValid);
+  onValidRef.current = onValid;
+  const timer = useRef<ReturnType<typeof setTimeout>>();
+  const pending = useRef<number>();
 
   useEffect(() => setText(String(value)), [value]);
 
   const parsed = Number(text);
   const valid = /^\d+$/.test(text) && parsed >= min && parsed <= max;
+
+  const saveNow = () => {
+    clearTimeout(timer.current);
+    const next = pending.current;
+    pending.current = undefined;
+    if (next !== undefined) onValidRef.current(next);
+  };
+
+  useEffect(() => {
+    pending.current = valid && parsed !== value ? parsed : undefined;
+    if (pending.current === undefined) return;
+    timer.current = setTimeout(saveNow, 1000);
+    return () => clearTimeout(timer.current);
+  }, [value, valid, parsed]);
+
+  // React fires no blur when a focused input is removed, so save what's pending on unmount.
+  useEffect(() => () => saveNow(), []);
 
   return (
     <div className="courier-flex courier-flex-col courier-gap-1">
@@ -101,13 +129,8 @@ const BoundedNumber = ({
         value={text}
         disabled={disabled}
         endAdornment={<span className="courier-text-xs courier-text-muted-foreground">{unit}</span>}
-        onChange={(event) => {
-          const next = event.target.value;
-          setText(next);
-          if (/^\d+$/.test(next) && Number(next) >= min && Number(next) <= max) {
-            onValid(Number(next));
-          }
-        }}
+        onChange={(event) => setText(event.target.value)}
+        onBlur={saveNow}
       />
       {!valid && (
         <p className="courier-m-0 courier-text-xs courier-text-destructive">

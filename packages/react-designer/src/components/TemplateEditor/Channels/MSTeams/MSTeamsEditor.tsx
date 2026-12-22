@@ -13,10 +13,11 @@ import { dropTargetForElements } from "@atlaskit/pragmatic-drag-and-drop/element
 import {
   currentSourceId,
   draggedBlockLabel,
+  getLastTrailingTarget,
   setLastTrailingTarget,
 } from "@/components/extensions/DropRules";
 import { useRef, useEffect, useCallback, useState } from "react";
-import { useMSTeamsFormat } from "./msteamsFormat";
+import { useMSTeamsFormat, type MSTeamsFormat } from "./msteamsFormat";
 import { type VariableViewMode } from "../../store";
 import { VariableViewModeSync } from "../../VariableViewModeSync";
 import { setVariableViewMode } from "@/components/extensions/Variable";
@@ -27,6 +28,8 @@ import { getFormUpdating } from "../../store";
 export interface MSTeamsEditorProps extends MSTeamsRenderProps {
   readOnly?: boolean;
   variableViewMode?: VariableViewMode;
+  /** Draws this format instead of the template's, for a preview with no template. */
+  format?: MSTeamsFormat;
 }
 
 export const MSTeamsEditor = ({
@@ -38,11 +41,13 @@ export const MSTeamsEditor = ({
   readOnly = false,
   variableViewMode = "show-variables",
   textMenuConfig,
+  format: formatOverride,
 }: MSTeamsEditorProps) => {
   const editorContainerRef = useRef<HTMLDivElement>(null);
   const isInitialMountRef = useRef(true);
   const editorRef = useRef<Editor | null>(null);
-  const { format } = useMSTeamsFormat();
+  const { format: templateFormat } = useMSTeamsFormat();
+  const format = formatOverride ?? templateFormat;
   // Set while a button is dragged over the message outside the button row: it will end the row.
   const [trailingDrop, setTrailingDrop] = useState<string | null>(null);
   const setSelectedNode = useSetAtom(setSelectedNodeAtom);
@@ -171,7 +176,7 @@ export const MSTeamsEditor = ({
       const name = draggedBlockLabel(editor, source.data);
       const resolved = overMenu
         ? null
-        : resolveTeamsButtonDrop(editor, { x: clientX, y: clientY }, id);
+        : resolveTeamsButtonDrop(editor, { x: clientX, y: clientY }, id, getLastTrailingTarget());
       setLastTrailingTarget(
         resolved ? { ...resolved, dragType: dragType ?? null, label: name } : null
       );

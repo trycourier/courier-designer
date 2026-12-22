@@ -65,7 +65,17 @@ export type HandlebarsIssueCode =
    * Not handlebars: a push title longer than phones show. iOS and Android draw
    * the collapsed title on one line and cut off the rest; the send delivers it whole.
    */
-  | "push-long-title";
+  | "push-long-title"
+  /**
+   * Not handlebars: a push whose written title and body alone pass 4 KB. APNs
+   * rejects a push that big and the message goes undeliverable.
+   */
+  | "push-too-large"
+  /**
+   * Not handlebars: an email text run whose colour has too little contrast
+   * against what is behind it. Display only; the send delivers it as written.
+   */
+  | "low-contrast-text";
 
 export interface HandlebarsIssue {
   code: HandlebarsIssueCode;

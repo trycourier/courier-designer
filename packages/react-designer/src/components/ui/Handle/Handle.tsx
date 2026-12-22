@@ -19,7 +19,7 @@ export const Handle = forwardRef<HTMLButtonElement, React.HTMLAttributes<HTMLBut
           // overlapped block content; it now sits clear of it either way (the
           // email gutter, or the row's `courier-pl-10` elsewhere), but the stacking
           // fix is independent of that and stays. Still below the panel's z-50.
-          "courier-flex-shrink-0 courier-p-1 courier-w-7 courier-h-7 courier-rounded-md courier-border courier-border-border courier-flex courier-items-center courier-justify-center courier-shadow-sm courier-bg-background hover:courier-bg-card courier-cursor-grab courier-select-none courier-z-30 courier-touch-none",
+          "courier-flex-shrink-0 courier-p-0 courier-w-4 courier-h-8 courier-rounded-xl courier-border courier-border-border courier-flex courier-items-center courier-justify-center courier-shadow-sm courier-bg-background hover:courier-bg-secondary courier-cursor-grab courier-select-none courier-z-30 courier-touch-none",
           props.className
         )}
         style={
@@ -32,7 +32,7 @@ export const Handle = forwardRef<HTMLButtonElement, React.HTMLAttributes<HTMLBut
       >
         <GripVertical
           strokeWidth={1}
-          className="courier-w-5 courier-stroke-neutral-400 courier-fill-neutral-400 courier-pointer-events-none"
+          className="courier-w-3 courier-h-3 courier-shrink-0 courier-stroke-muted-foreground courier-fill-muted-foreground courier-pointer-events-none"
         />
       </button>
     );

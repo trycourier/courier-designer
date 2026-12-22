@@ -5,7 +5,12 @@ import type { ElementalChannelNode, ElementalNode } from "@/types/elemental.type
 import { useAtom, useAtomValue, useSetAtom } from "jotai";
 import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { isTemplateLoadingAtom, type MessageRouting } from "../../Providers/store";
-import { templateEditorContentAtom, pendingAutoSaveAtom, templateEditorAtom } from "../store";
+import {
+  enabledChannelsAtom,
+  templateEditorContentAtom,
+  pendingAutoSaveAtom,
+  templateEditorAtom,
+} from "../store";
 import type { TemplateEditorProps } from "../TemplateEditor";
 import { defaultEmailContent } from "./Email";
 import { defaultInboxContent } from "./Inbox";
@@ -53,10 +58,13 @@ const resolveChannels = (routing?: MessageRouting, channelsProp?: ChannelType[])
 export const useChannels = ({
   channels = ["email"],
   routing,
+  rendersTabs = false,
 }: {
   /** @deprecated Use routing.channels instead. Will be removed in a future version. */
   channels?: ChannelType[];
   routing?: TemplateEditorProps["routing"];
+  /** Set on the one instance that draws the channel tabs; revealing an issue only switches to those. */
+  rendersTabs?: boolean;
 }): {
   enabledChannels: Channel[];
   disabledChannels: Channel[];
@@ -74,6 +82,13 @@ export const useChannels = ({
   const setSelectedNode = useSetAtom(selectedNodeAtom);
   const setTemplateEditor = useSetAtom(templateEditorAtom);
   const isTemplateLoading = useAtomValue(isTemplateLoadingAtom);
+  const publishEnabledChannels = useSetAtom(enabledChannelsAtom);
+
+  // An issue's reveal may only switch to a channel with a tab.
+  useEffect(() => {
+    if (!rendersTabs) return;
+    publishEnabledChannels(enabledChannels.map((c) => c.value));
+  }, [enabledChannels, publishEnabledChannels, rendersTabs]);
 
   // Wrap setChannel to clear cross-channel state synchronously on channel switch,
   // preventing stale sidebar forms from the previous channel.

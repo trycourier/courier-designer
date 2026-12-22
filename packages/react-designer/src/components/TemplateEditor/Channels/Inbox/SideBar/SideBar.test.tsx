@@ -96,8 +96,8 @@ vi.mock("@/components/TemplateEditor/store", () => ({
   getFormUpdating: vi.fn(() => false),
 }));
 
-vi.mock("@/components/ui/VariableEditor", () => ({
-  VariableTextarea: ({
+vi.mock("@/components/ui/VariableEditor", () => {
+  const Field = ({
     value,
     onChange,
     placeholder,
@@ -108,8 +108,9 @@ vi.mock("@/components/ui/VariableEditor", () => ({
     showToolbar?: boolean;
   }) => (
     <input value={value} onChange={(e) => onChange(e.target.value)} placeholder={placeholder} />
-  ),
-}));
+  );
+  return { VariableTextarea: Field, VariableInput: Field };
+});
 
 const mockUpdateButtonLabelAndContent = vi.fn((..._args: unknown[]) => true);
 

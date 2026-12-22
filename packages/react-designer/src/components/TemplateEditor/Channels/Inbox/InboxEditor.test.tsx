@@ -118,6 +118,7 @@ vi.mock("../../../ui-kit/Icon", async () => {
   return {
     ...actual,
     InboxIcon: vi.fn(() => <div data-testid="inbox-icon">InboxIcon</div>),
+    InboxTrayIcon: vi.fn(() => <div data-testid="inbox-tray-icon">InboxTrayIcon</div>),
     HamburgerMenuIcon: vi.fn(() => <div data-testid="hamburger-menu-icon">HamburgerMenuIcon</div>),
     ExpandIcon: vi.fn(() => <div data-testid="expand-icon">ExpandIcon</div>),
     MoreMenuIcon: vi.fn(() => <div data-testid="more-menu-icon">MoreMenuIcon</div>),
@@ -204,7 +205,7 @@ describe("InboxEditor Component", () => {
         "courier-border",
         "courier-w-[360px]",
         "courier-h-[500px]",
-        "courier-rounded-3xl",
+        "courier-rounded-[40px]",
         "courier-bg-background"
       );
 
@@ -217,7 +218,7 @@ describe("InboxEditor Component", () => {
 
       // Check inbox icon and title
       expect(screen.getByTestId("inbox-icon")).toBeInTheDocument();
-      expect(screen.getByText("In-app")).toBeInTheDocument();
+      expect(screen.getByText("In-App")).toBeInTheDocument();
 
       // Check menu icons
       // The preview header carries the overflow menu alone. The filter and expand controls the
@@ -363,7 +364,7 @@ describe("InboxEditor Component", () => {
       expect(mainContainer).toHaveClass(
         "courier-py-2",
         "courier-border",
-        "courier-rounded-3xl",
+        "courier-rounded-[40px]",
         "courier-bg-background"
       );
     });
@@ -373,7 +374,7 @@ describe("InboxEditor Component", () => {
 
       // Verify that all UI elements are rendered
       expect(screen.getByTestId("inbox-icon")).toBeInTheDocument();
-      expect(screen.getByText("In-app")).toBeInTheDocument();
+      expect(screen.getByText("In-App")).toBeInTheDocument();
       // The preview header carries the overflow menu alone. The filter and expand controls the
       // real Inbox header offers do nothing here, and a control that cannot be operated reads as
       // broken rather than as a preview.
@@ -391,7 +392,7 @@ describe("InboxEditor Component", () => {
       const headerContainer = mainContainer.children[0] as HTMLElement;
       expect(headerContainer).toHaveClass(
         "courier-my-3",
-        "courier-mx-4",
+        "courier-mx-5",
         "courier-flex",
         "courier-items-center",
         "courier-gap-2",
@@ -571,6 +572,101 @@ describe("InboxEditor Component", () => {
       expect(screen.getByTestId("inbox-editor-content")).toBeInTheDocument();
       expect(screen.getByTestId("bubble-text-menu")).toBeInTheDocument();
       expect(screen.queryByTestId("readonly-editor-content")).not.toBeInTheDocument();
+    });
+  });
+
+  describe("Large size", () => {
+    it("draws the 400px Inbox panel with its own header", () => {
+      const { container } = render(<InboxEditor {...defaultProps} size="large" />);
+
+      const panel = container.querySelector(".courier-inbox-panel");
+      expect(panel).toHaveClass("courier-w-[400px]", "courier-rounded-[8px]");
+      expect(panel).not.toHaveClass("courier-h-[1282px]");
+      // Titled as the host titles the real Inbox's feed.
+      expect(screen.getByText("In-App")).toBeInTheDocument();
+      expect(screen.queryByText("Inbox")).not.toBeInTheDocument();
+      expect(screen.getByText("1")).toHaveClass("courier-inbox-panel-badge");
+      // The live Inbox's tray icon, not the browser-window one.
+      expect(screen.getByTestId("inbox-tray-icon")).toBeInTheDocument();
+    });
+
+    it("keeps only the overflow menu in its header", () => {
+      render(<InboxEditor {...defaultProps} size="large" />);
+
+      expect(screen.queryByTestId("expand-icon")).not.toBeInTheDocument();
+      expect(screen.getByTestId("more-menu-icon")).toBeInTheDocument();
+    });
+
+    it("stays editable inline", () => {
+      render(<InboxEditor {...defaultProps} size="large" />);
+
+      expect(screen.getByTestId("inbox-editor-content")).toBeInTheDocument();
+      expect(screen.getByTestId("bubble-text-menu")).toBeInTheDocument();
+    });
+  });
+
+  describe("Host preview", () => {
+    beforeEach(() => {
+      (convertTiptapToElemental as Mock).mockReturnValue([
+        { type: "text", content: "Order shipped\n", text_style: "h2" },
+        { type: "text", content: "It arrives **Friday**." },
+        { type: "action", content: "Track", href: "https://example.com/track" },
+      ]);
+    });
+
+    it("hands the read-only message to renderPreview in place of the canvas", () => {
+      const renderPreview = vi.fn(() => <div data-testid="host-inbox" />);
+      render(<InboxEditor {...defaultProps} readOnly renderPreview={renderPreview} />);
+
+      expect(renderPreview).toHaveBeenCalledWith({
+        title: "Order shipped",
+        body: "It arrives **Friday**.",
+        actions: [{ content: "Track", href: "https://example.com/track" }],
+      });
+      expect(screen.getByTestId("host-inbox")).toBeInTheDocument();
+      expect(screen.queryByTestId("editor-provider")).not.toBeInTheDocument();
+      expect(screen.queryByText("In-App")).not.toBeInTheDocument();
+    });
+
+    it("draws no frame of its own around the host's Inbox", () => {
+      const renderPreview = vi.fn(() => <div data-testid="host-inbox" />);
+      const { container } = render(
+        <InboxEditor {...defaultProps} size="large" readOnly renderPreview={renderPreview} />
+      );
+
+      const host = container.firstChild as HTMLElement;
+      expect(host).toHaveClass("courier-inbox-host", "courier-w-full", "courier-justify-center");
+      expect(host).toHaveAttribute("data-issue-gutter-edge");
+      expect(container.querySelector(".courier-inbox-panel")).toBeNull();
+      expect(host.firstChild).toBe(screen.getByTestId("host-inbox"));
+    });
+
+    it("passes each action's style so the Inbox draws the look the author picked", () => {
+      (convertTiptapToElemental as Mock).mockReturnValue([
+        { type: "text", content: "Invoice ready\n", text_style: "h2" },
+        { type: "text", content: "Due Friday." },
+        { type: "action", content: "Pay", href: "https://example.com/pay", style: "button" },
+        { type: "action", content: "Later", href: "", style: "secondary" },
+      ]);
+      const renderPreview = vi.fn(() => <div />);
+      render(<InboxEditor {...defaultProps} readOnly renderPreview={renderPreview} />);
+
+      expect(renderPreview).toHaveBeenCalledWith(
+        expect.objectContaining({
+          actions: [
+            { content: "Pay", href: "https://example.com/pay", style: "button" },
+            { content: "Later", href: "", style: "secondary" },
+          ],
+        })
+      );
+    });
+
+    it("keeps the editable canvas while editing", () => {
+      const renderPreview = vi.fn(() => <div data-testid="host-inbox" />);
+      render(<InboxEditor {...defaultProps} renderPreview={renderPreview} />);
+
+      expect(renderPreview).not.toHaveBeenCalled();
+      expect(screen.getByTestId("inbox-editor-content")).toBeInTheDocument();
     });
   });
 });

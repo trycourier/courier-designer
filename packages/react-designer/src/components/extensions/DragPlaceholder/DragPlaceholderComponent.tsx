@@ -84,13 +84,8 @@ export const DragPlaceholderComponent: React.FC<NodeViewProps> = ({ node }) => {
 
   return (
     <SortablePlaceholder id={id} fadeIn={!mounted}>
-      <div
-        className={cn(
-          "courier-relative courier-flex courier-flex-grow courier-items-center courier-px-5 courier-py-[18px] courier-bg-background/50",
-          "courier-border-2 courier-border-dashed courier-border-accent-foreground courier-rounded-md"
-        )}
-      >
-        <div className="courier-text-accent-foreground">{getPlaceholderLabel(type)}</div>
+      <div className="courier-drop-slot" aria-label={getPlaceholderLabel(type)}>
+        Release here
       </div>
     </SortablePlaceholder>
   );

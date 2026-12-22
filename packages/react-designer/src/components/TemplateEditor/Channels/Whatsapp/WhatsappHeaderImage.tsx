@@ -58,6 +58,7 @@ export const WhatsappHeaderImage = ({ src, editable }: WhatsappHeaderImageProps)
         isUploading={isUploading}
         onFileSelect={editable ? onFileSelect : undefined}
         allowedTypes={HEADER_IMAGE_TYPES}
+        uploadHint="JPG or PNG up to 5MB"
         onFileRejected={editable ? () => setTemplateError(headerImageTypeError()) : undefined}
       />
     </div>

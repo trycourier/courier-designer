@@ -1,4 +1,9 @@
-import { pendingAutoSaveAtom, templateEditorContentAtom } from "@/components/TemplateEditor/store";
+import {
+  pendingAutoSaveAtom,
+  templateEditorAtom,
+  templateEditorContentAtom,
+} from "@/components/TemplateEditor/store";
+import { clearCanvasSelection } from "../../hooks/canvasSelection";
 import { setSelectedNodeAtom } from "@/components/ui/TextMenu/store";
 import { Divider } from "@/components/ui-kit";
 import { BinIcon, DuplicateIcon } from "@/components/ui-kit/Icon";
@@ -38,6 +43,13 @@ export const WhatsappButtonRows = ({
   const [over, setOver] = useState(false);
   const [selected, setSelected] = useAtom(selectedWhatsappButtonAtom);
   const setSelectedNode = useSetAtom(setSelectedNodeAtom);
+  const templateEditor = useAtomValue(templateEditorAtom);
+  // A button isn't in the document, so selecting one also drops the editor's own selection.
+  const selectButton = (index: number) => {
+    if (templateEditor) clearCanvasSelection(templateEditor, setSelectedNode);
+    else setSelectedNode(null);
+    setSelected(index);
+  };
   const templateEditorContent = useAtomValue(templateEditorContentAtom);
   const setTemplateEditorContent = useSetAtom(templateEditorContentAtom);
   const setPendingAutoSave = useSetAtom(pendingAutoSaveAtom);
@@ -72,8 +84,7 @@ export const WhatsappButtonRows = ({
       onDrop: () => {
         setOver(false);
         save([...actions, { type: "action", content: "", href: "" }]);
-        setSelectedNode(null);
-        setSelected(actions.length);
+        selectButton(actions.length);
       },
     });
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -95,14 +106,7 @@ export const WhatsappButtonRows = ({
             editable && "courier-cursor-pointer",
             editable && selected === index && "courier-whatsapp-button-selected"
           )}
-          onClick={
-            editable
-              ? () => {
-                  setSelectedNode(null);
-                  setSelected(index);
-                }
-              : undefined
-          }
+          onClick={editable ? () => selectButton(index) : undefined}
         >
           <ExternalLink size={14} aria-hidden />
           <span>{action.content || "Button"}</span>
@@ -149,7 +153,7 @@ export const WhatsappButtonRows = ({
             over && "courier-whatsapp-button-slot-over"
           )}
         >
-          Drop a button here
+          Release here
         </div>
       )}
     </div>

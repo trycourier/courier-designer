@@ -298,7 +298,7 @@ export const MonacoCodeEditor: React.FC<MonacoCodeEditorProps> = ({
               glyphMargin: false,
               folding: false,
               lineDecorationsWidth: 10,
-              lineNumbersMinChars: 0,
+              lineNumbersMinChars: 2,
               // Render widgets (autocomplete, hover, etc.) outside the editor container
               // This prevents them from being clipped by parent overflow:hidden
               fixedOverflowWidgets: true,

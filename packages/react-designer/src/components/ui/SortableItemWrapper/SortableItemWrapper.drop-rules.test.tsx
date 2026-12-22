@@ -1,5 +1,5 @@
 import { afterEach, beforeEach, describe, expect, it, vi } from "vitest";
-import { cleanup, render } from "@testing-library/react";
+import { act, cleanup, render, screen } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import React from "react";
 import type { Editor } from "@tiptap/react";
@@ -19,10 +19,17 @@ interface DropConfig {
 
 interface DragConfig {
   canDrag?: () => boolean;
+  onGenerateDragPreview?: (args: {
+    nativeSetDragImage: () => void;
+    source: { data: Record<string, unknown> };
+  }) => void;
+  onDragStart?: () => void;
+  onDrop?: () => void;
 }
 
 let dropConfig: DropConfig | undefined;
 let dragConfig: DragConfig | undefined;
+let previewContainer: HTMLElement | undefined;
 
 vi.mock("@atlaskit/pragmatic-drag-and-drop/combine", () => ({
   combine: vi.fn(() => () => {}),
@@ -40,12 +47,31 @@ vi.mock("@atlaskit/pragmatic-drag-and-drop/element/adapter", () => ({
   monitorForElements: vi.fn(() => () => {}),
 }));
 
+vi.mock("@atlaskit/pragmatic-drag-and-drop/element/set-custom-native-drag-preview", () => ({
+  setCustomNativeDragPreview: vi.fn(
+    ({ render }: { render: (args: { container: HTMLElement }) => void }) => {
+      previewContainer = document.createElement("div");
+      document.body.appendChild(previewContainer);
+      render({ container: previewContainer });
+    }
+  ),
+}));
+
 vi.mock("@atlaskit/pragmatic-drag-and-drop-hitbox/closest-edge", () => ({
   attachClosestEdge: vi.fn((data: object, { allowedEdges }: { allowedEdges: string[] }) => ({
     ...data,
     allowedEdges,
   })),
   extractClosestEdge: vi.fn(() => null),
+}));
+
+const tippyProps = vi.hoisted(() => ({ current: [] as Record<string, unknown>[] }));
+
+vi.mock("@tippyjs/react", () => ({
+  default: (props: Record<string, unknown>) => {
+    tippyProps.current.push(props);
+    return null;
+  },
 }));
 
 vi.mock("@tiptap/react", () => ({
@@ -64,14 +90,15 @@ const editorWith = (
   index: number,
   rules?: Partial<DropRulesOptions>,
   count = 3,
-  nodeType = "paragraph"
+  nodeType: string | string[] = "paragraph"
 ) => {
   const nodes = Array.from({ length: count }, (_, i) => ({
     attrs: { id: i === index ? id : `other-${i}` },
-    type: { name: nodeType },
+    type: { name: Array.isArray(nodeType) ? nodeType[i] : nodeType },
   }));
   const doc = {
     childCount: count,
+    child: (i: number) => nodes[i],
     nodeAt: (pos: number) => nodes[pos] ?? null,
     type: { name: "doc" },
     content: {
@@ -90,11 +117,17 @@ const editorWith = (
   return {
     state: { doc },
     isDestroyed: false,
+    isEditable: false,
+    setEditable: () => {},
     extensionManager: { extensions },
   } as unknown as Editor;
 };
 
-const mount = (rules?: Partial<DropRulesOptions>, index = 0, nodeType = "paragraph") => {
+const mount = (
+  rules?: Partial<DropRulesOptions>,
+  index = 0,
+  nodeType: string | string[] = "paragraph"
+) => {
   render(
     <Provider store={createStore()}>
       <SortableItemWrapper id="block-1" editor={editorWith("block-1", index, rules, 3, nodeType)}>
@@ -123,6 +156,26 @@ describe("SortableItemWrapper drop rules", () => {
 
   afterEach(() => {
     cleanup();
+  });
+
+  describe("block actions", () => {
+    /** What the tooltip anchored on this button says. */
+    const tooltipOf = (button: HTMLElement) => {
+      const props = tippyProps.current.find((p) =>
+        (p.reference as HTMLElement | null)?.contains(button)
+      );
+      const renderTooltip = props?.render as ((attrs: object) => React.ReactElement) | undefined;
+      return renderTooltip ? render(renderTooltip({})).container.textContent : null;
+    };
+
+    it.each(["Clear formatting", "Duplicate", "Delete"])(
+      "labels the %s button with a tooltip",
+      (name) => {
+        tippyProps.current = [];
+        mount();
+        expect(tooltipOf(screen.getByRole("button", { name, hidden: true }))).toBe(name);
+      }
+    );
   });
 
   describe("sidebarTypes", () => {
@@ -229,8 +282,57 @@ describe("SortableItemWrapper drop rules", () => {
       expect(edges).toEqual(["left", "right"]);
     });
 
-    it("keeps the usual edges for other blocks dragged over a button", () => {
-      expect(edgesOf(mount(rules, 1, "button"), "text")).toEqual(["top"]);
+    it.each(["text", "list", "jsonnet", "divider", "heading", "image"])(
+      "refuses a %s on a button, from the sidebar or moved, so it stays in the body",
+      (dragType) => {
+        const config = mount(rules, 1, "button");
+
+        expect(config.canDrop(sidebar(dragType))).toBe(false);
+        expect(config.canDrop({ source: { data: { type: "editor", dragType, id: "x" } } })).toBe(
+          false
+        );
+      }
+    );
+
+    it("lets the last body block take drops below it, ahead of the buttons", () => {
+      const types = ["paragraph", "jsonnet", "button"];
+
+      expect(edgesOf(mount(rules, 1, types), "text")).toEqual(["top", "bottom"]);
+      expect(edgesOf(mount(rules, 0, types), "text")).toEqual(["top"]);
+    });
+
+    it("keeps one edge for a body block followed by more body", () => {
+      expect(edgesOf(mount(rules, 0, ["paragraph", "button", "jsonnet"]), "text")).toEqual(["top"]);
+    });
+
+    it("takes any block on a button once the card's row is off (Text format)", () => {
+      expect(mount({ trailingTypes: null }, 1, "button").canDrop(sidebar("jsonnet"))).toBe(true);
+    });
+  });
+
+  describe("drag ghost", () => {
+    const wrapper = () => document.querySelector<HTMLElement>("[data-node-view-wrapper]")!;
+
+    it.each(["paragraph", "heading", "list", "imageBlock", "divider", "jsonnet"])(
+      "dims a dragged %s in its slot, without moving it, and restores it on drop",
+      (nodeType) => {
+        mount(undefined, 1, nodeType);
+        expect(wrapper().className).not.toContain("courier-opacity-40");
+
+        act(() => dragConfig!.onDragStart!());
+        expect(wrapper().className).toContain("courier-opacity-40");
+        expect(wrapper().className).not.toContain("courier-hidden");
+
+        act(() => dragConfig!.onDrop!());
+        expect(wrapper().className).not.toContain("courier-opacity-40");
+      }
+    );
+
+    it("dims a dragged Teams button the same way while it is over its own slot", () => {
+      mount({ trailingTypes: ["button"], wholeDragTypes: ["button"] }, 1, "button");
+
+      act(() => dragConfig!.onDragStart!());
+      expect(wrapper().className).toContain("courier-opacity-40");
     });
   });
 
@@ -252,5 +354,35 @@ describe("SortableItemWrapper drop rules", () => {
 
       expect(dragConfig!.canDrag?.() ?? true).toBe(true);
     });
+  });
+
+  // The preview is mounted on the body, where `styles.scoped.css` only reaches marked portals.
+  it("marks the drag preview container as a designer portal", () => {
+    previewContainer = undefined;
+    mount();
+
+    act(() =>
+      dragConfig!.onGenerateDragPreview!({
+        nativeSetDragImage: () => {},
+        source: { data: { dragType: "text" } },
+      })
+    );
+
+    const container = previewContainer as HTMLElement | undefined;
+    expect(container?.hasAttribute("data-courier-portal")).toBe(true);
+    container?.remove();
+  });
+});
+
+describe("SortableItemWrapper block actions", () => {
+  afterEach(() => {
+    cleanup();
+  });
+
+  it("puts the actions in the rail a channel can make them stick in", () => {
+    mount();
+
+    const panel = screen.getByRole("button", { name: "Delete" }).closest(".courier-actions-panel");
+    expect(panel?.parentElement).toHaveClass("courier-actions-rail");
   });
 });
