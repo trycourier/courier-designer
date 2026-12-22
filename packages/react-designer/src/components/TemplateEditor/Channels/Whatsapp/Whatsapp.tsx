@@ -39,6 +39,7 @@ import type { HTMLAttributes } from "react";
 import { forwardRef, memo, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { MainLayout } from "../../../ui/MainLayout";
 import type { TemplateEditorProps } from "../../TemplateEditor";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { usePragmaticDnd } from "../../hooks/usePragmaticDnd";
 import { useSyncEditorItems } from "../../hooks/useSyncEditorItems";
@@ -518,6 +519,7 @@ const WhatsappComponent = forwardRef<HTMLDivElement, WhatsappProps>(
         {...rest}
         ref={ref}
       >
+        {!readOnly && <ChannelBlocksNotice channel="whatsapp" />}
         {render?.({
           content,
           items,

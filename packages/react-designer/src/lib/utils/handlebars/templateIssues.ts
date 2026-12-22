@@ -151,6 +151,11 @@ export interface TemplateIssue {
    * when that is nested (a column's blocks). Absent at the top level.
    */
   path?: number[];
+  /**
+   * Which of the channel's blocks it is in, when that isn't the first. The editor shows only
+   * the first, so nothing on the canvas marks this issue: a host has to list it.
+   */
+  block?: number;
 }
 
 /**
@@ -778,6 +783,30 @@ function oversizedPushIssues(record: Record<string, unknown>, channel: string): 
 }
 
 /**
+ * Issues in a channel's second or later block, which the editor doesn't show. They still
+ * stop the send, but an element index or offset would point into the first block instead.
+ * Warnings are left out: nothing in the editor can clear them.
+ */
+function laterBlockIssues(
+  found: TemplateIssue[],
+  channel: string,
+  blockNumber: number
+): TemplateIssue[] {
+  return found
+    .filter((issue) => issue.severity === "blocking")
+    .map(({ severity, code, message, raw }, occurrence) => ({
+      severity,
+      code,
+      message: `In ${channel} block ${blockNumber}, which was added through the API: ${message}`,
+      channel,
+      field: `block-${blockNumber}`,
+      raw,
+      occurrence,
+      block: blockNumber,
+    }));
+}
+
+/**
  * Every handlebars issue in a whole template, across every channel.
  *
  * Across every channel deliberately: the backend compiles the template as one
@@ -791,15 +820,19 @@ export function collectTemplateIssues(
   content: ElementalContent | null | undefined,
   options?: TemplateIssueOptions
 ): TemplateIssue[] {
-  const out: TemplateIssue[] = [];
-  if (!content?.elements?.length) return out;
+  const issues: TemplateIssue[] = [];
+  if (!content?.elements?.length) return issues;
 
+  const blocksSeen = new Map<string, number>();
   for (const element of content.elements) {
     if (!element || typeof element !== "object" || Array.isArray(element)) continue;
     const record = element as unknown as Record<string, unknown>;
 
     if (record.type === "channel") {
       const channel = typeof record.channel === "string" ? record.channel : "template";
+      const blockNumber = (blocksSeen.get(channel) ?? 0) + 1;
+      blocksSeen.set(channel, blockNumber);
+      const out: TemplateIssue[] = blockNumber === 1 ? issues : [];
 
       // A channel's `raw` is delivered as written, apart from `html`.
       rawIssues(record.raw, { channel }, out, options);
@@ -820,11 +853,12 @@ export function collectTemplateIssues(
         out.push(...longPushTitleIssues(record, channel));
         out.push(...oversizedPushIssues(record, channel));
       }
+      if (out !== issues) issues.push(...laterBlockIssues(out, channel, blockNumber));
       continue;
     }
 
-    walkElement(element, "template", 0, out, undefined, options);
+    walkElement(element, "template", 0, issues, undefined, options);
   }
 
-  return out;
+  return issues;
 }
