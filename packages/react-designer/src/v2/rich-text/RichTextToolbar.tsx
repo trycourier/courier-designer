@@ -10,12 +10,14 @@ import {
   Link as LinkIcon,
   List,
   ListOrdered,
+  SquareDashed,
   Strikethrough,
   Underline as UnderlineIcon,
 } from "lucide-react";
 import { useEffect, useReducer, useRef, useState, type CSSProperties, type ReactNode } from "react";
 
 import { ColorPicker } from "./ColorPicker";
+import { getConditionTarget } from "./conditional";
 
 export interface RichTextCapabilities {
   /** Bold / italic / underline / strikethrough. Default true. */
@@ -38,6 +40,8 @@ export interface RichTextToolbarProps {
   /** Show the "Variable" insert button (only when the editor was given a
    *  variable set + registered the variable node). */
   hasVariables?: boolean;
+  /** Opens the host's condition editor. Omit to hide the "Condition" button. */
+  onEditCondition?: () => void;
 }
 
 const wrapperStyle: CSSProperties = {
@@ -79,19 +83,30 @@ interface ToolbarButtonProps {
   active?: boolean;
   disabled?: boolean;
   title: string;
+  /** Tooltip in place of the title, to say why the button is unavailable. */
+  hint?: string;
   children: ReactNode;
 }
 
-const ToolbarButton = ({ onClick, active, disabled, title, children }: ToolbarButtonProps) => (
+const ToolbarButton = ({
+  onClick,
+  active,
+  disabled,
+  title,
+  hint,
+  children,
+}: ToolbarButtonProps) => (
   <button
     type="button"
-    title={title}
+    title={hint ?? title}
     aria-label={title}
     aria-pressed={active}
-    disabled={disabled}
+    // Not `disabled`: that drops the mousedown below, and the click would close
+    // the toolbar.
+    aria-disabled={disabled}
     // Prevent the editor from losing selection when clicking a toolbar button.
     onMouseDown={(e) => e.preventDefault()}
-    onClick={onClick}
+    onClick={disabled ? undefined : onClick}
     style={{
       ...buttonBase,
       backgroundColor: active ? "rgba(0, 0, 0, 0.08)" : "transparent",
@@ -113,6 +128,7 @@ export const RichTextToolbar = ({
   editor,
   capabilities,
   hasVariables = false,
+  onEditCondition,
 }: RichTextToolbarProps) => {
   const {
     marks = true,
@@ -169,6 +185,8 @@ export const RichTextToolbar = ({
   }, [editor]);
 
   const currentColor = (editor.getAttributes("textStyle").color as string | undefined) ?? "#000000";
+
+  const conditionTarget = onEditCondition ? getConditionTarget(editor.state) : null;
 
   const openLinkInput = () => {
     const existing = (editor.getAttributes("link").href as string | undefined) ?? "";
@@ -276,9 +294,26 @@ export const RichTextToolbar = ({
           </>
         )}
 
+        {onEditCondition && (
+          <>
+            {!hasVariables && (marks || color || link) && <div style={dividerStyle} />}
+            <ToolbarButton
+              title="Condition"
+              active={Boolean(conditionTarget?.data)}
+              disabled={!conditionTarget}
+              hint={conditionTarget ? undefined : "Select text to add a condition"}
+              onClick={onEditCondition}
+            >
+              <SquareDashed size={ICON_SIZE} />
+            </ToolbarButton>
+          </>
+        )}
+
         {align && (
           <>
-            {(marks || color || link || hasVariables) && <div style={dividerStyle} />}
+            {(marks || color || link || hasVariables || onEditCondition) && (
+              <div style={dividerStyle} />
+            )}
             <ToolbarButton
               title="Align left"
               active={editor.isActive({ textAlign: "left" })}
@@ -312,7 +347,9 @@ export const RichTextToolbar = ({
 
         {lists && (
           <>
-            {(marks || color || link || hasVariables || align) && <div style={dividerStyle} />}
+            {(marks || color || link || hasVariables || onEditCondition || align) && (
+              <div style={dividerStyle} />
+            )}
             <ToolbarButton
               title="Bulleted list"
               active={editor.isActive("bulletList")}

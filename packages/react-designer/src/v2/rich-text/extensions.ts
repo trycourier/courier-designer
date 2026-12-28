@@ -5,6 +5,7 @@ import { TextStyle } from "@tiptap/extension-text-style";
 import { Underline } from "@tiptap/extension-underline";
 import { StarterKit } from "@tiptap/starter-kit";
 import type { Extensions } from "@tiptap/react";
+import { Conditional } from "./conditional";
 import { Variable } from "./variable";
 import type { VariableValidationConfig } from "./variable-types";
 
@@ -28,8 +29,8 @@ export interface RichTextExtensionsOptions {
  *
  * Covers the footer toolbar capabilities: bold / italic / strike / bullet &
  * ordered lists (StarterKit), underline, text color (TextStyle + Color),
- * links, text alignment, and — when `variables` is supplied — inline variable
- * chips.
+ * links, text alignment, conditional text, and — when `variables` is supplied —
+ * inline variable chips.
  */
 export const buildRichTextExtensions = (options: RichTextExtensionsOptions = {}): Extensions => {
   const extensions: Extensions = [
@@ -50,6 +51,8 @@ export const buildRichTextExtensions = (options: RichTextExtensionsOptions = {})
       HTMLAttributes: { rel: "noopener noreferrer", target: "_blank" },
     }),
     TextAlign.configure({ types: ["paragraph"] }),
+    // Always on: a document holding a mark the schema lacks loads as empty.
+    Conditional,
   ];
 
   if (options.variables) {
