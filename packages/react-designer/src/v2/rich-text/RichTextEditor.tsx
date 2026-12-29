@@ -1,9 +1,24 @@
 import { Placeholder } from "@tiptap/extension-placeholder";
-import { BubbleMenu, EditorContent, useEditor, type JSONContent } from "@tiptap/react";
+import {
+  BubbleMenu,
+  EditorContent,
+  posToDOMRect,
+  useEditor,
+  type JSONContent,
+} from "@tiptap/react";
 import { Plus } from "lucide-react";
 import { useEffect, useRef, useState, type CSSProperties } from "react";
+import type { Instance as TippyInstance } from "tippy.js";
 import { cn } from "../cn";
 import { AtomicLinks } from "./atomic-links";
+import {
+  applyCondition,
+  ensureConditionalStyle,
+  getConditionTarget,
+  type ConditionData,
+  type RenderConditionEditor,
+} from "./conditional";
+import { ensureStyle } from "./ensure-style";
 import { buildRichTextExtensions } from "./extensions";
 import { RichTextToolbar, type RichTextCapabilities } from "./RichTextToolbar";
 import type { VariableValidationConfig } from "./variable-types";
@@ -11,16 +26,12 @@ import type { VariableValidationConfig } from "./variable-types";
 // tippy ships a default `.tippy-box { background:#333 }`. The bubble toolbar
 // draws its own white surface, so strip the box background/shadow/padding for
 // our themed bubble only. Injected once, guarded by id (SSR-safe).
-const BUBBLE_THEME_STYLE_ID = "ct-rt-bubble-style";
 function ensureBubbleThemeStyle() {
-  if (typeof document === "undefined") return;
-  if (document.getElementById(BUBBLE_THEME_STYLE_ID)) return;
-  const style = document.createElement("style");
-  style.id = BUBBLE_THEME_STYLE_ID;
-  style.textContent =
+  ensureStyle(
+    "ct-rt-bubble-style",
     '.tippy-box[data-theme~="ct-rt-bubble"]{background-color:transparent;box-shadow:none;}' +
-    '.tippy-box[data-theme~="ct-rt-bubble"]>.tippy-content{padding:0;}';
-  document.head.appendChild(style);
+      '.tippy-box[data-theme~="ct-rt-bubble"]>.tippy-content{padding:0;}'
+  );
 }
 
 export interface RichTextEditorProps {
@@ -58,6 +69,10 @@ export interface RichTextEditorProps {
    *  deleting any part of the link removes the whole link at once (used for the
    *  footer Unsubscribe / Manage action links). */
   atomicLinkHrefs?: string[];
+  /** Renders the host's editor for conditional text and turns on the toolbar's
+   *  "Condition" button. Without it, stored conditions are kept but can't be
+   *  edited. */
+  renderConditionEditor?: RenderConditionEditor;
   /** When the document is empty, collapse the textbox to zero height (no gap
    *  in the layout). Hovering near it fades in a full-width "+" affordance
    *  overlaid on the surrounding padding — never moving the layout; clicking
@@ -135,6 +150,7 @@ export const RichTextEditor = ({
   contentClassName,
   capabilities,
   atomicLinkHrefs,
+  renderConditionEditor,
   variables,
   variableValidation,
   variableValues,
@@ -149,7 +165,10 @@ export const RichTextEditor = ({
     () => !collapsibleWhenEmpty || !isRichTextDocEmpty(value)
   );
   const focusOnExpandRef = useRef(false);
+  const bubbleRef = useRef<TippyInstance | null>(null);
   const [addHovered, setAddHovered] = useState(false);
+  const [editedCondition, setEditedCondition] = useState<{ data?: ConditionData } | null>(null);
+  const editingCondition = Boolean(renderConditionEditor && editable && editedCondition);
 
   const editor = useEditor({
     extensions: [
@@ -172,6 +191,7 @@ export const RichTextEditor = ({
   // Keep the editable flag in sync.
   useEffect(() => {
     ensureBubbleThemeStyle();
+    ensureConditionalStyle();
   }, []);
 
   // tiptap builds the editor (and freezes each node's `options`) once, so a
@@ -194,6 +214,7 @@ export const RichTextEditor = ({
 
   useEffect(() => {
     editor?.setEditable(editable);
+    if (!editable) setEditedCondition(null);
   }, [editor, editable]);
 
   // Apply external `value` changes (brand switch, version preview, sidebar
@@ -204,6 +225,8 @@ export const RichTextEditor = ({
     const next = value ?? { type: "doc", content: [{ type: "paragraph" }] };
     if (JSON.stringify(next) === JSON.stringify(editor.getJSON())) return;
     editor.commands.setContent(next, false);
+    // The text it was opened for is gone.
+    setEditedCondition(null);
   }, [editor, value]);
 
   // Track focus to drive the field ring. Blurring while still empty collapses
@@ -253,19 +276,24 @@ export const RichTextEditor = ({
   // Link/color panel) would otherwise stay pinned open. Collapsing the selection
   // and blurring makes `shouldShow` go false, hiding it.
   useEffect(() => {
-    if (!editor) return;
+    // The host's condition editor sits outside both, and needs the selection.
+    if (!editor || editingCondition) return;
     const onPointerDown = (event: MouseEvent) => {
       const target = event.target as HTMLElement | null;
       if (!target) return;
       if (editor.view.dom.contains(target)) return; // inside the editor
       if (target.closest('[data-theme~="ct-rt-bubble"]')) return; // inside the bubble
-      if (!editor.isFocused && editor.state.selection.empty) return; // already hidden
-      const { head } = editor.state.selection;
-      editor.chain().setTextSelection(head).blur().run();
+      const { head, empty } = editor.state.selection;
+      if (editor.isFocused || !empty) {
+        editor.chain().setTextSelection(head).blur().run();
+      }
+      // tiptap ignores the blur after a press on the bubble, so it would stay
+      // open. Last, because collapsing a focused selection shows it again.
+      bubbleRef.current?.hide();
     };
     document.addEventListener("mousedown", onPointerDown, true);
     return () => document.removeEventListener("mousedown", onPointerDown, true);
-  }, [editor]);
+  }, [editor, editingCondition]);
 
   // Focus after the expand re-render so the textbox is visible & focusable.
   useEffect(() => {
@@ -360,6 +388,9 @@ export const RichTextEditor = ({
           placement: "top",
           offset: [0, 12],
           theme: "ct-rt-bubble",
+          onCreate: (instance) => {
+            bubbleRef.current = instance;
+          },
           popperOptions: {
             modifiers: [
               { name: "flip", enabled: false },
@@ -368,12 +399,33 @@ export const RichTextEditor = ({
           },
         }}
       >
-        <RichTextToolbar
-          editor={editor}
-          capabilities={capabilities}
-          hasVariables={Boolean(variables)}
-        />
+        <div style={{ visibility: editingCondition ? "hidden" : undefined }}>
+          <RichTextToolbar
+            editor={editor}
+            capabilities={capabilities}
+            hasVariables={Boolean(variables)}
+            onEditCondition={
+              renderConditionEditor
+                ? () => setEditedCondition({ data: getConditionTarget(editor.state)?.data })
+                : undefined
+            }
+          />
+        </div>
       </BubbleMenu>
+      {editingCondition &&
+        renderConditionEditor?.({
+          data: editedCondition?.data,
+          getAnchorRect: () => {
+            const { from, to } = getConditionTarget(editor.state) ?? editor.state.selection;
+            return posToDOMRect(editor.view, from, to);
+          },
+          onSubmit: (data) => {
+            applyCondition(editor, data);
+            setEditedCondition(null);
+          },
+          onClose: () => setEditedCondition(null),
+          focusEditor: () => editor.commands.focus(),
+        })}
       <EditorContent
         editor={editor}
         className={cn(contentClassName)}
