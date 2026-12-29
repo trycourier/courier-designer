@@ -50,4 +50,23 @@ test.describe("TemplateEditor autofocus", () => {
     await page.keyboard.type("Typed after click");
     await expect(page.locator(EMAIL_EDITOR)).toContainText("Typed after click");
   });
+
+  test("with autofocus={false} a block clicked straight after load stays selected", async ({
+    page,
+  }) => {
+    // Stretch 100 ms timers so a real click always lands before they fire.
+    await page.addInitScript(() => {
+      const original = window.setTimeout.bind(window);
+      window.setTimeout = ((handler: TimerHandler, delay?: number, ...args: unknown[]) =>
+        original(handler, delay === 100 ? 3000 : delay, ...args)) as typeof window.setTimeout;
+    });
+    await setupMockedTest(page, mockTemplateDataSamples.fullTemplate, { skipNavigation: true });
+    await page.goto("/autofocus-test?autofocus=false", { waitUntil: "domcontentloaded" });
+    await page.locator(`${EMAIL_EDITOR} p`).first().click();
+
+    const sidebarForm = page.locator("[data-sidebar-form]");
+    await expect(sidebarForm).toBeVisible();
+    await page.waitForTimeout(4000);
+    await expect(sidebarForm).toBeVisible();
+  });
 });
