@@ -66,6 +66,11 @@ export const ColorPicker = ({
     onPointerDown: () => {
       pressedWithKeyboard.current = false;
     },
+    // A press on a button must not take focus from the editor: getting it back
+    // counts as focus leaving a host popover, which closed on the first pick.
+    onMouseDown: (event: React.MouseEvent) => {
+      if ((event.target as Element).closest("button")) event.preventDefault();
+    },
   };
 
   const showReset = color !== defaultValue;

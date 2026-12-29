@@ -43,7 +43,7 @@ export const BubbleTextMenu = ({ config }: BubbleTextMenuProps) => {
       updateDelay={100}
       data-testid="bubble-text-menu"
     >
-      {editor && <TextMenu editor={editor} config={config} />}
+      {editor && <TextMenu editor={editor} config={config} selectsBlocks />}
     </BubbleMenu>
   );
 };

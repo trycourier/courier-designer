@@ -340,6 +340,14 @@ describe("ColorPicker", () => {
       expect(onChange).toHaveBeenCalledWith("#123456");
     });
 
+    it("leaves focus where it is when a button is pressed, but not the hex field", () => {
+      renderColorPicker({});
+      const swatch = screen.getByRole("button", { name: DEFAULT_PRESET_COLORS[0] });
+      // fireEvent returns false when the default action was prevented.
+      expect(fireEvent.mouseDown(swatch)).toBe(false);
+      expect(fireEvent.mouseDown(screen.getByLabelText("Hex color"))).toBe(true);
+    });
+
     it("reports a swatch picked with Enter or Space, but not one picked with the pointer", () => {
       const onKeyboardPick = vi.fn();
       const { onChange } = renderColorPicker({ onKeyboardPick });

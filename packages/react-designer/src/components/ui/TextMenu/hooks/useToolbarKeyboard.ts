@@ -1,7 +1,12 @@
 import type { Editor } from "@tiptap/react";
 import type { FocusEvent, KeyboardEvent, RefObject } from "react";
 import { useCallback, useEffect, useLayoutEffect, useRef } from "react";
-import { registerTextMenuElement, setTextMenuKeyboardMode } from "@/components/utils/editorFocus";
+import {
+  deepActiveElement,
+  registerTextMenuElement,
+  setTextMenuKeyboardMode,
+  textMenuContains,
+} from "@/components/utils/editorFocus";
 
 /** Popover content the toolbar's own controls open. It portals into the toolbar
  * or the theme container, and handles its own keys. */
@@ -28,11 +33,21 @@ const isTextField = (element: HTMLElement) =>
 const isShowing = (toolbar: HTMLElement | null) =>
   !!toolbar && toolbar.isConnected && toolbar.getClientRects().length > 0;
 
+/** How long Alt+F10 waits for a hidden toolbar to show. The bubble menu updates on a delay. */
+const SHOW_TIMEOUT_MS = 1000;
+
+const nothingHasFocus = () => {
+  const active = deepActiveElement();
+  return !active || active === document.body;
+};
+
 /**
  * Keyboard access for a text formatting toolbar, following the WAI-ARIA
  * toolbar pattern:
  *
- * - Alt+F10 in the editor moves focus to the toolbar.
+ * - Alt+F10 in the editor moves focus to the toolbar. If the toolbar is hidden,
+ *   `showToolbar` is asked to show it first. This also works straight after
+ *   Escape, which leaves the editor without moving focus anywhere else.
  * - One control is in the tab order at a time (roving tabindex). Arrow keys
  *   move between controls and wrap, Home and End jump to the ends.
  * - Escape returns focus to the editor, with its selection.
@@ -44,8 +59,15 @@ const isShowing = (toolbar: HTMLElement | null) =>
  * menu. A pointer press switches back, so a click still focuses the editor as
  * it always did.
  */
-export const useToolbarKeyboard = (editor: Editor, toolbarRef: RefObject<HTMLElement>) => {
+export const useToolbarKeyboard = (
+  editor: Editor,
+  toolbarRef: RefObject<HTMLElement>,
+  /** Makes a hidden toolbar show for the block with the caret. Returns false if it can't. */
+  showToolbar?: () => boolean
+) => {
   const activeIndex = useRef(0);
+  const showToolbarRef = useRef(showToolbar);
+  showToolbarRef.current = showToolbar;
 
   // After every render: controls come and go with the selection.
   useLayoutEffect(() => {
@@ -91,15 +113,79 @@ export const useToolbarKeyboard = (editor: Editor, toolbarRef: RefObject<HTMLEle
   useEffect(() => {
     const dom = editor.view?.dom as HTMLElement | undefined;
     if (!dom) return;
-    const onKeyDown = (event: globalThis.KeyboardEvent) => {
-      if (!event.altKey || event.key !== "F10") return;
-      if (!isShowing(toolbarRef.current)) return;
-      event.preventDefault();
+    const page = dom.ownerDocument;
+    let frame = 0;
+    // Whether the user's last key or press was in the editor or its text menu.
+    // Focus alone doesn't count: an editor can take it and give it back on mount.
+    let editorWasLast = false;
+
+    const focusToolbar = () => {
       setTextMenuKeyboardMode(editor, true);
       focusItem(activeIndex.current);
     };
+    const focusToolbarOnceShown = () => {
+      cancelAnimationFrame(frame);
+      const deadline = Date.now() + SHOW_TIMEOUT_MS;
+      const check = () => {
+        // The user has moved on.
+        if (!dom.contains(deepActiveElement())) return;
+        if (isShowing(toolbarRef.current)) focusToolbar();
+        else if (Date.now() < deadline) frame = requestAnimationFrame(check);
+      };
+      frame = requestAnimationFrame(check);
+    };
+
+    const isOurs = (event: Event) => {
+      const target = event.composedPath()[0] as Node;
+      return dom.contains(target) || textMenuContains(editor, target);
+    };
+
+    const handleShortcut = (event: globalThis.KeyboardEvent, inText: boolean) => {
+      if (event.defaultPrevented || !event.altKey || event.key !== "F10") return;
+      if (isShowing(toolbarRef.current)) {
+        event.preventDefault();
+        focusToolbar();
+      } else if (inText && showToolbarRef.current?.()) {
+        event.preventDefault();
+        focusToolbarOnceShown();
+      }
+    };
+    const onKeyDown = (event: globalThis.KeyboardEvent) => {
+      editorWasLast = true;
+      // A control inside a block, such as an image's upload button, isn't text.
+      handleShortcut(event, event.composedPath()[0] === dom);
+    };
+    // Straight after Escape nothing has focus, so the key goes to the page.
+    const onPageKeyDown = (event: globalThis.KeyboardEvent) => {
+      if (editorWasLast && nothingHasFocus()) handleShortcut(event, true);
+    };
+    const onFocusIn = (event: globalThis.FocusEvent) => {
+      if (!isOurs(event)) editorWasLast = false;
+    };
+    // Focus moving inside one shadow root never reaches the page, so the
+    // editor's own event is needed too.
+    const onEditorFocusOut = (event: globalThis.FocusEvent) => {
+      const next = event.relatedTarget;
+      if (!(next instanceof Element)) return;
+      if (!dom.contains(next) && !textMenuContains(editor, next)) editorWasLast = false;
+    };
+    // A press elsewhere on the page leaves the editor, even where nothing takes focus.
+    const onPointerDown = (event: globalThis.PointerEvent) => {
+      editorWasLast = isOurs(event);
+    };
     dom.addEventListener("keydown", onKeyDown);
-    return () => dom.removeEventListener("keydown", onKeyDown);
+    dom.addEventListener("focusout", onEditorFocusOut);
+    page.addEventListener("keydown", onPageKeyDown);
+    page.addEventListener("focusin", onFocusIn);
+    page.addEventListener("pointerdown", onPointerDown, true);
+    return () => {
+      cancelAnimationFrame(frame);
+      dom.removeEventListener("keydown", onKeyDown);
+      dom.removeEventListener("focusout", onEditorFocusOut);
+      page.removeEventListener("keydown", onPageKeyDown);
+      page.removeEventListener("focusin", onFocusIn);
+      page.removeEventListener("pointerdown", onPointerDown, true);
+    };
   }, [editor, focusItem, toolbarRef]);
 
   const onKeyDown = useCallback(

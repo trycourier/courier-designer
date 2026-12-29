@@ -1,6 +1,6 @@
 import { cn } from "@/lib";
 import type { Editor } from "@tiptap/react";
-import { useAtomValue } from "jotai";
+import { useAtomValue, useSetAtom } from "jotai";
 import {
   AlignCenter,
   AlignJustify,
@@ -25,6 +25,7 @@ import { useTextmenuCommands } from "./hooks/useTextmenuCommands";
 import { useTextmenuContentTypes } from "./hooks/useTextmenuContentTypes";
 import { useTextmenuStates } from "./hooks/useTextmenuStates";
 import { useToolbarKeyboard } from "./hooks/useToolbarKeyboard";
+import { blockWithCaret } from "./blockWithCaret";
 import { getNodeConfigAtom, lastActiveInputRefAtom, selectedNodeAtom } from "./store";
 import { registerTextMenuElement } from "@/components/utils/editorFocus";
 import type { TextMenuConfig } from "./config";
@@ -38,9 +39,15 @@ const MemoContentTypePicker = memo(ContentTypePicker);
 export interface TextMenuProps {
   editor: Editor;
   config?: TextMenuConfig;
+  /**
+   * Whether this is the toolbar for the blocks on the canvas. Alt+F10 can then
+   * show it by selecting the block with the caret. A field in the sidebar has
+   * no block to select, and selecting one would replace the form it is in.
+   */
+  selectsBlocks?: boolean;
 }
 
-export const TextMenu = ({ editor, config }: TextMenuProps) => {
+export const TextMenu = ({ editor, config, selectsBlocks = false }: TextMenuProps) => {
   const states = useTextmenuStates(editor);
   const blockOptions = useTextmenuContentTypes(editor);
   const toolbarRef = useRef<HTMLDivElement>(null);
@@ -91,7 +98,26 @@ export const TextMenu = ({ editor, config }: TextMenuProps) => {
   );
 
   const commands = useTextmenuCommands(editor, menuConfig, states);
-  const toolbarKeyboard = useToolbarKeyboard(editor, toolbarRef);
+
+  // The toolbar shows for the selected block, so select the one with the caret.
+  const setSelectedNode = useSetAtom(selectedNodeAtom);
+  const showToolbar = useCallback(() => {
+    if (editor.isDestroyed || !editor.isEditable) return false;
+    // A block such as an image is selected with the editor blurred. The caret is
+    // left over from somewhere else then.
+    if (selectedNode && !editor.isFocused) return false;
+    const block = blockWithCaret(editor.state.selection);
+    if (!block) return false;
+    editor.view.focus();
+    setSelectedNode(block);
+    editor.commands.updateSelectionState?.(block);
+    return true;
+  }, [editor, selectedNode, setSelectedNode]);
+  const toolbarKeyboard = useToolbarKeyboard(
+    editor,
+    toolbarRef,
+    selectsBlocks ? showToolbar : undefined
+  );
 
   const handleColorChange = useCallback(
     (color: string) => {

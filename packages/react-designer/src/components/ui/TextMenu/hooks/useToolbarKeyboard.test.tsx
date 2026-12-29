@@ -1,4 +1,4 @@
-import { fireEvent, render, screen } from "@testing-library/react";
+import { fireEvent, render, screen, waitFor } from "@testing-library/react";
 import { useRef } from "react";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { textMenuChain, textMenuHasFocus } from "@/components/utils/editorFocus";
@@ -13,9 +13,22 @@ function makeEditor() {
   return { view: { dom }, commands: { focus: vi.fn() }, chain: () => chain, chainFocus };
 }
 
-function Harness({ editor }: { editor: ReturnType<typeof makeEditor> }) {
+/** As Tiptap does: Escape blurs the editor. */
+function leaveWithEscape(dom: HTMLElement) {
+  dom.focus();
+  fireEvent.keyDown(dom, { key: "Escape" });
+  dom.blur();
+}
+
+function Harness({
+  editor,
+  showToolbar,
+}: {
+  editor: ReturnType<typeof makeEditor>;
+  showToolbar?: () => boolean;
+}) {
   const ref = useRef<HTMLDivElement>(null);
-  const handlers = useToolbarKeyboard(editor as never, ref);
+  const handlers = useToolbarKeyboard(editor as never, ref, showToolbar);
   return (
     <div role="toolbar" ref={ref} {...handlers}>
       <button aria-label="Bold" />
@@ -105,6 +118,128 @@ describe("useToolbarKeyboard", () => {
     editor.view.dom.focus();
     fireEvent.keyDown(editor.view.dom, { key: "F10" });
     expect(document.activeElement).toBe(editor.view.dom);
+  });
+
+  describe("Alt+F10 with the toolbar hidden", () => {
+    const setup = () => {
+      const editor = makeEditor();
+      // Shows on a delay, as the bubble menu does.
+      const showToolbar = vi.fn(() => {
+        editor.view.dom.focus();
+        setTimeout(() => {
+          screen.getByRole("toolbar").getClientRects = () => [{}] as unknown as DOMRectList;
+        }, 50);
+        return true;
+      });
+      render(<Harness editor={editor} showToolbar={showToolbar} />);
+      return { dom: editor.view.dom, showToolbar };
+    };
+    const pressAltF10 = (target: Element) =>
+      fireEvent.keyDown(target, { key: "F10", altKey: true });
+
+    it("shows the toolbar, then moves focus to it", async () => {
+      const { dom } = setup();
+      dom.focus();
+      pressAltF10(dom);
+      await waitFor(() => expect(document.activeElement).toBe(button("Bold")));
+    });
+
+    it("works from the page body once the editor has blurred", async () => {
+      const { dom } = setup();
+      leaveWithEscape(dom);
+      pressAltF10(document.body);
+      await waitFor(() => expect(document.activeElement).toBe(button("Bold")));
+    });
+
+    it("leaves the key alone if the user was last somewhere else on the page", () => {
+      const { dom, showToolbar } = setup();
+      const host = document.body.appendChild(document.createElement("input"));
+
+      dom.focus();
+      host.focus();
+      pressAltF10(host);
+      host.blur();
+      pressAltF10(document.body);
+
+      leaveWithEscape(dom);
+      fireEvent.pointerDown(document.body);
+      pressAltF10(document.body);
+      expect(showToolbar).not.toHaveBeenCalled();
+    });
+  });
+
+  describe("Alt+F10 straight after Escape", () => {
+    const pressOnPage = () => fireEvent.keyDown(document.body, { key: "F10", altKey: true });
+    const setup = () => {
+      const editor = makeEditor();
+      const showToolbar = vi.fn(() => true);
+      render(<Harness editor={editor} showToolbar={showToolbar} />);
+      return { dom: editor.view.dom, showToolbar };
+    };
+
+    it("still works after a toolbar button or a popover was clicked", () => {
+      const { dom, showToolbar } = setup();
+      for (const name of ["Bold", "Swatch"]) {
+        dom.focus();
+        fireEvent.pointerDown(button(name));
+        leaveWithEscape(dom);
+        pressOnPage();
+      }
+      expect(showToolbar).toHaveBeenCalledTimes(2);
+    });
+
+    it("does nothing for an editor the user hasn't used", () => {
+      const { dom, showToolbar } = setup();
+      // The brand footer takes focus and gives it back as it mounts.
+      dom.focus();
+      dom.blur();
+      pressOnPage();
+      expect(showToolbar).not.toHaveBeenCalled();
+    });
+
+    it("leaves a control inside a block alone", () => {
+      const { dom, showToolbar } = setup();
+      const upload = dom.appendChild(document.createElement("button"));
+      upload.focus();
+      fireEvent.keyDown(upload, { key: "F10", altKey: true });
+      expect(showToolbar).not.toHaveBeenCalled();
+      expect(document.activeElement).toBe(upload);
+    });
+
+    it("handles the key once, even if the page never sees it", () => {
+      const { dom, showToolbar } = setup();
+      dom.focus();
+      fireEvent.keyDown(dom, { key: "F10", altKey: true });
+      expect(showToolbar).toHaveBeenCalledTimes(1);
+
+      dom.addEventListener("keydown", (event) => event.stopPropagation());
+      fireEvent.keyDown(dom, { key: "F10", altKey: true });
+      expect(showToolbar).toHaveBeenCalledTimes(2);
+    });
+
+    it("follows focus between two elements in one shadow root", () => {
+      const editor = makeEditor();
+      const { dom } = editor.view;
+      const root = document.body
+        .appendChild(document.createElement("div"))
+        .attachShadow({ mode: "open" });
+      const field = root.appendChild(document.createElement("input"));
+      root.appendChild(dom);
+      const showToolbar = vi.fn(() => true);
+      render(<Harness editor={editor} showToolbar={showToolbar} />);
+
+      field.focus();
+      leaveWithEscape(dom);
+      pressOnPage();
+      expect(showToolbar).toHaveBeenCalledTimes(1);
+
+      dom.focus();
+      fireEvent.keyDown(dom, { key: "a" });
+      field.focus();
+      field.blur();
+      pressOnPage();
+      expect(showToolbar).toHaveBeenCalledTimes(1);
+    });
   });
 
   it("registers the toolbar, so focus there counts as the editor's", () => {

@@ -52,11 +52,15 @@ export function deepActiveElement(): Element | null {
  * it (an element removed from the page fires no blur) leaves nothing behind.
  */
 export function textMenuHasFocus(editor: object) {
+  return textMenuContains(editor, deepActiveElement());
+}
+
+/** Whether a node is in the editor's text menu or a popover it opened. */
+export function textMenuContains(editor: object, node: Node | null) {
   const state = textMenus.get(editor);
-  const active = deepActiveElement();
-  if (!state || !active) return false;
+  if (!state || !node) return false;
   for (const element of state.elements) {
-    if (element.isConnected && element.contains(active)) return true;
+    if (element.isConnected && element.contains(node)) return true;
   }
   return false;
 }

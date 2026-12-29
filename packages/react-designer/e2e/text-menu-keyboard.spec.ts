@@ -92,6 +92,89 @@ test.describe("Text toolbar keyboard access", () => {
     );
   });
 
+  test("Alt+F10 shows a hidden toolbar and moves focus to it", async ({ page }) => {
+    const focusIn = (selector: string) =>
+      page.evaluate(
+        (s) => document.querySelector(s)?.contains(document.activeElement) ?? false,
+        selector
+      );
+    // Tiptap moves focus on the next animation frame, so wait for it each time.
+    const leaveEditor = async () => {
+      await page.keyboard.press("Escape");
+      await expect.poll(() => focusIn(EDITOR)).toBe(false);
+      await expect(page.locator(TOOLBAR)).toBeHidden();
+    };
+    await page.locator(`${EDITOR} p`).first().click();
+    await page.keyboard.type("Hidden toolbar");
+    await expect(page.locator(TOOLBAR)).toBeVisible();
+
+    // After Escape, which leaves the editor.
+    await leaveEditor();
+    await page.keyboard.press("Alt+F10");
+    await expect.poll(() => focusIn(TOOLBAR)).toBe(true);
+
+    // Back in the text, typing goes on where it stopped.
+    await page.keyboard.press("Escape");
+    await expect.poll(() => focusIn(EDITOR)).toBe(true);
+    await page.keyboard.type("!");
+    await expect(page.locator(`${EDITOR} p`).first()).toHaveText("Hidden toolbar!");
+
+    // With focus in the text but no block selected, as when Tab brings the user in.
+    await leaveEditor();
+    await page.locator(EDITOR).focus();
+    await page.keyboard.press("Alt+F10");
+    await expect.poll(() => focusIn(TOOLBAR)).toBe(true);
+  });
+
+  test("Alt+F10 works after Escape when a toolbar button was clicked with the mouse", async ({
+    page,
+  }) => {
+    await selectTypedText(page, "Mouse then keys");
+    await page.locator(TOOLBAR).getByLabel("Bold", { exact: true }).click();
+    await page.keyboard.press("Escape");
+    await expect(page.locator(TOOLBAR)).toBeHidden();
+    await page.keyboard.press("Alt+F10");
+    await expect
+      .poll(() =>
+        page.evaluate(
+          (s) => document.querySelector(s)?.contains(document.activeElement) ?? false,
+          TOOLBAR
+        )
+      )
+      .toBe(true);
+  });
+
+  test("Alt+F10 in a sidebar field leaves the block's form alone", async ({ page }) => {
+    // This page passes no variables, so the field has no toolbar to show.
+    await setupMockedTest(page, mockTemplateDataSamples.fullTemplate, { skipNavigation: true });
+    await page.goto("/autofocus-test", { waitUntil: "domcontentloaded" });
+    await page.locator(`${EDITOR} p`).first().click();
+    await page.evaluate(() => {
+      const { currentEditor } = (
+        window as unknown as {
+          __COURIER_CREATE_TEST__: {
+            currentEditor: { commands: { setButton: (attrs: { label: string }) => void } };
+          };
+        }
+      ).__COURIER_CREATE_TEST__;
+      currentEditor.commands.setButton({ label: "Sign in" });
+    });
+    await page.locator(`${EDITOR} [data-node-type="button"]`).first().click();
+    const form = page.locator("[data-sidebar-form]");
+    const label = form
+      .locator(".variable-editor-container .tiptap[contenteditable='true']")
+      .first();
+    await label.click();
+    await page.keyboard.press("End");
+    await page.keyboard.press("Alt+F10");
+    // Longer than the shortcut waits for a toolbar to show.
+    await page.waitForTimeout(1200);
+    await expect(label).toBeFocused();
+    await page.keyboard.type(" now");
+    await expect(label).toContainText("now");
+    await expect(page.locator(TOOLBAR)).toBeHidden();
+  });
+
   test("a colour picked with the keyboard keeps the selection and returns to the toolbar", async ({
     page,
   }) => {
@@ -248,7 +331,7 @@ test.describe("Text toolbar keyboard access", () => {
         .toContain("Synced subject");
     });
 
-    test("a swatch clicked with the mouse applies the colour and closes the picker", async ({
+    test("a swatch clicked with the mouse applies the colour and leaves the picker open", async ({
       page,
     }) => {
       await selectTypedText(page, "Mouse colour");
@@ -258,6 +341,18 @@ test.describe("Text toolbar keyboard access", () => {
       await page.getByRole("button", { name: "#ef4444" }).click();
 
       await expect(page.locator(`${EDITOR} span[style*="color"]`)).toHaveText("Mouse colour");
+      // Another colour can be tried without opening the picker again.
+      await page.getByRole("button", { name: "#3b82f6" }).click();
+      await expect(
+        page.locator(`${EDITOR} span[style*="rgb(59, 130, 246)"], ${EDITOR} span[style*="#3b82f6"]`)
+      ).toHaveText("Mouse colour");
+      await expect(hex).toBeVisible();
+      expect(await page.evaluate(() => window.getSelection()?.toString().trim())).toBe(
+        "Mouse colour"
+      );
+
+      // A click back in the text closes it.
+      await page.locator(`${EDITOR} p`).first().click();
       await expect(hex).toHaveCount(0);
     });
   });
