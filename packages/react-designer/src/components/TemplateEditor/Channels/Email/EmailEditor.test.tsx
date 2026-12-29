@@ -432,6 +432,24 @@ describe("EmailEditor", () => {
         expect(mockEditorInstance.commands.focus).not.toHaveBeenCalled();
       });
 
+      // A clear on a timer would drop a block the user clicked in the meantime.
+      it("clears an old selection at once, and not again later, when autofocus is false", () => {
+        vi.useFakeTimers();
+        try {
+          render(<EmailEditor autofocus={false} />);
+          vi.runAllTimers();
+          mockSetSelectedNode.mockClear();
+          onCreate();
+          expect(mockSetSelectedNode.mock.calls).toEqual([[null]]);
+
+          mockSetSelectedNode.mockClear();
+          vi.runAllTimers();
+          expect(mockSetSelectedNode).not.toHaveBeenCalled();
+        } finally {
+          vi.useRealTimers();
+        }
+      });
+
       // The load-time caret used to select the first block, flashing its
       // sidebar and text toolbar until a timer cleared it.
       it("does not select a block for the autofocus caret, but does for a later one", () => {

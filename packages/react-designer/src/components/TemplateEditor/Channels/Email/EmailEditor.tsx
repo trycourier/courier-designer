@@ -485,10 +485,14 @@ const EmailEditor = ({
       } else if (autofocus) {
         withLoadSelection(() => editor.commands.focus("start", { scrollIntoView: false }));
       }
-      if (setSelectedNode) {
+      if (autofocus) {
         setTimeout(() => {
           setSelectedNode(null);
         }, 100);
+      } else {
+        // Drop a selection left from before this editor, but at once: later,
+        // it could be a block the user has clicked since.
+        setSelectedNode(null);
       }
     },
     [setSelectedNode, onUpdate, variableViewMode, autofocus]
