@@ -1,4 +1,5 @@
 import type { ElementalContent, ElementalLocales, ElementalNode } from "@/types/elemental.types";
+import { channelBlocks } from "../updateElemental";
 
 /**
  * Extracts the existing meta element from a channel in the original content.
@@ -196,19 +197,23 @@ export function cleanSMSElements(elements: ElementalNode[]): ElementalNode[] {
 }
 
 /**
- * Cleans the entire template content by applying Inbox cleaning logic to all Inbox channels.
+ * Cleans the template content by applying Inbox cleaning logic to the Inbox block being edited.
  */
 export function cleanTemplateContent(content: ElementalContent): ElementalContent {
   return {
     ...content,
     elements: content.elements.map((element) => {
-      if (element.type === "channel" && element.channel === "inbox" && element.elements) {
+      if (
+        element.type === "channel" &&
+        element === channelBlocks(content, "inbox")[0] &&
+        element.elements
+      ) {
         return {
           ...element,
           elements: cleanInboxElements(element.elements),
         };
       }
-      // Keep non-inbox channels as-is
+      // Keep every other block as-is
       return element;
     }),
   };

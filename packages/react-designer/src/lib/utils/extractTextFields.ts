@@ -9,6 +9,7 @@ import type {
   ElementalTextContentNode,
   TextStyle,
 } from "@/types/elemental.types";
+import { channelBlocks } from "./updateElemental";
 
 /**
  * FNV-1a hash — fast, non-crypto, good distribution for short strings.
@@ -400,6 +401,8 @@ export function extractTextFields(
     if (topNode.type === "channel") {
       const channelNode = topNode as ElementalChannelNode;
       const channel = channelNode.channel;
+      // Field ids name the channel, so they can only address its first block.
+      if (topNode !== channelBlocks(content, channel)[0]) continue;
 
       if (channelNode.elements) {
         walkElements(channelNode.elements, channel, channel, fields);
@@ -446,9 +449,8 @@ export function updateLocaleTranslation(
   return {
     ...content,
     elements: content.elements.map((el) => {
-      if (el.type !== "channel") return el;
+      if (el !== channelBlocks(content, channelName)[0]) return el;
       const chan = el as unknown as ElementalChannelNode;
-      if (chan.channel !== channelName) return el;
 
       if (parts[1] === "raw") {
         return updateRawLocale(chan, parts[2], localeCode, value);
@@ -485,9 +487,8 @@ export function updateLocaleTranslationWithElements(
   return {
     ...content,
     elements: content.elements.map((el) => {
-      if (el.type !== "channel") return el;
+      if (el !== channelBlocks(content, channelName)[0]) return el;
       const chan = el as unknown as ElementalChannelNode;
-      if (chan.channel !== channelName) return el;
 
       const fieldName = parts[parts.length - 1];
       const indices = parts.slice(1, -1).map(Number);

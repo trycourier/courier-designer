@@ -1809,3 +1809,19 @@ describe("inbox never writes an un-interpolated raw.title", () => {
     expect(result.elements[0]).toEqual({ type: "meta", title: "{{data.title}}" });
   });
 });
+
+describe("cleanTemplateContent with several inbox blocks", () => {
+  it("cleans the first and returns the others as stored", () => {
+    const block = () => ({
+      type: "channel" as const,
+      channel: "inbox",
+      elements: [{ type: "text", content: "x", background_color: "transparent" } as any],
+    });
+    const content: ElementalContent = { version: "2022-01-01", elements: [block(), block()] };
+
+    const cleaned = cleanTemplateContent(content);
+
+    expect((cleaned.elements[0] as any).elements[0]).not.toHaveProperty("background_color");
+    expect(cleaned.elements[1]).toBe(content.elements[1]);
+  });
+});

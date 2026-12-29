@@ -31,6 +31,7 @@ import {
 } from "../../Providers/store";
 import { templateEditorPublishedAtAtom, isSidebarExpandedAtom, readOnlyAtom } from "../store";
 import type { TemplateEditorProps } from "../TemplateEditor";
+import { useRemovesSeveralBlocks } from "./ChannelBlocksNotice";
 import { useChannels } from "./useChannels";
 
 interface ChannelsProps extends Pick<TemplateEditorProps, "hidePublish" | "channels"> {
@@ -58,6 +59,8 @@ export const Channels = ({
       routing,
       rendersTabs: true,
     });
+
+  const removesSeveralBlocks = useRemovesSeveralBlocks(channel);
 
   useEffect(() => {
     if (isTemplateSaving === true) {
@@ -142,7 +145,7 @@ export const Channels = ({
                     <AlertDialogContent ref={mainLayoutRef}>
                       <AlertDialogHeader>
                         <AlertDialogDescription>
-                          Are you sure you want to delete this channel?
+                          {removesSeveralBlocks ?? "Are you sure you want to delete this channel?"}
                         </AlertDialogDescription>
                       </AlertDialogHeader>
                       <AlertDialogFooter>

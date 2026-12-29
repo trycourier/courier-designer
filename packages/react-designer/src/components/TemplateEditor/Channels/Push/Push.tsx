@@ -36,6 +36,7 @@ import type { HTMLAttributes } from "react";
 import { forwardRef, memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { MainLayout } from "../../../ui/MainLayout";
 import type { TemplateEditorProps } from "../../TemplateEditor";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 
@@ -463,6 +464,7 @@ const PushComponent = forwardRef<HTMLDivElement, PushProps>(
         {...rest}
         ref={ref}
       >
+        {!readOnly && <ChannelBlocksNotice channel="push" />}
         {render?.({
           content,
           extensions,

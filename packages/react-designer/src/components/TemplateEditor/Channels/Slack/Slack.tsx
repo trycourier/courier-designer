@@ -52,6 +52,7 @@ import { MainLayout } from "../../../ui/MainLayout";
 import type { TemplateEditorProps } from "../../TemplateEditor";
 import { usePragmaticDnd } from "../../hooks/usePragmaticDnd";
 import { useSyncEditorItems } from "../../hooks/useSyncEditorItems";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 
@@ -615,6 +616,7 @@ const SlackComponent = forwardRef<HTMLDivElement, SlackProps>(
         ref={ref}
         {...rest}
       >
+        {!readOnly && <ChannelBlocksNotice channel="slack" />}
         <>
           {render?.({
             content,

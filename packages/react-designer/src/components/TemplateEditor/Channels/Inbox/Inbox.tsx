@@ -39,6 +39,7 @@ import type { HTMLAttributes } from "react";
 import { forwardRef, memo, useCallback, useEffect, useMemo, useRef } from "react";
 import { MainLayout } from "../../../ui/MainLayout";
 import type { TemplateEditorProps } from "../../TemplateEditor";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 
@@ -450,6 +451,7 @@ const InboxComponent = forwardRef<HTMLDivElement, InboxProps>(
         {...rest}
         ref={ref}
       >
+        {!readOnly && <ChannelBlocksNotice channel="inbox" />}
         {render?.({
           content: content!,
           extensions,

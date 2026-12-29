@@ -30,6 +30,7 @@ import {
   type VisibleBlockItem,
 } from "../../store";
 import type { TemplateEditorProps } from "../../TemplateEditor";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { usePragmaticDnd } from "../../hooks/usePragmaticDnd";
 import { useSyncEditorItems } from "../../hooks/useSyncEditorItems";
@@ -532,6 +533,7 @@ const EmailComponent = forwardRef<HTMLDivElement, EmailProps>(
         }
         {...rest}
       >
+        {!readOnly && <ChannelBlocksNotice channel="email" />}
         <>
           {render?.({
             subject,

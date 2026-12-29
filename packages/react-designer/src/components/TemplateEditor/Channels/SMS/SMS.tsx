@@ -36,6 +36,7 @@ import { MainLayout } from "../../../ui/MainLayout";
 // import { IPhoneFrame } from "../../IPhoneFrame";
 import type { ChannelType } from "@/store";
 import type { TemplateEditorProps } from "../../TemplateEditor";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 
@@ -391,6 +392,7 @@ const SMSComponent = forwardRef<HTMLDivElement, SMSProps>(
         {...rest}
         ref={ref}
       >
+        {!readOnly && <ChannelBlocksNotice channel="sms" />}
         {render?.({
           content,
           extensions,

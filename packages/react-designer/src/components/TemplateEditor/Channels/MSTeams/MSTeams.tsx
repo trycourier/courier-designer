@@ -55,6 +55,7 @@ import React, {
 import { MainLayout } from "../../../ui/MainLayout";
 import type { TemplateEditorProps } from "../../TemplateEditor";
 import { usePragmaticDnd } from "../../hooks/usePragmaticDnd";
+import { ChannelBlocksNotice } from "../ChannelBlocksNotice";
 import { Channels } from "../Channels";
 import { useHandlebarsPreviewData } from "@/hooks/useHandlebarsPreviewData";
 
@@ -742,6 +743,7 @@ const MSTeamsComponent = forwardRef<HTMLDivElement, MSTeamsProps>(
         ref={ref}
         {...rest}
       >
+        {!readOnly && <ChannelBlocksNotice channel="msteams" />}
         <>
           {render?.({
             content,

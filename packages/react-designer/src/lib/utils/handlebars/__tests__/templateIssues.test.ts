@@ -1,5 +1,6 @@
 import { describe, expect, it } from "vitest";
 import { INVALID, VALID } from "./handlebarsMatrix.fixture";
+import { issueTarget } from "../issueTarget";
 import { collectTemplateIssues, severityForCode } from "../templateIssues";
 
 const channel = (elements: unknown[], raw?: Record<string, string>) =>
@@ -419,5 +420,43 @@ describe("an image's alt text", () => {
       ],
     };
     expect(collectTemplateIssues(content as never).map((issue) => issue.field)).toEqual(["href"]);
+  });
+});
+
+describe("a second block for the same channel", () => {
+  const twoBlocks = (first: unknown[], second: unknown[]) =>
+    ({
+      version: "2022-01-01",
+      elements: [
+        { type: "channel", channel: "email", elements: first },
+        { type: "channel", channel: "email", elements: second },
+      ],
+    }) as never;
+
+  it("reports a blocking issue without pointing into the block on the canvas", () => {
+    const content = twoBlocks([text("fine")], [text("{{#if data.x}} never closed")]);
+    const issues = collectTemplateIssues(content);
+
+    expect(issues).toHaveLength(1);
+    expect(issues[0].severity).toBe("blocking");
+    expect(issues[0].message).toMatch(/^In email block 2, which was added through the API: /);
+    expect(issues[0].elementIndex).toBeUndefined();
+    expect(issues[0].block).toBe(2);
+    expect(issueTarget(issues[0], content)).toEqual({ channel: "email" });
+  });
+
+  it("leaves out its warnings, which the editor can't clear", () => {
+    const warns = text("{{data.nope}}");
+    const options = { variableValidation: { validate: () => false } };
+    const single = collectTemplateIssues(twoBlocks([warns], []), options);
+    expect(single.every((issue) => issue.severity === "warning")).toBe(true);
+    expect(single.length).toBeGreaterThan(0);
+    expect(collectTemplateIssues(twoBlocks([warns], [warns]), options)).toEqual(single);
+  });
+
+  it("still points at the first block's own issues", () => {
+    const broken = text("{{#if data.x}} never closed");
+    const issues = collectTemplateIssues(twoBlocks([text("fine"), broken], [text("fine")]));
+    expect(issues.map((issue) => issue.elementIndex)).toEqual([1]);
   });
 });
