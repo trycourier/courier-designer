@@ -79,7 +79,7 @@ describe("HardBreak Extension", () => {
 
     it("should parse both new wrapper format and legacy br tags", () => {
       // The parseHTML should recognize both:
-      // 1. New format: <span data-hard-break="true"><br>​</span>
+      // 1. New format: <span data-hard-break="true"><br>\u200B</span>
       // 2. Legacy format: <br>
       expect(HardBreak).toBeDefined();
       expect(HardBreak.name).toBe("hardBreak");

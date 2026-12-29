@@ -1,7 +1,7 @@
 import { Document } from "@tiptap/extension-document";
 import { Text } from "@tiptap/extension-text";
 import { Editor } from "@tiptap/core";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection } from "@tiptap/pm/state";
 import { beforeEach, describe, expect, it } from "vitest";
 import { HardBreak } from "../HardBreak/HardBreak";
 import { HandlebarsExpressionNode } from "../HandlebarsExpression";

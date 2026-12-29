@@ -1,7 +1,7 @@
 import type { Editor } from "@tiptap/react";
 import { useAtomValue } from "jotai";
 import { useCallback, useEffect, useState } from "react";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection } from "@tiptap/pm/state";
 import { channelAtom } from "@/store";
 import { pendingLinkAtom, selectedNodeAtom } from "../store";
 import { isBrandColorRef } from "@/lib/utils/brandColors";

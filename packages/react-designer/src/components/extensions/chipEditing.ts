@@ -1,6 +1,6 @@
 import type { Attribute, Editor, KeyboardShortcutCommand } from "@tiptap/core";
-import type { NodeType } from "prosemirror-model";
-import { NodeSelection } from "prosemirror-state";
+import type { NodeType } from "@tiptap/pm/model";
+import { NodeSelection } from "@tiptap/pm/state";
 import { useEffect } from "react";
 
 /**

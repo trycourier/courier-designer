@@ -10,7 +10,7 @@ import {
   EMAIL_DEFAULT_BACKGROUND_COLOR,
   EMAIL_DEFAULT_CONTENT_BODY_COLOR,
 } from "../store";
-import type { ElementalContent } from "@/types/elemental.types";
+import type { ElementalChannelNode, ElementalContent } from "@/types/elemental.types";
 import type { ReactNode } from "react";
 
 function makeEmailContent(overrides: Record<string, string> = {}): ElementalContent {
@@ -143,7 +143,7 @@ describe("useEmailBackgroundColors", () => {
       const updated = store.get(templateEditorContentAtom);
       const emailCh = updated?.elements?.find(
         (el: any) => el.type === "channel" && el.channel === "email"
-      );
+      ) as ElementalChannelNode | undefined;
       expect(emailCh?.background_color).toBe("#aabbcc");
     });
 
@@ -161,7 +161,7 @@ describe("useEmailBackgroundColors", () => {
       const updated = store.get(templateEditorContentAtom);
       const emailCh = updated?.elements?.find(
         (el: any) => el.type === "channel" && el.channel === "email"
-      );
+      ) as ElementalChannelNode | undefined;
       expect(emailCh?.content_body_color).toBe("#112233");
     });
 
@@ -193,7 +193,7 @@ describe("useEmailBackgroundColors", () => {
       const updated = store.get(templateEditorContentAtom);
       const emailCh = updated?.elements?.find(
         (el: any) => el.type === "channel" && el.channel === "email"
-      );
+      ) as ElementalChannelNode | undefined;
 
       expect(emailCh?.background_color).toBe("#aaaaaa");
       expect(emailCh?.content_body_color).toBe("#bbbbbb");

@@ -1,6 +1,12 @@
 import React, { useRef, useCallback, useState, lazy, Suspense } from "react";
-import type { Monaco } from "@monaco-editor/react";
-import type { editor } from "monaco-editor";
+import type { Monaco, OnMount } from "@monaco-editor/react";
+
+// Editor types come from @monaco-editor/react rather than `monaco-editor` directly. This file's
+// published declarations would otherwise import `monaco-editor`, whose types newer versions only
+// expose through its `exports` map, so consumers on `moduleResolution: "node"` could not
+// resolve them.
+type CodeEditor = Parameters<OnMount>[0];
+type EditorMarker = ReturnType<Monaco["editor"]["getModelMarkers"]>[number];
 import { Spinner } from "@/components/ui/Spinner";
 import { useIsDarkMode } from "../shared/useIsDarkMode";
 
@@ -12,11 +18,7 @@ const Editor = lazy(() =>
   }))
 );
 
-export type HTMLValidator = (
-  code: string,
-  editor: editor.IStandaloneCodeEditor,
-  monaco: Monaco
-) => boolean;
+export type HTMLValidator = (code: string, editor: CodeEditor, monaco: Monaco) => boolean;
 
 interface MonacoCodeEditorProps {
   code: string;
@@ -79,7 +81,7 @@ function useDebounce<T extends (...args: any[]) => void>(callback: T, delay: num
  */
 export const getHTMLValidationErrors = (
   code: string,
-  editor: editor.IStandaloneCodeEditor,
+  editor: CodeEditor,
   monaco: Monaco
 ): string[] => {
   if (!editor || !monaco) return [];
@@ -91,7 +93,7 @@ export const getHTMLValidationErrors = (
   const markers = monaco.editor.getModelMarkers({ resource: model.uri });
 
   // Filter for errors only (severity 8), ignore warnings and info
-  const markerErrors = markers.filter((marker: editor.IMarker) => marker.severity === 8);
+  const markerErrors = markers.filter((marker: EditorMarker) => marker.severity === 8);
 
   if (markerErrors.length > 0) {
     return markerErrors
@@ -188,7 +190,7 @@ export const MonacoCodeEditor: React.FC<MonacoCodeEditorProps> = ({
   onValidationErrors,
   validator = defaultHTMLValidator,
 }) => {
-  const editorRef = useRef<editor.IStandaloneCodeEditor | null>(null);
+  const editorRef = useRef<CodeEditor | null>(null);
   const monacoRef = useRef<Monaco | null>(null);
   const [isValid, setIsValid] = useState(true);
   // null so the first check always reports, clearing errors left over from another block
@@ -246,7 +248,7 @@ export const MonacoCodeEditor: React.FC<MonacoCodeEditorProps> = ({
     }, 150); // Give Monaco time to compute validation markers
   }, 500); // 500ms debounce
 
-  const handleEditorDidMount = (editor: editor.IStandaloneCodeEditor, monaco: Monaco) => {
+  const handleEditorDidMount = (editor: CodeEditor, monaco: Monaco) => {
     editorRef.current = editor;
     monacoRef.current = monaco;
     editor.focus();

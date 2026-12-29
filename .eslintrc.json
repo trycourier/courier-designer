@@ -68,5 +68,35 @@
     "import/no-duplicates": "error",
     "react-hooks/rules-of-hooks": "error",
     "react-hooks/exhaustive-deps": "error"
-  }
+  },
+  "overrides": [
+    {
+      "files": ["**/*.test.ts", "**/*.test.tsx", "**/*.spec.ts", "**/*.spec.tsx"],
+      "rules": {
+        "@typescript-eslint/consistent-type-assertions": [
+          "error",
+          {
+            "assertionStyle": "as",
+            "objectLiteralTypeAssertions": "allow"
+          }
+        ]
+      }
+    },
+    {
+      "files": ["packages/react-designer/src/**/*.ts", "packages/react-designer/src/**/*.tsx"],
+      "rules": {
+        "no-restricted-imports": [
+          "error",
+          {
+            "patterns": [
+              {
+                "group": ["prosemirror-*"],
+                "message": "Import ProseMirror through @tiptap/pm/* (e.g. @tiptap/pm/state). prosemirror-* packages are not dependencies of @trycourier/react-designer, so the published bundle cannot resolve them."
+              }
+            ]
+          }
+        ]
+      }
+    }
+  ]
 }

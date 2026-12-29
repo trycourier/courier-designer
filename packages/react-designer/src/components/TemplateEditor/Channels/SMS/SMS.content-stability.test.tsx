@@ -61,13 +61,9 @@ vi.mock("sms-segments-calculator", () => ({
 
 describe("SMS Content Stability (Bug C-16410)", () => {
   let store: ReturnType<typeof createStore>;
-  let contentRenderCount: number;
-  let lastContentRef: unknown;
 
   beforeEach(() => {
     store = createStore();
-    contentRenderCount = 0;
-    lastContentRef = null;
 
     // Set initial state
     store.set(isTemplateLoadingAtom, false);
@@ -80,61 +76,16 @@ describe("SMS Content Stability (Bug C-16410)", () => {
     vi.clearAllMocks();
   });
 
-  /**
-   * Custom render function that tracks content prop changes
-   * This simulates what EditorProvider would see
-   */
-  const TrackingRender = ({
-    content,
-    extensions,
-    editable,
-    autofocus,
-    onUpdate,
-  }: SMSRenderProps) => {
-    const renderCountRef = useRef(0);
-    const prevContentRef = useRef(content);
-
-    useEffect(() => {
-      renderCountRef.current += 1;
-      contentRenderCount = renderCountRef.current;
-
-      // Track if content reference changed
-      if (prevContentRef.current !== content) {
-        lastContentRef = content;
-      }
-      prevContentRef.current = content;
-    });
-
-    return (
-      <div data-testid="tracking-render">
-        <span data-testid="render-count">{renderCountRef.current}</span>
-        <span data-testid="content-present">{content ? "yes" : "no"}</span>
-      </div>
-    );
-  };
-
   it("BUG TEST: content prop should NOT change when templateEditorContent updates externally", async () => {
-    const wrapper = ({ children }: { children: React.ReactNode }) => (
-      <Provider store={store}>{children}</Provider>
-    );
-
     // Track content reference changes
     let contentChangeCount = 0;
-    let initialContentRef: unknown = null;
 
-    const ContentTracker = ({
-      content,
-      extensions,
-      editable,
-      autofocus,
-      onUpdate,
-    }: SMSRenderProps) => {
+    const ContentTracker = ({ content }: SMSRenderProps) => {
       const prevContentRef = useRef<unknown>(undefined);
 
       useEffect(() => {
         if (prevContentRef.current === undefined) {
-          // First render - store initial content reference
-          initialContentRef = content;
+          // First render
           prevContentRef.current = content;
         } else if (prevContentRef.current !== content) {
           // Content reference changed!
@@ -146,7 +97,7 @@ describe("SMS Content Stability (Bug C-16410)", () => {
       return <div data-testid="content-tracker">{content ? "has-content" : "no-content"}</div>;
     };
 
-    const { rerender } = render(
+    render(
       <Provider store={store}>
         <SMS routing={{ method: "single", channels: ["sms"] }} render={ContentTracker} />
       </Provider>
@@ -203,13 +154,7 @@ describe("SMS Content Stability (Bug C-16410)", () => {
     let editorProviderRecreateCount = 0;
     let lastSeenContent: unknown = null;
 
-    const EditorProviderSimulator = ({
-      content,
-      extensions,
-      editable,
-      autofocus,
-      onUpdate,
-    }: SMSRenderProps) => {
+    const EditorProviderSimulator = ({ content }: SMSRenderProps) => {
       useEffect(() => {
         // In real EditorProvider, a new content prop causes recreation
         if (lastSeenContent !== null && lastSeenContent !== content) {
@@ -263,13 +208,7 @@ describe("SMS Content Stability (Bug C-16410)", () => {
 
     let contentWasSet = false;
 
-    const LoadingTracker = ({
-      content,
-      extensions,
-      editable,
-      autofocus,
-      onUpdate,
-    }: SMSRenderProps) => {
+    const LoadingTracker = ({ content }: SMSRenderProps) => {
       useEffect(() => {
         if (content !== null) {
           contentWasSet = true;
@@ -404,7 +343,7 @@ describe("SMS read-only version preview (C-19931)", () => {
     // Guards the wiring, not just the memo: a host that drives the canvas
     // through the atom rather than the `value` prop must still see the
     // selected version. Keying only off `value` made this silently inert.
-    const { rerender } = render(
+    render(
       <Provider store={store}>
         <SMS readOnly routing={{ method: "single", channels: ["sms"] }} render={ContentText} />
       </Provider>

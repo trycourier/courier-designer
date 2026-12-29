@@ -1,5 +1,5 @@
 import { describe, it, expect, vi } from "vitest";
-import { atom, createStore } from "jotai";
+import { createStore } from "jotai";
 import {
   flushFunctionsAtom,
   flushAllPendingUpdates,

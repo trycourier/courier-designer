@@ -7,7 +7,7 @@ const mockAtomValues = new Map();
 
 // Mock jotai
 vi.mock("jotai", async () => {
-  const actual = await vi.importActual("jotai");
+  const actual = await vi.importActual<Record<string, unknown>>("jotai");
   return {
     ...actual,
     useAtomValue: vi.fn((atom) => {
@@ -17,7 +17,7 @@ vi.mock("jotai", async () => {
 });
 
 vi.mock("../../TemplateEditor/store", async () => {
-  const actual = await vi.importActual("../../TemplateEditor/store");
+  const actual = await vi.importActual<Record<string, unknown>>("../../TemplateEditor/store");
   const variableValuesAtomMock = Symbol("variableValuesAtom");
 
   return {

@@ -26,7 +26,7 @@ const open = (action: Record<string, unknown>) =>
   convertElementalToTiptap(inbox(action), { channel: "inbox" });
 
 const save = (action: Record<string, unknown>) =>
-  convertTiptapToElemental(open(action)) as Array<Record<string, unknown>>;
+  convertTiptapToElemental(open(action)) as unknown as Array<Record<string, unknown>>;
 
 const nodes = (doc: { content?: unknown[] }): Record<string, any>[] => {
   const out: Record<string, any>[] = [];
@@ -98,7 +98,7 @@ describe("variables in a paired Inbox row", () => {
   it("keeps both labels and the URL", () => {
     const saved = convertTiptapToElemental(
       convertElementalToTiptap(pair, { channel: "inbox" })
-    ) as Array<Record<string, unknown>>;
+    ) as unknown as Array<Record<string, unknown>>;
 
     expect(saved.map((a) => a.content)).toEqual(["Yes {{a}}", "No {{b}}"]);
     expect(saved[0].href).toBe("https://a.com/{{id}}");

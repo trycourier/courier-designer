@@ -175,7 +175,7 @@ describe("renderElementalPreview", () => {
     };
 
     const result = renderElementalPreview(content, { data: { foo: "bar", name: "Ada" } });
-    const channel = result.content.elements[0] as { elements: Record<string, string>[] };
+    const channel = result.content.elements[0] as unknown as { elements: Record<string, string>[] };
     expect(channel.elements[0].title).toBe("This is bar!");
     expect(channel.elements[1].content).toBe("Hello Ada");
   });

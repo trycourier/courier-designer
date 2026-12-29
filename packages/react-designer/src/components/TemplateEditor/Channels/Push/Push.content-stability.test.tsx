@@ -74,21 +74,13 @@ describe("Push Content Stability (Bug C-16410)", () => {
   it("BUG TEST: content prop should NOT change when templateEditorContent updates externally", async () => {
     // Track content reference changes
     let contentChangeCount = 0;
-    let initialContentRef: unknown = null;
 
-    const ContentTracker = ({
-      content,
-      extensions,
-      editable,
-      autofocus,
-      onUpdate,
-    }: PushRenderProps) => {
+    const ContentTracker = ({ content }: PushRenderProps) => {
       const prevContentRef = useRef<unknown>(undefined);
 
       useEffect(() => {
         if (prevContentRef.current === undefined) {
-          // First render - store initial content reference
-          initialContentRef = content;
+          // First render
           prevContentRef.current = content;
         } else if (prevContentRef.current !== content) {
           // Content reference changed!
@@ -145,13 +137,7 @@ describe("Push Content Stability (Bug C-16410)", () => {
     let editorProviderRecreateCount = 0;
     let lastSeenContent: unknown = null;
 
-    const EditorProviderSimulator = ({
-      content,
-      extensions,
-      editable,
-      autofocus,
-      onUpdate,
-    }: PushRenderProps) => {
+    const EditorProviderSimulator = ({ content }: PushRenderProps) => {
       useEffect(() => {
         if (lastSeenContent !== null && lastSeenContent !== content) {
           editorProviderRecreateCount++;
@@ -193,13 +179,7 @@ describe("Push Content Stability (Bug C-16410)", () => {
 
     let contentWasSet = false;
 
-    const LoadingTracker = ({
-      content,
-      extensions,
-      editable,
-      autofocus,
-      onUpdate,
-    }: PushRenderProps) => {
+    const LoadingTracker = ({ content }: PushRenderProps) => {
       useEffect(() => {
         if (content !== null) {
           contentWasSet = true;

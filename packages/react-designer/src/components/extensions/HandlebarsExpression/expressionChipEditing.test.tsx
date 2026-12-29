@@ -32,6 +32,7 @@ const Harness: React.FC<{
 
   return (
     <HandlebarsExpressionView
+      {...restProps}
       node={nodeStub as unknown as NodeViewProps["node"]}
       editor={editor}
       getPos={() => 0}
@@ -40,7 +41,6 @@ const Harness: React.FC<{
         setAttrs((current) => ({ ...current, ...next }));
       }}
       deleteNode={deleteNode}
-      {...restProps}
     />
   );
 };

@@ -2,7 +2,7 @@ import { selectedNodeAtom } from "@/components/ui/TextMenu/store";
 import type { TemplateIssue } from "@/lib/utils/handlebars/templateIssues";
 import { channelAtom } from "@/store";
 import type { Editor } from "@tiptap/core";
-import { Schema } from "@tiptap/pm/model";
+import { Schema, type Node as ProseMirrorNode } from "@tiptap/pm/model";
 import { createStore } from "jotai";
 import { afterEach, describe, expect, it, vi } from "vitest";
 import { enabledChannelsAtom, templateEditorAtom } from "../store";
@@ -36,7 +36,7 @@ const schema = new Schema({
   },
 });
 
-const p = (...content: Parameters<typeof schema.node>[2][]) =>
+const p = (...content: (ProseMirrorNode | ProseMirrorNode[])[]) =>
   schema.node("paragraph", null, content.flat());
 
 /** Just the state a reveal reads. */
@@ -227,7 +227,9 @@ describe("focusing a field", () => {
     document.body.innerHTML =
       '<div data-issue-field="subject" id="subject"></div><div id="designer"></div>';
     visible(document.getElementById("subject")!);
-    expect(findIssueField("subject", () => document.getElementById("designer"))?.id).toBe("subject");
+    expect(findIssueField("subject", () => document.getElementById("designer"))?.id).toBe(
+      "subject"
+    );
   });
 
   it("focuses the input inside the wrapper, not a prefix button before it", () => {

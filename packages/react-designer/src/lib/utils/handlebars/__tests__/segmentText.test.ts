@@ -237,6 +237,6 @@ describe("how badly wrong a segment is", () => {
 
   it("says nothing about a segment with no problem", () => {
     expect(severityOf("{{data.name}}")).toMatchObject({ isInvalid: false });
-    expect(severityOf("{{data.name}}").severity).toBeUndefined();
+    expect((severityOf("{{data.name}}") as { severity?: string }).severity).toBeUndefined();
   });
 });

@@ -71,12 +71,12 @@ describe("useTemplateActions - contentTransformer", () => {
 
     const transformer1: ContentTransformer = (content) => ({
       ...content,
-      version: "transformer1",
+      version: "transformer1" as never,
     });
 
     const transformer2: ContentTransformer = (content) => ({
       ...content,
-      version: "transformer2",
+      version: "transformer2" as never,
     });
 
     // Set different transformers

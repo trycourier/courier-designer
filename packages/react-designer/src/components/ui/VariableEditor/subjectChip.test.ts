@@ -6,7 +6,7 @@ import {
   shouldRestoreCaret,
 } from "@/components/extensions/chipEditing";
 import { shouldPreventEnter, SimpleVariableNode } from "./shared";
-import { NodeSelection, TextSelection } from "prosemirror-state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 
 /**
  * The subject and header inputs use their own variable node. It behaved

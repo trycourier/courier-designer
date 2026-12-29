@@ -567,7 +567,7 @@ describe("Selection Component", () => {
       const extension = Selection.configure();
       expect(extension.options.shouldHandleClick).toBeDefined();
       expect(typeof extension.options.shouldHandleClick).toBe("function");
-      expect(extension.options.shouldHandleClick()).toBe(true);
+      expect(extension.options.shouldHandleClick?.()).toBe(true);
     });
 
     it("should accept custom shouldHandleClick callback", () => {

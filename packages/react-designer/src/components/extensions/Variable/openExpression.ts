@@ -1,4 +1,4 @@
-import type { EditorState } from "prosemirror-state";
+import type { EditorState } from "@tiptap/pm/state";
 
 /**
  * Whether the caret sits inside an unclosed `{{` in the current text block.

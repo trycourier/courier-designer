@@ -1,6 +1,6 @@
 import { Extension } from "@tiptap/core";
 import { Suggestion } from "@tiptap/suggestion";
-import { Plugin, PluginKey } from "prosemirror-state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { suggestion } from "./commands";
 
 export const SlashMenu = Extension.create({

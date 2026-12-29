@@ -1,7 +1,7 @@
 import type { NodeViewProps } from "@tiptap/core";
 import { NodeViewWrapper } from "@tiptap/react";
 import { useAtomValue } from "jotai";
-import { NodeSelection, TextSelection } from "prosemirror-state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
 import React, { useCallback, useEffect, useMemo, useState } from "react";
 import { variableValuesAtom } from "../../TemplateEditor/store";
 import { VariableChipBase } from "../../ui/VariableEditor/VariableChipBase";

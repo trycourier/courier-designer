@@ -1,42 +1,55 @@
 import { TemplateEditor, TemplateProvider } from "@trycourier/react-designer";
 import { useRef, useCallback, useState } from "react";
-import { createRoot, Root } from "react-dom/client";
+import type { Root } from "react-dom/client";
+import { createRoot } from "react-dom/client";
 import { useOutletContext } from "react-router-dom";
-import { LayoutContext } from "./Layout";
+import type { LayoutContext } from "./Layout";
 
 /**
  * Shadow DOM Drag-and-Drop Fix for pragmatic-drag-and-drop
- * 
+ *
  * This fixes the known incompatibility between pragmatic-drag-and-drop and Shadow DOM.
  * The library uses event.target to look up draggable elements in a registry,
  * but Shadow DOM re-targets events to the shadow host, breaking the lookup.
- * 
+ *
  * This fix monkey-patches Event.prototype to make 'target' return the real
  * element from composedPath() for drag events originating from shadow DOM.
- * 
+ *
  * @see https://github.com/atlassian/pragmatic-drag-and-drop/issues/15
  */
 const PATCHED_EVENTS = new Set([
   // Drag events
-  "dragstart", "drag", "dragend", "dragenter", "dragleave", "dragover", "drop",
+  "dragstart",
+  "drag",
+  "dragend",
+  "dragenter",
+  "dragleave",
+  "dragover",
+  "drop",
   // Mouse events (needed for drag handle detection)
-  "mousedown", "mouseup", "mousemove", "click",
+  "mousedown",
+  "mouseup",
+  "mousemove",
+  "click",
   // Pointer events (needed for drag handle detection)
-  "pointerdown", "pointerup", "pointermove", "pointercancel",
+  "pointerdown",
+  "pointerup",
+  "pointermove",
+  "pointercancel",
 ]);
 
 function applyShadowDomDndFix(shadowRoot: ShadowRoot): () => void {
   // Store original target descriptor
-  const originalTargetDescriptor = Object.getOwnPropertyDescriptor(Event.prototype, 'target');
+  const originalTargetDescriptor = Object.getOwnPropertyDescriptor(Event.prototype, "target");
   if (!originalTargetDescriptor) {
-    console.warn('Could not get Event.prototype.target descriptor');
+    console.warn("Could not get Event.prototype.target descriptor");
     return () => {};
   }
 
   // Create patched target getter
   const patchedTargetDescriptor: PropertyDescriptor = {
     ...originalTargetDescriptor,
-    get: function(this: Event) {
+    get: function (this: Event) {
       // Only patch relevant events (drag + mouse/pointer for handle detection)
       if (!PATCHED_EVENTS.has(this.type)) {
         return originalTargetDescriptor.get?.call(this);
@@ -44,7 +57,7 @@ function applyShadowDomDndFix(shadowRoot: ShadowRoot): () => void {
 
       // Get the original target
       const originalTarget = originalTargetDescriptor.get?.call(this);
-      
+
       // Get real target from composed path
       const path = this.composedPath();
       const realTarget = path[0] as Element;
@@ -55,16 +68,16 @@ function applyShadowDomDndFix(shadowRoot: ShadowRoot): () => void {
       }
 
       return originalTarget;
-    }
+    },
   };
 
   // Apply the patch
-  Object.defineProperty(Event.prototype, 'target', patchedTargetDescriptor);
+  Object.defineProperty(Event.prototype, "target", patchedTargetDescriptor);
 
   // Cleanup function
   return () => {
     if (originalTargetDescriptor) {
-      Object.defineProperty(Event.prototype, 'target', originalTargetDescriptor);
+      Object.defineProperty(Event.prototype, "target", originalTargetDescriptor);
     }
   };
 }
@@ -87,74 +100,77 @@ export function ShadowDomPage() {
   const [dndFixEnabled, setDndFixEnabled] = useState(false);
   const [key, setKey] = useState(0); // Force remount when toggling
 
-  const setupShadowDom = useCallback((container: HTMLDivElement | null) => {
-    if (!container) {
-      // Cleanup when ref becomes null (unmount)
-      if (reactRootRef.current) {
-        // Use setTimeout to avoid synchronous unmount during render
-        const rootToUnmount = reactRootRef.current;
-        reactRootRef.current = null;
-        setTimeout(() => {
-          rootToUnmount.unmount();
-        }, 0);
+  const setupShadowDom = useCallback(
+    (container: HTMLDivElement | null) => {
+      if (!container) {
+        // Cleanup when ref becomes null (unmount)
+        if (reactRootRef.current) {
+          // Use setTimeout to avoid synchronous unmount during render
+          const rootToUnmount = reactRootRef.current;
+          reactRootRef.current = null;
+          setTimeout(() => {
+            rootToUnmount.unmount();
+          }, 0);
+        }
+        if (dndFixCleanupRef.current) {
+          dndFixCleanupRef.current();
+          dndFixCleanupRef.current = null;
+        }
+        shadowRootRef.current = null;
+        mountedRef.current = false;
+        return;
       }
-      if (dndFixCleanupRef.current) {
-        dndFixCleanupRef.current();
-        dndFixCleanupRef.current = null;
+
+      // Avoid double-setup in Strict Mode
+      if (mountedRef.current) return;
+      mountedRef.current = true;
+
+      // Check if shadow root already exists (from previous mount in Strict Mode)
+      let shadowRoot = container.shadowRoot;
+      if (!shadowRoot) {
+        shadowRoot = container.attachShadow({ mode: "open" });
       }
-      shadowRootRef.current = null;
-      mountedRef.current = false;
-      return;
-    }
+      shadowRootRef.current = shadowRoot;
 
-    // Avoid double-setup in Strict Mode
-    if (mountedRef.current) return;
-    mountedRef.current = true;
+      // Clear shadow root content
+      shadowRoot.innerHTML = "";
 
-    // Check if shadow root already exists (from previous mount in Strict Mode)
-    let shadowRoot = container.shadowRoot;
-    if (!shadowRoot) {
-      shadowRoot = container.attachShadow({ mode: "open" });
-    }
-    shadowRootRef.current = shadowRoot;
+      // Apply the DnD fix if enabled
+      if (dndFixEnabled) {
+        dndFixCleanupRef.current = applyShadowDomDndFix(shadowRoot);
+      }
 
-    // Clear shadow root content
-    shadowRoot.innerHTML = "";
+      // Create a container for React inside the shadow root
+      const reactContainer = document.createElement("div");
+      reactContainer.id = "shadow-react-root";
+      reactContainer.style.height = "100%";
+      shadowRoot.appendChild(reactContainer);
 
-    // Apply the DnD fix if enabled
-    if (dndFixEnabled) {
-      dndFixCleanupRef.current = applyShadowDomDndFix(shadowRoot);
-    }
+      // Inject styles into shadow root
+      injectStyles(shadowRoot);
 
-    // Create a container for React inside the shadow root
-    const reactContainer = document.createElement("div");
-    reactContainer.id = "shadow-react-root";
-    reactContainer.style.height = "100%";
-    shadowRoot.appendChild(reactContainer);
+      // Create React root inside shadow DOM
+      reactRootRef.current = createRoot(reactContainer);
 
-    // Inject styles into shadow root
-    injectStyles(shadowRoot);
-
-    // Create React root inside shadow DOM
-    reactRootRef.current = createRoot(reactContainer);
-
-    // Render the editor
-    reactRootRef.current.render(
-      <TemplateProvider
-        templateId={templateId}
-        tenantId={tenantId}
-        token={import.meta.env.VITE_JWT_TOKEN || "test-token"}
-        apiUrl={import.meta.env.VITE_API_URL || "https://api.courier.com/client/q"}
-      >
-        <TemplateEditor
-          routing={{
-            method: "single",
-            channels: ["email", "sms", "push", "inbox", "slack", "msteams"],
-          }}
-        />
-      </TemplateProvider>
-    );
-  }, [templateId, tenantId, dndFixEnabled]);
+      // Render the editor
+      reactRootRef.current.render(
+        <TemplateProvider
+          templateId={templateId}
+          tenantId={tenantId}
+          token={import.meta.env.VITE_JWT_TOKEN || "test-token"}
+          apiUrl={import.meta.env.VITE_API_URL || "https://api.courier.com/client/q"}
+        >
+          <TemplateEditor
+            routing={{
+              method: "single",
+              channels: ["email", "sms", "push", "inbox", "slack", "msteams"],
+            }}
+          />
+        </TemplateProvider>
+      );
+    },
+    [templateId, tenantId, dndFixEnabled]
+  );
 
   const handleToggleFix = () => {
     setDndFixEnabled((prev) => !prev);
@@ -176,8 +192,8 @@ export function ShadowDomPage() {
       >
         <div style={{ display: "flex", justifyContent: "space-between", alignItems: "center" }}>
           <div>
-            <strong>Shadow DOM Test:</strong> This page renders the editor inside a Shadow DOM
-            to test drag-and-drop compatibility.
+            <strong>Shadow DOM Test:</strong> This page renders the editor inside a Shadow DOM to
+            test drag-and-drop compatibility.
             {!dndFixEnabled && " Try dragging blocks - they should fail to drop."}
             {dndFixEnabled && " The DnD fix is enabled - dragging should work now."}
           </div>
@@ -239,8 +255,10 @@ function injectStyles(shadowRoot: ShadowRoot) {
   const designerStylesheet = Array.from(document.styleSheets).find((sheet) => {
     try {
       // Check if this is the react-designer stylesheet
-      return sheet.href?.includes("react-designer") || 
-             (sheet.ownerNode as HTMLElement)?.dataset?.viteDevId?.includes("react-designer");
+      return (
+        sheet.href?.includes("react-designer") ||
+        (sheet.ownerNode as HTMLElement)?.dataset?.viteDevId?.includes("react-designer")
+      );
     } catch {
       return false;
     }
@@ -252,7 +270,7 @@ function injectStyles(shadowRoot: ShadowRoot) {
   }
 
   // Also copy all style tags that might contain Vite-injected styles
-  document.querySelectorAll('style[data-vite-dev-id]').forEach((style) => {
+  document.querySelectorAll("style[data-vite-dev-id]").forEach((style) => {
     const clonedStyle = style.cloneNode(true);
     shadowRoot.appendChild(clonedStyle);
   });

@@ -137,6 +137,7 @@ const defaultProps: SlackEditorProps = {
   items: mockItems,
   selectedNode: null,
   slackEditor: null,
+  textMenuConfig: {},
 };
 
 describe("SlackEditor Component", () => {

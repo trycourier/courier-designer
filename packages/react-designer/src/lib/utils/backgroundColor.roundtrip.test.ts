@@ -99,7 +99,7 @@ describe("string-run background_color (courier-designer#250)", () => {
       const result = roundTrip({
         type: "text",
         elements: [{ type: "string", content: "plain" }],
-      }) as {
+      }) as unknown as {
         elements: Record<string, unknown>[];
       };
       expect(result.elements[0]).not.toHaveProperty("background_color");
@@ -165,7 +165,7 @@ describe("string-run background_color (courier-designer#250)", () => {
       const result = roundTrip({
         type: "text",
         elements: [{ type: "string", content: "Due {{due_date}}", background_color: "#FFF59D" }],
-      }) as { elements: Record<string, unknown>[] };
+      }) as unknown as { elements: Record<string, unknown>[] };
 
       expect(result.elements.every((e) => e.background_color === "#FFF59D")).toBe(true);
       expect(result.elements.map((e) => e.content).join("")).toBe("Due {{due_date}}");
@@ -191,7 +191,7 @@ describe("string-run background_color (courier-designer#250)", () => {
           { type: "string", content: "Due " },
           { type: "string", content: "1 December", highlight: "#FFF59D" },
         ],
-      }) as { elements: Record<string, unknown>[] };
+      }) as unknown as { elements: Record<string, unknown>[] };
 
       expect(result.elements[1]).toMatchObject({
         content: "1 December",

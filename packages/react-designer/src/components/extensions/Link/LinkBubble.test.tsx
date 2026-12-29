@@ -1,13 +1,14 @@
 import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, screen, fireEvent, waitFor } from "@testing-library/react";
+import { render, screen, fireEvent } from "@testing-library/react";
 import { Provider, createStore } from "jotai";
 import { createElement } from "react";
-import { pendingLinkAtom, setPendingLinkAtom } from "@/components/ui/TextMenu/store";
+import { pendingLinkAtom } from "@/components/ui/TextMenu/store";
 import { linkTrackingEnabledAtom, setFormUpdating } from "@/components/TemplateEditor/store";
 import { LinkBubble } from "./LinkBubble";
+import type * as TemplateEditorStore from "@/components/TemplateEditor/store";
 
 vi.mock("@/components/TemplateEditor/store", async (importOriginal) => {
-  const actual = await importOriginal<typeof import("@/components/TemplateEditor/store")>();
+  const actual = await importOriginal<typeof TemplateEditorStore>();
   return { ...actual, setFormUpdating: vi.fn() };
 });
 

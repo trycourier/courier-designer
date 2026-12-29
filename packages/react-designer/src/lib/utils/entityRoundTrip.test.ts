@@ -61,7 +61,7 @@ describe("text is byte-identical across an unedited open and save", () => {
 
   it("stores what the author typed, as typed", () => {
     const doc = convertElementalToTiptap(withText("plain"), { channel: "email" });
-    const paragraph = (doc.content as Array<Record<string, unknown>>)[0];
+    const paragraph = (doc.content as unknown as Array<Record<string, unknown>>)[0];
     (paragraph.content as Array<Record<string, unknown>>)[0].text = "a < b & c";
     const [saved] = convertTiptapToElemental(doc as never);
     expect(storedText(saved)).toBe("a < b & c");

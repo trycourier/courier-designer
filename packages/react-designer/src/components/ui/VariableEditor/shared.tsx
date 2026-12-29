@@ -2,8 +2,8 @@ import { VARIABLE_ICON_PATHS, VARIABLE_ICON_VIEWBOX } from "@/components/utils/c
 import { Node } from "@tiptap/core";
 import { Fragment, Slice } from "@tiptap/pm/model";
 import type { Node as PMNode, Schema } from "@tiptap/pm/model";
-import { NodeSelection, TextSelection } from "prosemirror-state";
-import type { Selection } from "prosemirror-state";
+import { NodeSelection, TextSelection } from "@tiptap/pm/state";
+import type { Selection } from "@tiptap/pm/state";
 import type { Content, JSONContent } from "@tiptap/core";
 import { NodeViewWrapper, ReactNodeViewRenderer } from "@tiptap/react";
 import type { NodeViewProps } from "@tiptap/react";

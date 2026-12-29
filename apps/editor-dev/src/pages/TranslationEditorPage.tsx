@@ -58,9 +58,7 @@ export function TranslationEditorPage() {
             backgroundColor: "#ffffff",
           }}
         >
-          <h3 style={{ margin: "0 0 12px", fontSize: "14px", fontWeight: 600 }}>
-            Original (en)
-          </h3>
+          <h3 style={{ margin: "0 0 12px", fontSize: "14px", fontWeight: 600 }}>Original (en)</h3>
           <TranslationEditor
             value={enContent}
             placeholder="Enter English source text..."

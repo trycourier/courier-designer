@@ -1,5 +1,5 @@
-import { describe, it, expect, vi, beforeEach, afterEach } from "vitest";
-import { render, act } from "@testing-library/react";
+import { describe, it, expect, vi, beforeEach } from "vitest";
+import { render } from "@testing-library/react";
 import { TemplateEditor } from "./TemplateEditor";
 import type { MessageRouting } from "@/components/Providers/store";
 import type { ChannelType } from "@/store";
@@ -342,7 +342,6 @@ describe("TemplateEditor Controlled Mode (value/onChange)", () => {
             type: "text",
             content: "Hello World!",
             align: "left",
-            color: "#000000",
           },
         ],
       },
@@ -364,7 +363,6 @@ describe("TemplateEditor Controlled Mode (value/onChange)", () => {
             type: "text",
             content: "Updated content!",
             align: "left",
-            color: "#000000",
           },
         ],
       },
@@ -453,7 +451,6 @@ describe("TemplateEditor Controlled Mode (value/onChange)", () => {
                   type: "text",
                   content: `Content iteration ${i}`,
                   align: "left",
-                  color: "#000000",
                 },
               ],
             },
@@ -572,7 +569,6 @@ describe("TemplateEditor Infinite Loop Prevention", () => {
             type: "text",
             content: "Test content",
             align: "left",
-            color: "#000000",
           },
         ],
       },
@@ -621,7 +617,6 @@ describe("TemplateEditor Infinite Loop Prevention", () => {
               type: "text",
               content: "Modified content",
               align: "left",
-              color: "#000000",
             },
           ],
         },

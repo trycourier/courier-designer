@@ -1,7 +1,7 @@
 import { classifyExpression } from "@/lib/utils/handlebars/classifyExpression";
-import { Plugin, PluginKey } from "prosemirror-state";
+import { Plugin, PluginKey } from "@tiptap/pm/state";
 import { isInsideOpenExpression } from "./openExpression";
-import type { EditorView } from "prosemirror-view";
+import type { EditorView } from "@tiptap/pm/view";
 
 /**
  * Characters that can only begin a handlebars block, partial or comment — never

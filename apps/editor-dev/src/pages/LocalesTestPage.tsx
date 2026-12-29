@@ -37,10 +37,22 @@ const initialValue: ElementalContent = {
           align: "left",
           padding: "6px 0px",
           locales: {
-            fr: { content: "Merci d'avoir choisi notre service. Nous espérons que vous apprécierez votre expérience." },
-            es: { content: "Gracias por elegir nuestro servicio. Esperamos que disfrute su experiencia." },
-            ja: { content: "当サービスをお選びいただきありがとうございます。素晴らしい体験となることを願っております。" },
-            "pt-BR": { content: "Obrigado por escolher nosso serviço. Esperamos que aproveite sua experiência." },
+            fr: {
+              content:
+                "Merci d'avoir choisi notre service. Nous espérons que vous apprécierez votre expérience.",
+            },
+            es: {
+              content:
+                "Gracias por elegir nuestro servicio. Esperamos que disfrute su experiencia.",
+            },
+            ja: {
+              content:
+                "当サービスをお選びいただきありがとうございます。素晴らしい体験となることを願っております。",
+            },
+            "pt-BR": {
+              content:
+                "Obrigado por escolher nosso serviço. Esperamos que aproveite sua experiência.",
+            },
           },
         },
         // Text node with markdown content + content-string locales (legacy format)
@@ -127,13 +139,24 @@ const initialValue: ElementalContent = {
           align: "left",
           padding: "6px 0px",
           locales: {
-            fr: { content: "Besoin d'aide ? [Contacter le support](https://support.example.com/fr) ou visitez notre [FAQ](https://faq.example.com/fr)." },
+            fr: {
+              content:
+                "Besoin d'aide ? [Contacter le support](https://support.example.com/fr) ou visitez notre [FAQ](https://faq.example.com/fr).",
+            },
             es: {
               elements: [
                 { type: "string", content: "¿Necesita ayuda? " },
-                { type: "link", content: "Contactar soporte", href: "https://support.example.com/es" },
+                {
+                  type: "link",
+                  content: "Contactar soporte",
+                  href: "https://support.example.com/es",
+                },
                 { type: "string", content: " o visite nuestras " },
-                { type: "link", content: "Preguntas frecuentes", href: "https://faq.example.com/es" },
+                {
+                  type: "link",
+                  content: "Preguntas frecuentes",
+                  href: "https://faq.example.com/es",
+                },
                 { type: "string", content: "." },
               ],
             },
@@ -149,7 +172,11 @@ const initialValue: ElementalContent = {
             "pt-BR": {
               elements: [
                 { type: "string", content: "Precisa de ajuda? " },
-                { type: "link", content: "Fale com o suporte", href: "https://support.example.com/pt-br" },
+                {
+                  type: "link",
+                  content: "Fale com o suporte",
+                  href: "https://support.example.com/pt-br",
+                },
                 { type: "string", content: " ou acesse nosso " },
                 { type: "link", content: "FAQ", href: "https://faq.example.com/pt-br" },
                 { type: "string", content: "." },
@@ -207,24 +234,44 @@ const initialValue: ElementalContent = {
           border_radius: "8px",
           padding: "12px 24px",
           locales: {
-            fr: { content: "Voir votre commande", href: "https://example.fr/commandes/{{order.id}}" },
+            fr: {
+              content: "Voir votre commande",
+              href: "https://example.fr/commandes/{{order.id}}",
+            },
             es: { content: "Ver su pedido", href: "https://example.es/pedidos/{{order.id}}" },
             ja: { content: "注文を確認する", href: "https://example.jp/orders/{{order.id}}" },
-            "pt-BR": { content: "Ver seu pedido", href: "https://example.com.br/pedidos/{{order.id}}" },
+            "pt-BR": {
+              content: "Ver seu pedido",
+              href: "https://example.com.br/pedidos/{{order.id}}",
+            },
           },
         },
         // HTML node with locales
         {
           type: "html",
-          content: "<table width=\"100%\"><tr><td style=\"text-align:center;padding:20px;background:#f5f5f5;\"><small>You're receiving this because you signed up at example.com</small></td></tr></table>",
+          content:
+            '<table width="100%"><tr><td style="text-align:center;padding:20px;background:#f5f5f5;"><small>You\'re receiving this because you signed up at example.com</small></td></tr></table>',
           locales: {
-            fr: { content: "<table width=\"100%\"><tr><td style=\"text-align:center;padding:20px;background:#f5f5f5;\"><small>Vous recevez ceci car vous êtes inscrit sur example.fr</small></td></tr></table>" },
-            es: { content: "<table width=\"100%\"><tr><td style=\"text-align:center;padding:20px;background:#f5f5f5;\"><small>Recibe esto porque se registró en example.es</small></td></tr></table>" },
-            ja: { content: "<table width=\"100%\"><tr><td style=\"text-align:center;padding:20px;background:#f5f5f5;\"><small>example.jpに登録されているため、このメールを受信しています</small></td></tr></table>" },
-            "pt-BR": { content: "<table width=\"100%\"><tr><td style=\"text-align:center;padding:20px;background:#f5f5f5;\"><small>Você recebeu isto porque se cadastrou em example.com.br</small></td></tr></table>" },
+            fr: {
+              content:
+                '<table width="100%"><tr><td style="text-align:center;padding:20px;background:#f5f5f5;"><small>Vous recevez ceci car vous êtes inscrit sur example.fr</small></td></tr></table>',
+            },
+            es: {
+              content:
+                '<table width="100%"><tr><td style="text-align:center;padding:20px;background:#f5f5f5;"><small>Recibe esto porque se registró en example.es</small></td></tr></table>',
+            },
+            ja: {
+              content:
+                '<table width="100%"><tr><td style="text-align:center;padding:20px;background:#f5f5f5;"><small>example.jpに登録されているため、このメールを受信しています</small></td></tr></table>',
+            },
+            "pt-BR": {
+              content:
+                '<table width="100%"><tr><td style="text-align:center;padding:20px;background:#f5f5f5;"><small>Você recebeu isto porque se cadastrou em example.com.br</small></td></tr></table>',
+            },
           },
         },
       ],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture uses locale shapes the public type omits
     } as any,
     // Inbox channel with two action nodes (will become ButtonRow) that have locales
     {
@@ -273,10 +320,14 @@ const initialValue: ElementalContent = {
             fr: { content: "Suivre l'envoi", href: "https://example.fr/suivi/{{order.id}}" },
             es: { content: "Rastrear envío", href: "https://example.es/rastreo/{{order.id}}" },
             ja: { content: "配送を追跡", href: "https://example.jp/track/{{order.id}}" },
-            "pt-BR": { content: "Rastrear envio", href: "https://example.com.br/rastreio/{{order.id}}" },
+            "pt-BR": {
+              content: "Rastrear envio",
+              href: "https://example.com.br/rastreio/{{order.id}}",
+            },
           },
         },
       ],
+      // eslint-disable-next-line @typescript-eslint/no-explicit-any -- fixture uses locale shapes the public type omits
     } as any,
   ],
 };

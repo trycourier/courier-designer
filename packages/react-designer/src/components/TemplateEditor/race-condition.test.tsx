@@ -225,10 +225,8 @@ describe("Race Condition Bug Fix", () => {
       }
     });
 
-    const onSave = vi.fn(async () => {
-      // Save captures current state
-      return actualState;
-    });
+    // The save's result is never read; only the flush ordering matters here.
+    const onSave = vi.fn(async () => {});
 
     const { result } = renderHook(() =>
       useAutoSave({
@@ -277,10 +275,8 @@ describe("Race Condition Bug Fix", () => {
       actualSubjectInState = pendingSubjectUpdate;
     });
 
-    const onSave = vi.fn(async (content: { subject: string }) => {
-      // Save uses the actual state (which should be updated by flush)
-      return actualSubjectInState;
-    });
+    // The save's result is never read; only the flush ordering matters here.
+    const onSave = vi.fn(async (_content: { subject: string }) => {});
 
     const { result } = renderHook(() =>
       useAutoSave({

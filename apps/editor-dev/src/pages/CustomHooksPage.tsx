@@ -19,10 +19,12 @@ export function CustomHooksPage() {
 
       return {
         ...content,
+        // eslint-disable-next-line @typescript-eslint/no-explicit-any -- demo transformer walks untyped nodes
         elements: content.elements?.map((el: any) => {
           if (el.type === "channel") {
             return {
               ...el,
+              // eslint-disable-next-line @typescript-eslint/no-explicit-any -- demo transformer walks untyped nodes
               elements: el.elements?.map((child: any) => {
                 if (child.type === "text" && child.content) {
                   return {

@@ -1,6 +1,5 @@
 import { describe, expect, it, vi } from "vitest";
 import { render } from "@testing-library/react";
-import React from "react";
 import type { ElementalNode } from "@/types/elemental.types";
 import { WhatsappPreview } from "./WhatsappPreview";
 

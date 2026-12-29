@@ -137,6 +137,7 @@ const defaultProps: MSTeamsEditorProps = {
   items: mockItems,
   selectedNode: null,
   msteamsEditor: null,
+  textMenuConfig: {},
 };
 
 describe("MSTeamsEditor Component", () => {

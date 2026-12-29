@@ -13,6 +13,7 @@ const props = {
   borderColor: "#000000",
   isUploading: false,
   width: 100,
+  imageNaturalWidth: 0,
 };
 
 /**
@@ -80,7 +81,9 @@ describe("an image the browser already holds", () => {
     vi.spyOn(HTMLImageElement.prototype, "complete", "get").mockReturnValue(cached);
     vi.spyOn(HTMLImageElement.prototype, "naturalWidth", "get").mockReturnValue(cached ? 1288 : 0);
   };
-  afterEach(() => vi.restoreAllMocks());
+  afterEach(() => {
+    vi.restoreAllMocks();
+  });
 
   // Opening the preview remounted every image block, and each flashed the grey
   // loading box for a frame or more before its (cached) load event arrived.

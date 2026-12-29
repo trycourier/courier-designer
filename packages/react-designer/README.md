@@ -35,7 +35,21 @@ pnpm add @trycourier/react-designer
 
 ### Bundle Size and Dependencies
 
-The package includes Monaco Editor for the HTML block feature. Monaco Editor is loaded dynamically (lazy-loaded) only when the HTML block feature is actually used, minimizing the impact on your initial bundle size.
+The HTML and Jsonnet code editors use Monaco Editor through [`@monaco-editor/react`](https://github.com/suren-atoyan/monaco-react). The wrapper is lazy-loaded only when one of those editors opens, so it doesn't add to your initial bundle.
+
+**Monaco is loaded from a CDN at runtime**
+
+The designer does not bundle Monaco itself. By default `@monaco-editor/react` downloads it from jsDelivr (`https://cdn.jsdelivr.net/npm/monaco-editor@<version>/min/vs`) the first time a code editor opens. The page therefore needs network access to `cdn.jsdelivr.net`, and a Content Security Policy must allow scripts, styles and fonts from it.
+
+To serve Monaco from your own origin (offline use, or a CSP without third-party hosts), host Monaco's `min/vs` files yourself and point the loader at them before a code editor opens. See [`@monaco-editor/react`'s loader configuration](https://github.com/suren-atoyan/monaco-react#loader-config) for this and the other options, such as bundling `monaco-editor` from npm:
+
+```ts
+import { loader } from "@monaco-editor/react";
+
+loader.config({ paths: { vs: "/monaco/vs" } }); // where you serve the min/vs files
+```
+
+The loader is a shared singleton, so this only takes effect if your app and the designer resolve the same `@monaco-editor/loader` (installed with `@monaco-editor/react`). That is the usual case when your `@monaco-editor/react` version falls within the designer's range below.
 
 **Monaco Editor Deduplication**
 
@@ -54,9 +68,9 @@ To use the Courier Editor, you'll need to authenticate your requests using a JWT
 
 ### Generate a JWT
 
-**Scopes**
+#### Scopes
 
-The follow scopes are available for the editor:
+The following scopes are available for the editor:
 
 - `tenants:read`: allow the user to read all tenant data
 - `tenants:brand:read`: allow the user to read brand data for all tenants
@@ -255,23 +269,23 @@ function App() {
 
 ### Sending
 
-To send to a message that has been created by you must include the tenant_id in the template identifier
+To send a template created in the editor, include the tenant in both the message context and the template identifier. This uses the Courier Node SDK ([`@trycourier/courier`](https://www.npmjs.com/package/@trycourier/courier)) on your server:
 
-```tsx
-import { CourierClient } from "@trycourier/courier";
+```ts
+import Courier from "@trycourier/courier";
 
-const courier = new CourierClient({ authorizationToken: "<AUTH_TOKEN>" }); // get from the Courier UI
+const client = new Courier({ apiKey: process.env.COURIER_API_KEY }); // get from the Courier UI
 
-const { requestId } = await courier.send({
+const { requestId } = await client.send.message({
   message: {
     context: {
       tenant_id: "<TENANT_ID>", // The tenant_id should be added to context
     },
     to: {
-      data: {
-        name: "Marty",
-      },
       email: "marty_mcfly@email.com",
+    },
+    data: {
+      name: "Marty",
     },
     template: "tenant/<TEMPLATE_ID>", // The tenant/ qualifier should be added to the template_id
   },
@@ -413,6 +427,8 @@ The `useBlockConfig` hook allows you to customize the blocks available in the si
 _Note: `useBlockConfig` must be used inside of the `<TemplateProvider />` context_
 
 ```tsx
+import { useEffect } from "react";
+import { ExternalLinkIcon } from "lucide-react"; // any icon component works
 import { useBlockConfig, TemplateEditor, TemplateProvider } from "@trycourier/react-designer";
 
 function CustomBlocksEditor() {
@@ -442,6 +458,14 @@ function CustomBlocksEditor() {
   }, []);
 
   return <TemplateEditor />;
+}
+
+function App() {
+  return (
+    <TemplateProvider templateId="template-123" tenantId="tenant-123" token="jwt">
+      <CustomBlocksEditor />
+    </TemplateProvider>
+  );
 }
 ```
 
@@ -743,15 +767,23 @@ import { BrandEditor, BrandProvider, useBrandActions } from "@trycourier/react-d
 function SaveBrandComponent() {
   const { publishBrand } = useBrandActions();
 
-  const handlePublishBrand = () => {
+  const handlePublishBrand = async () => {
     //... other publish logic
     await publishBrand();
   };
 
   return (
-    <BrandProvider tenantId="tenant-123" token="jwt | client key">
+    <div>
       <BrandEditor hidePublish />
       <button onClick={handlePublishBrand}>Save Brand</button>
+    </div>
+  );
+}
+
+function App() {
+  return (
+    <BrandProvider tenantId="tenant-123" token="jwt">
+      <SaveBrandComponent />
     </BrandProvider>
   );
 }
@@ -774,7 +806,7 @@ function App() {
 }
 ```
 
-`TemplaeProvider` supports the both editors – there is no need to add `BrandProvider` in this mode.
+`TemplateProvider` supports both editors – there is no need to add `BrandProvider` in this mode.
 
 _Note: The JWT token must include proper [scopes](#scopes) for both template and brand editing capabilities._
 
@@ -986,7 +1018,7 @@ This package can be published to npm using the provided scripts. The publishing 
    - `pnpm release:minor` - Bumps minor version and publishes
    - `pnpm release:major` - Bumps major version and publishes
    - `pnpm release:dry-run` - Simulates the release process without publishing
-   - `pnpm release:canary` - Creates a canary release with a unique tag
+   - `pnpm release:canary` - Publishes a `<version>-canary-<timestamp>` build under the `canary` dist-tag
 
 The release script will:
 
@@ -1000,35 +1032,27 @@ The release script will:
 
 ### Canary builds
 
-Canary builds are pre-release versions that allow users to test the latest changes without affecting the stable release. Each canary build is published with a unique npm tag based on the timestamp when it was created.
+Canary builds are pre-release versions that allow users to test the latest changes without affecting the stable release. They are published from the **Publish npm** GitHub workflow (`.github/workflows/publish-npm.yml`): run it manually (`workflow_dispatch`) and pick the branch to build. The workflow runs `pnpm release:canary` at the repository root, which publishes a snapshot version such as `0.0.0-canary-20260722151641` (a `YYYYMMDDHHMMSS` timestamp) under the `canary` npm dist-tag. The `canary` tag always points at the most recent canary.
 
-#### Creating a canary build
+#### Installing a canary build
 
-Run the canary release command:
+To see the current canary and the other dist-tags:
 
 ```sh
-pnpm release:canary
+npm dist-tag ls @trycourier/react-designer
 ```
 
-This will:
-
-- Generate a unique tag in the format `canary-{timestamp}`
-- Create a version like `0.0.1-canary-1718392847`
-- Publish to npm with the unique tag
-
-#### Installing a specific canary build
-
-To see all available canary builds:
+To list every canary version:
 
 ```sh
-npm dist-tag ls @trycourier/courier-designer
+npm view @trycourier/react-designer versions --json | grep canary
 ```
 
-To install a specific canary build:
+To install the latest canary, or a specific one:
 
 ```sh
-# Example for a specific canary build
-npm install @trycourier/courier-designer@canary-1718392847
+npm install @trycourier/react-designer@canary
+npm install @trycourier/react-designer@0.0.0-canary-20260722151641
 ```
 
 ### Manual publishing

@@ -28,7 +28,10 @@ import {
 import { LoadingRendererContext, type RenderLoading } from "../ui/MainLayout/LoadingRenderer";
 
 // Use Jotai's useStore to access the current store instance (for multi-instance support)
-export const useTemplateStore = () => {
+// Annotated so the emitted declaration names jotai's public store type instead
+// of inlining internal types (e.g. INTERNAL_DevStoreRev4) that other jotai
+// versions don't export.
+export const useTemplateStore = (): { store: ReturnType<typeof useStore> } => {
   const store = useStore();
   return { store };
 };

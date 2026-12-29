@@ -5,7 +5,7 @@ import { Document } from "@tiptap/extension-document";
 import { Paragraph } from "@tiptap/extension-paragraph";
 import { Text } from "@tiptap/extension-text";
 import { TextStyle } from "@tiptap/extension-text-style";
-import { NodeSelection } from "prosemirror-state";
+import { NodeSelection } from "@tiptap/pm/state";
 import { Button } from "@/components/extensions/Button/Button";
 import { VariableNode } from "@/components/extensions/Variable/Variable";
 import { Color } from "@/components/extensions/Color/Color";

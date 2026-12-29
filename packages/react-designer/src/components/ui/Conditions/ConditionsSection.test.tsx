@@ -37,11 +37,13 @@ describe("ConditionsSection host slot", () => {
   });
 
   it("hands value, onChange and data/profile suggestions to the host renderer", () => {
-    const host = vi.fn<RenderBlockConditions>(({ onChange }) => (
-      <button type="button" onClick={() => onChange(undefined)}>
-        host builder
-      </button>
-    ));
+    const host = vi.fn<Parameters<RenderBlockConditions>, ReturnType<RenderBlockConditions>>(
+      ({ onChange }) => (
+        <button type="button" onClick={() => onChange(undefined)}>
+          host builder
+        </button>
+      )
+    );
     const onChange = renderSection(host);
 
     expect(screen.queryByText("Conditional Rendering")).toBeNull();

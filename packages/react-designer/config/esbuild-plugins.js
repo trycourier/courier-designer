@@ -187,6 +187,23 @@ const pragmaticDndEsmPlugin = {
   },
 };
 
+// handlebars' package entry (lib/index.js) is its Node build: it registers a
+// require.extensions hook for .handlebars files, and webpack warns
+// ("require.extensions is not supported by webpack") whenever it bundles it,
+// e.g. Next.js server builds that resolve our CommonJS output. Point both
+// bundles at dist/cjs/handlebars.js instead: the same Handlebars instance and
+// API that browsers already get through the package's "browser" field, minus
+// that Node-only file loader, which the designer never uses.
+const handlebarsBrowserBuildPlugin = {
+  name: "handlebars-browser-build",
+  setup(build) {
+    build.onResolve({ filter: /^handlebars$/ }, () => ({
+      path: "handlebars/dist/cjs/handlebars.js",
+      external: true,
+    }));
+  },
+};
+
 // Export all plugins in an array for easy import
 export const getPlugins = () => [
   dtsPlugin(),
@@ -197,4 +214,5 @@ export const getPlugins = () => [
   nextCompatPlugin,
   dynamicImportRemapPlugin,
   pragmaticDndEsmPlugin,
+  handlebarsBrowserBuildPlugin,
 ];
