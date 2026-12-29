@@ -428,7 +428,7 @@ const cases: [string, ParityCase][] = [
     {
       expr: '[{{swu_datetimeformat data.iso "%H:%M %z" "America/Sao_Paulo"}}]',
       data: F010_DATA,
-      error: "unescaped latin alphabet character",
+      text: "[07:00 BRT]",
     },
   ],
   [

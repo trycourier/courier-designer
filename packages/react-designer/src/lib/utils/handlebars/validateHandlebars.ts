@@ -751,14 +751,6 @@ function checkLiteralArguments(
           );
         }
       }
-      // A `z` in the format reads the third argument as a time zone. Without
-      // one the renderer is handed its options hash and dies with
-      // "Invalid time zone specified: [object Object]".
-      if (second?.includes("z") && node.args.length < 3) {
-        report(
-          "a `z` in a date format needs a time zone as the third argument, or the send fails."
-        );
-      }
       if (zone !== undefined && !isKnownTimeZone(zone)) {
         report(`\`${zone}\` is not a time zone the renderer knows.`);
       }

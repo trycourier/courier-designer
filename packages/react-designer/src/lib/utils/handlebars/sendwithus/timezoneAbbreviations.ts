@@ -1,3 +1,7 @@
+// Abbreviations for zones whose Intl en-US short name is only an offset ("GMT+11" -> "AEDT").
+// See timeZoneAbbreviation in ./dateHelpers.ts. A zone missing here is shown by its IANA name.
+// Africa/Casablanca, Antarctica/Palmer and the Etc/GMT±N zones are left out because no correct
+// abbreviation exists for them (the Etc/GMT±N names use the inverted POSIX sign).
 export const timezoneStandardAbbreviationMap: Record<string, string> = {
   // North America
   "America/New_York": "EST",
@@ -46,7 +50,6 @@ export const timezoneStandardAbbreviationMap: Record<string, string> = {
   "Africa/Nairobi": "EAT",
   "Africa/Lagos": "WAT",
   "Africa/Algiers": "CET",
-  "Africa/Casablanca": "WET",
   "Africa/Accra": "GMT",
 
   // Asia
@@ -92,9 +95,8 @@ export const timezoneStandardAbbreviationMap: Record<string, string> = {
   "Antarctica/Casey": "AWST",
   "Antarctica/Davis": "DAVT",
   "Antarctica/DumontDUrville": "DDUT",
-  "Antarctica/Macquarie": "MIST",
+  "Antarctica/Macquarie": "AEST",
   "Antarctica/Mawson": "MAWT",
-  "Antarctica/Palmer": "CLT",
   "Antarctica/Rothera": "ROTT",
   "Antarctica/Syowa": "SYOT",
   "Antarctica/Troll": "UTC+2",
@@ -103,10 +105,6 @@ export const timezoneStandardAbbreviationMap: Record<string, string> = {
   // Others
   "Etc/UTC": "UTC",
   "Etc/GMT": "GMT",
-  "Etc/GMT+1": "GMT+1",
-  "Etc/GMT-1": "GMT-1",
-  "Etc/GMT+12": "GMT+12",
-  "Etc/GMT-12": "GMT-12",
 };
 
 export const timezoneDaylightAbbreviationMap: Record<string, string> = {
@@ -157,7 +155,6 @@ export const timezoneDaylightAbbreviationMap: Record<string, string> = {
   "Africa/Nairobi": "EAT",
   "Africa/Lagos": "WAT",
   "Africa/Algiers": "CET",
-  "Africa/Casablanca": "WEST",
   "Africa/Accra": "GMT",
 
   // Asia
@@ -203,9 +200,8 @@ export const timezoneDaylightAbbreviationMap: Record<string, string> = {
   "Antarctica/Casey": "AWST",
   "Antarctica/Davis": "DAVT",
   "Antarctica/DumontDUrville": "DDUT",
-  "Antarctica/Macquarie": "MIST",
+  "Antarctica/Macquarie": "AEDT",
   "Antarctica/Mawson": "MAWT",
-  "Antarctica/Palmer": "CLST",
   "Antarctica/Rothera": "ROTT",
   "Antarctica/Syowa": "SYOT",
   "Antarctica/Troll": "CEST",
@@ -214,8 +210,4 @@ export const timezoneDaylightAbbreviationMap: Record<string, string> = {
   // Others
   "Etc/UTC": "UTC",
   "Etc/GMT": "GMT",
-  "Etc/GMT+1": "GMT+1",
-  "Etc/GMT-1": "GMT-1",
-  "Etc/GMT+12": "GMT+12",
-  "Etc/GMT-12": "GMT-12",
 };
