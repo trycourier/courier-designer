@@ -4,6 +4,7 @@ import { Provider, createStore, useAtom } from "jotai";
 import { Editor } from "@tiptap/core";
 import { ExtensionKit } from "@/components/extensions/extension-kit";
 import { selectedNodeAtom } from "@/components/ui/TextMenu/store";
+import { blockPosition } from "./canvasSelection";
 import { useCanvasTabNavigation } from "./useCanvasTabNavigation";
 
 // Title, body, a list and a divider: the shapes push, in-app, email, Slack and Teams use.
@@ -237,6 +238,51 @@ describe("useCanvasTabNavigation", () => {
 
     expect(press(false, document.body).defaultPrevented).toBe(false);
     expect(selectedId()).toBeUndefined();
+  });
+
+  describe("after Escape", () => {
+    const pressKey = (key: string) => {
+      act(() => {
+        editor.view.dom.dispatchEvent(
+          new KeyboardEvent("keydown", { key, bubbles: true, cancelable: true })
+        );
+      });
+    };
+
+    // Shift+Tab from the text lands on the canvas itself, which selects a block again.
+    const backOnCanvas = () => {
+      pressKey("Escape");
+      select(1);
+      focusAt(5);
+    };
+
+    it("leaves Tab to the browser when the way out passes the canvas", () => {
+      backOnCanvas();
+      expect(press(true).defaultPrevented).toBe(false);
+      expect(press().defaultPrevented).toBe(false);
+      expect(selectedId()).toBe("body");
+    });
+
+    it("doesn't outdent a list on the way out", () => {
+      pressKey("Escape");
+      select(2);
+      focusAt(blockPosition(editor, 2) + 3);
+      expect(press(true).defaultPrevented).toBe(false);
+    });
+
+    it.each([
+      ["a click", () => document.body.dispatchEvent(new Event("pointerdown", { bubbles: true }))],
+      ["another key", () => pressKey("a")],
+      [
+        "focus leaving the canvas",
+        () => document.body.dispatchEvent(new FocusEvent("focusin", { bubbles: true })),
+      ],
+    ])("moves between blocks again after %s", (_name, resume) => {
+      backOnCanvas();
+      resume();
+      expect(press().defaultPrevented).toBe(true);
+      expect(selectedId()).toBe("list");
+    });
   });
 
   // Caret in the text, so the event reaches the editor and its paragraph Tab keymap.

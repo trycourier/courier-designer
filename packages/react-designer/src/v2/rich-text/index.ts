@@ -2,6 +2,11 @@ export { RichTextEditor, isRichTextDocEmpty } from "./RichTextEditor";
 export type { RichTextEditorProps } from "./RichTextEditor";
 export { RichTextToolbar } from "./RichTextToolbar";
 export type { RichTextToolbarProps, RichTextCapabilities } from "./RichTextToolbar";
+export type {
+  ConditionData,
+  RenderConditionEditor,
+  RenderConditionEditorProps,
+} from "./conditional";
 export { buildRichTextExtensions } from "./extensions";
 export type { RichTextExtensionsOptions } from "./extensions";
 // NOTE: VariableValidationConfig is intentionally NOT re-exported — the SDK

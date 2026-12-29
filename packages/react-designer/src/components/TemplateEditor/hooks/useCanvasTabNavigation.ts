@@ -87,7 +87,8 @@ export const moveCanvasSelection = (
 };
 
 /**
- * Tab and Shift+Tab move between the canvas's blocks, and Escape clears the selection.
+ * Tab and Shift+Tab move between the canvas's blocks. Escape clears the selection and hands
+ * Tab back to the browser until focus has left the canvas, or the user clicks or types.
  * Lists keep Tab for indenting, and form fields, the text menu and popovers keep their
  * own Tab order.
  */
@@ -102,7 +103,11 @@ export const useCanvasTabNavigation = (
 
   useEffect(() => {
     if (!editor) return;
+    // Set by Escape. The way out can pass the canvas itself (Shift+Tab from its text) or a
+    // control in it (an empty image's button), and focus there must not take Tab back.
+    let leaving = false;
     const onKeyDown = (event: KeyboardEvent) => {
+      if (!["Tab", "Shift", "Escape"].includes(event.key)) leaving = false;
       if (event.key !== "Tab" || event.altKey || event.ctrlKey || event.metaKey) return;
       if (editor.isDestroyed || !editor.isEditable) return;
       // Under the loading cover: the canvas isn't shown yet.
@@ -114,6 +119,11 @@ export const useCanvasTabNavigation = (
       const onBody = !active || active === document.body;
       if (onBody ? !selectedNode && !editor.isFocused : !editor.view.dom.contains(active)) return;
       if (shouldCanvasIgnoreKey(event) || isKeyForField(event, editor.view.dom)) return;
+      if (leaving) {
+        // The browser moves focus; the editor's own keymaps must not see the key.
+        event.stopPropagation();
+        return;
+      }
       if (listTakesKey(editor, selectedNode, event.shiftKey)) return;
       // Captured ahead of the editor: its list keymap mustn't act on a moved key, and its
       // paragraph keymap would trap one with nowhere to go (a single block).
@@ -122,17 +132,29 @@ export const useCanvasTabNavigation = (
         event.preventDefault();
       }
     };
+    const onFocusIn = (event: FocusEvent) => {
+      const origin = event.composedPath()[0] as Node;
+      if (!editor.isDestroyed && !editor.view.dom.contains(origin)) leaving = false;
+    };
+    const onPointerDown = () => {
+      leaving = false;
+    };
     // Escape drops the selection, so the next Tab leaves the editor.
     const onEscape = (event: KeyboardEvent) => {
       if (event.key !== "Escape" || shouldCanvasIgnoreKey(event)) return;
+      leaving = true;
       selection.current.setSelectedNode(null);
       if (!editor.isDestroyed) editor.commands.blur();
     };
     document.addEventListener("keydown", onKeyDown, true);
     document.addEventListener("keydown", onEscape);
+    document.addEventListener("focusin", onFocusIn);
+    document.addEventListener("pointerdown", onPointerDown, true);
     return () => {
       document.removeEventListener("keydown", onKeyDown, true);
       document.removeEventListener("keydown", onEscape);
+      document.removeEventListener("focusin", onFocusIn);
+      document.removeEventListener("pointerdown", onPointerDown, true);
     };
   }, [editor]);
 };

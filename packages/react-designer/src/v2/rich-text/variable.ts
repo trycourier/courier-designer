@@ -76,13 +76,15 @@ export const Variable = Node.create<VariableNodeOptions>({
     return [
       new InputRule({
         find: /\{([^{}\s][^{}]*)\}$/,
-        handler: ({ range, match, chain }) => {
+        handler: ({ state, range, match }) => {
           const id = match[1]?.trim();
           if (!id) return;
-          chain()
-            .deleteRange(range)
-            .insertContent({ type: this.name, attrs: { id, isInvalid: false } })
-            .run();
+          // The chip keeps the conditions of the text it was typed as.
+          const conditions = state.doc
+            .nodeAt(range.from)
+            ?.marks.filter((mark) => mark.type.name === "conditional");
+          const chip = this.type.create({ id, isInvalid: false }, null, conditions);
+          state.tr.replaceWith(range.from, range.to, chip);
         },
       }),
     ];
