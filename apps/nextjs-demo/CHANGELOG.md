@@ -1,5 +1,33 @@
 # nextjs-demo
 
+## 0.1.30
+
+### Patch Changes
+
+- Updated dependencies [fe4c9ba]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [7797640]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [b0d1843]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [fef50ca]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [a204953]
+- Updated dependencies [e299796]
+- Updated dependencies [798fa2e]
+- Updated dependencies [a204953]
+- Updated dependencies [7430910]
+  - @trycourier/react-designer@0.15.0
+
 ## 0.1.29
 
 ### Patch Changes
